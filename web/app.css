@@ -1,0 +1,132 @@
+/* Two voices. What the brain says is set in the sans. What someone actually wrote is set in the serif,
+   always, so nobody has to wonder which one they are reading. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#eaf0ee, #0f211d);
+  --sheet: light-dark(#ffffff, #17302a);
+  --ink: light-dark(#12382f, #e4eeea);
+  --soft: light-dark(#4d6b63, #9dbab1);
+  --line: light-dark(#cddbd6, #2b4a42);
+  --press: light-dark(#12382f, #f2c14e);
+  --on-press: light-dark(#ffffff, #12281f);
+  --lamp: #f2c14e;
+  --person: light-dark(#2f55b5, #8fadf5);
+  --organisation: light-dark(#8c2f6b, #e39bc9);
+  --project: light-dark(#8f5a00, #f0b95a);
+  --thing: light-dark(#4d6b63, #9dbab1);
+  --bad: light-dark(#b02a2a, #ff9d92);
+  --said: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --own: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", "Noto Sans", sans-serif;
+  font: 400 16px/1.5 var(--own);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); }
+a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--line); }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+h1 { font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; text-wrap: balance; }
+h2 { font-size: 18px; font-weight: 600; margin-bottom: 10px; }
+ul, ol.plain { list-style: none; }
+.soft { color: var(--soft); }
+.small { font-size: 14px; }
+
+.frame { display: grid; grid-template-columns: 208px minmax(0, 1fr); min-height: 100vh; }
+.side { padding: 28px 12px 28px 24px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 2px; }
+.side .name { font-weight: 600; font-size: 17px; line-height: 1.25; margin: 0 10px 20px; overflow-wrap: anywhere; }
+.side a { text-decoration: none; padding: 7px 10px; border-radius: 6px; display: flex; justify-content: space-between; gap: 8px; }
+.side a:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.side a[aria-current] { background: var(--ink); color: var(--page); }
+.side .count { background: var(--lamp); color: #12281f; border-radius: 10px; padding: 0 7px; font-size: 13px; line-height: 20px; align-self: center; font-variant-numeric: tabular-nums; }
+.side .me { margin: auto 10px 0; }
+main { padding: 28px 40px 80px 28px; max-width: 1080px; }
+main > * + * { margin-top: 34px; }
+.top { display: flex; gap: 16px; align-items: end; justify-content: space-between; flex-wrap: wrap; }
+.top p { margin-top: 6px; max-width: 65ch; }
+
+button, .button { font: inherit; font-weight: 500; color: var(--ink); background: transparent; border: 1px solid var(--soft); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+button:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+button:disabled { opacity: .5; cursor: default; }
+button.go { background: var(--press); color: var(--on-press); border-color: var(--press); }
+button.go:hover { filter: brightness(1.12); }
+button.quiet { font-size: 14px; border: 0; padding: 2px 4px; margin: 0 -4px; color: var(--soft); font-weight: 400; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+button.quiet:hover { color: var(--ink); background: none; }
+button.bad { color: var(--bad); }
+input, textarea, select { font: inherit; color: inherit; width: 100%; background: var(--sheet); border: 1px solid var(--soft); border-radius: 6px; padding: 8px 11px; }
+textarea { min-height: 92px; resize: vertical; }
+input[type=checkbox] { width: auto; accent-color: var(--press); }
+label { display: block; font-weight: 500; }
+label > input, label > textarea, label > select { margin-top: 5px; font-weight: 400; }
+label .soft { font-weight: 400; }
+form.stack > * + * { margin-top: 14px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+.ask { display: flex; background: var(--sheet); border: 2px solid var(--ink); border-radius: 10px; padding: 5px; }
+.ask:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--lamp) 60%, transparent); }
+.ask input { border: 0; outline: 0; background: none; font-size: 19px; padding: 9px 14px; }
+.ask button { padding-inline: 22px; }
+
+.sheet { background: var(--sheet); border-radius: 10px; padding: 20px 24px; }
+.sheet > * + * { margin-top: 14px; }
+.two { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 34px; align-items: start; }
+.list > li { padding: 9px 0; border-top: 1px solid var(--line); }
+.list > li:first-child { border-top: 0; padding-top: 0; }
+.apart { display: flex; justify-content: space-between; gap: 14px; }
+.apart > :last-child { flex: none; }
+
+.of::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; background: var(--thing); }
+.of.person::before { background: var(--person); } .of.organisation::before { background: var(--organisation); } .of.project::before { background: var(--project); }
+
+/* A claim: what is believed, what it used to be, and the words it rests on. */
+.claim { padding: 13px 0; border-top: 1px solid var(--line); }
+.claims > .claim:first-child { border-top: 0; padding-top: 0; }
+.claim .text { max-width: 68ch; }
+.claim.past .text, .was { text-decoration: line-through; text-decoration-color: var(--bad); text-decoration-thickness: 1px; color: var(--soft); }
+.was { max-width: 68ch; font-size: 15px; margin-top: 3px; }
+.claim .meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; font-size: 14px; color: var(--soft); margin-top: 3px; }
+.mark { color: var(--bad); }
+.mark.good { color: var(--ink); font-weight: 500; }
+blockquote, .original { font-family: var(--said); font-size: 17px; line-height: 1.55; }
+blockquote { margin: 10px 0 0; padding: 2px 0 2px 16px; border-left: 4px solid var(--lamp); max-width: 66ch; overflow-wrap: anywhere; }
+blockquote footer { font: 14px/1.5 var(--own); color: var(--soft); margin-top: 2px; }
+.original { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 72ch; }
+.original mark { background: color-mix(in srgb, var(--lamp) 42%, transparent); color: inherit; border-radius: 2px; }
+.changed { font: 15px/1.45 var(--own); border-left: 4px solid var(--bad); padding-left: 12px; margin-top: 8px; max-width: 68ch; }
+.claim form { margin-top: 12px; max-width: 68ch; }
+
+.map { width: 100%; height: auto; display: block; background: var(--sheet); border-radius: 10px; }
+.map line { stroke: var(--line); stroke-width: 1.4; transition: opacity .15s; }
+.map line.lit { stroke: var(--ink); stroke-width: 2; }
+.map line.dim { opacity: .35; }
+.map .spot { cursor: pointer; transition: opacity .15s; outline: none; }
+.map .spot.dim { opacity: .18; }
+.map .spot circle { fill: var(--thing); stroke: var(--sheet); stroke-width: 2; }
+.map .person circle { fill: var(--person); } .map .organisation circle { fill: var(--organisation); } .map .project circle { fill: var(--project); }
+.map .spot:focus-visible circle, .map .spot:hover circle { stroke: var(--lamp); stroke-width: 4; }
+.map text { font: 500 12.5px var(--own); fill: var(--ink); paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; stroke-linejoin: round; }
+
+.drop { border: 2px dashed var(--soft); border-radius: 10px; padding: 26px; text-align: center; display: block; cursor: pointer; font-weight: 400; }
+.drop.over { background: color-mix(in srgb, var(--lamp) 22%, transparent); border-style: solid; }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.drop:focus-within { outline: 3px solid var(--lamp); }
+pre { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--page); padding: 12px 14px; border-radius: 6px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+.skill { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 74ch; font-size: 15px; max-height: 340px; overflow: auto; }
+
+.door { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.door form { width: min(420px, 100%); }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 90px); background: var(--ink); color: var(--page); padding: 10px 18px; border-radius: 8px; transition: transform .2s; max-width: min(560px, 90vw); }
+#toast.on { transform: translate(-50%, 0); }
+#toast.bad { background: var(--bad); color: var(--sheet); }
+
+@media (max-width: 820px) {
+  .frame { display: block; }
+  .side { position: static; height: auto; flex-direction: row; overflow-x: auto; padding: 12px 16px; align-items: center; }
+  .side .name, .side .me { display: none; }
+  .side a { flex: none; }
+  main { padding: 12px 16px 60px; }
+  .two { grid-template-columns: minmax(0, 1fr); }
+  .sheet { padding: 16px; }
+  .map { min-width: 720px; }
+  .scroll { overflow-x: auto; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

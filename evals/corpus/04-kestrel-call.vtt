@@ -1,0 +1,16 @@
+WEBVTT
+
+NOTE title: Kestrel technical call
+NOTE date: 2026-01-27
+
+00:00:03.000 --> 00:00:16.000
+<v Tomas Eriksen>Our K2 drone flies for 41 minutes and detects cracks down to 0.3 millimetres.
+
+00:00:17.000 --> 00:00:29.000
+<v Arjun Rao>What are you using for the detection model?
+
+00:00:30.000 --> 00:00:44.000
+<v Tomas Eriksen>We license the vision model from Lumen Vision. They are based in Helsinki. If they went away we would need about four months to replace it.
+
+00:00:45.000 --> 00:00:55.000
+<v Arjun Rao>That is a dependency we should write down as a risk.

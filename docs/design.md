@@ -1,0 +1,116 @@
+# Design
+
+What was decided, why, and what would change it. The evidence is in [research_notes](../research_notes), read on 24 December 2026. Numbers from papers are not comparable with each other or with ours.
+
+## The shape
+
+```
+people's own agents, the dashboard, the command line
+        │ feed                         ▲ search, open, related
+        ▼                              │
+   sources ──────► claims ──────► pages, map, skills
+   word for word   dated, quoted   written from claims
+        └──────── one Postgres ────────┘
+```
+
+One Node process and one Postgres, which can run inside the process ([PGlite](https://pglite.dev)) with its files in a folder.
+
+- **Source**: something a person fed. Never changed. A new version replaces it, and the old one stays readable.
+- **Claim**: one dated sentence about one thing, with the exact words it rests on, from one or more sources.
+- **Entity**: a person, company, project or other thing. Only an identity and its names.
+- **Skill**: a way of working the sources keep showing.
+
+## Decisions
+
+### No graph database
+
+A relationship is a claim between two entities, so the graph is already in the claims table. Walking it is a bounded search in SQL.
+
+- In our own test, three steps over a million entities and five million links took about 25 ms on Postgres, when well-known names are capped.
+- On 500 enterprise-style questions, plain word search (BM25) scored 74.7, the best graph system 66.2, and Microsoft's GraphRAG 45.9. The graph systems used 7 to 35 million tokens to build, word search none ([2607.26497](https://arxiv.org/abs/2607.26497)).
+- Graphs do help with several-step questions, by a few points. We get that from `related`, and from the agent searching again.
+
+*Would change it:* questions about the shape of the whole graph, such as communities or influence.
+
+### Vectors are optional
+
+Word search is the default and costs nothing. It also finds "Skylark" in emails that only say "Kestrel", because the brain knows both names. Set an embedding model and results from both are combined.
+
+There is no vector index: one brain has thousands of rows, and an exact scan is fast and misses nothing.
+
+*Would change it:* a brain past roughly 100,000 passages, or people who search in words the sources never use.
+
+### Claims, not summaries
+
+Every page is put together by code from claims, at the moment someone opens it. Systems that let a model rewrite its own pages drift, and pay for each rewrite. Ours cannot drift, costs nothing, and can always show the original words.
+
+The cost: pages read like organised notes, not like prose.
+
+### The model proposes, code decides
+
+One model call reads a batch of sources next to what the brain already knows, and returns entities, claims and replacements. Then code checks:
+
+| Rule | Why |
+|---|---|
+| The quote must be in the source | stops made-up facts |
+| The newer date wins, whatever order things are fed in | old mail is often fed late |
+| A replacement starts on its own date | "from December, Sofia leads" is not true in November |
+| Lower trust never replaces higher; an owner decides | a stranger's email cannot rewrite the team's facts |
+| Trust comes from the sender's real address | the text cannot promote itself |
+| An outsider can rename only their own organisation | same |
+| Merge only on the same address or same full name; different addresses stay apart | a wrong merge is worse than a duplicate |
+| Merges are links and can be undone | same |
+
+### One audience per brain
+
+Everyone in a brain sees all of it. We considered permissions on every claim. That is the hardest unsolved part of this field: one large vendor documents that when two documents with different permissions describe one thing, the second one's facts are silently dropped. A fact drawn from two emails has no honest audience smaller than both.
+
+So the choice is made once, in the open, when someone feeds. Rows of different brains are kept apart by the database itself (row-level security), not only by our queries.
+
+*Would change it:* one organisation-wide brain with private corners. Until then, several brains are simpler and safer.
+
+### People's agents do the feeding
+
+Reading Microsoft 365 mail from a server needs an administrator's consent for the whole company. Someone's own Claude or Codex can already read their mail. So the brain holds the rules and remembers what is there, and the agent does the fetching.
+
+Emails are matched by their Message-ID, which is the same in everyone's mailbox. Ten people can feed one thread and it is stored once.
+
+*Next:* a connector for shared mailboxes and chosen SharePoint sites, through the same `feed`.
+
+### Skills need evidence and a person
+
+A fact is data. A skill is an instruction, so turning mail into skills gives the mail's author power over agents. Published results are clear that unchecked self-written skills are worthless or harmful, and that the check creates the value.
+
+A draft needs at least three sources from inside the team, two people, seven days and three steps, with every step quoted from two sources. Links, addresses and commands are refused. Then an owner approves, in the dashboard or command line, never through an agent. If a source it rests on is replaced or erased, the skill is suspended.
+
+Approved skills are served through the MCP Skills extension and by `search` and `open`, because Codex and ChatGPT do not load the extension yet.
+
+### Vocabulary by proposal
+
+It starts with common kinds of things and links. When the organiser wants one that does not exist, the claim is kept under the nearest one and the wish is counted. After three, an owner is asked.
+
+### Six tools
+
+Every tool costs every conversation tokens. Agents do well with search, open and follow: in the same study, an agent with word search scored 69.4 on half a million documents, one search alone 54.8, and an agent browsing files 36.9. Results are evidence with dates, sources and warnings, not a written answer.
+
+## Compared with others
+
+The nearest open project is GBrain: Postgres, human-decided merges, permissions per source. AWS Context is the nearest product: extraction guided by an ontology, one review gate, and skills from agent traces, but only on AWS. Ours is smaller than both, works with any agent, is built for mail and meetings, and treats "what changed" as a first-class thing.
+
+For a few hundred files that one person holds, you may not need any of this. A good agent with those files is as accurate (see the README). The study above puts the point where browsing files falls behind at about 8,000 documents.
+
+## Security
+
+- **Planted instructions.** Everything an agent reads from the brain is wrapped and labelled as data, and cannot close its own wrapper. Agents can feed and correct, but not approve, add people or erase. This lowers the risk; no wording removes it.
+- **Keys** open one brain as one person. Only a hash is stored. Removing someone closes their keys at once.
+- **The dashboard** keeps the key in a cookie that scripts cannot read, refuses requests from other sites, and shows all text as text.
+- **Erasing** removes a source, all its versions, and every claim only it supported, and refuses to take it back. Copies in backups, and in agents' past conversations, are not reached.
+- **The organiser** runs with no tools. Fed text goes to the model provider you choose.
+
+## Known limits
+
+- Two changes to one fact on the same date are settled by the order they were read.
+- Word search knows English word endings. Chinese and Japanese match on pairs of characters, other languages on whole words.
+- A fact in a picture or a scanned page is not seen.
+- "It could not answer" is a guess from how well the words matched, and is sometimes wrong. Anyone who can feed can dismiss a question.
+- The evaluation is small and made up. The next step is a real team's month of mail.

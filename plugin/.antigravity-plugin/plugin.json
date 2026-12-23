@@ -1,0 +1,8 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "agent-brain",
+  "displayName": "Agent Brain",
+  "description": "Ask and feed your team's shared brain from any agent.",
+  "version": "0.1.0",
+  "license": "Apache-2.0"
+}

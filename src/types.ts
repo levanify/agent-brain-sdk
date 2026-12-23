@@ -1,0 +1,173 @@
+/**
+ * The contract every part of agent-brain shares: engine, server, MCP tools, CLI, client.
+ *
+ * What a brain holds:
+ *   Source  something a person chose to feed it: an email, a meeting, a document. Kept word for word.
+ *   Claim   one dated statement taken from sources, about an entity, always with its evidence.
+ *   Entity  a person, company, project or anything else claims are about. Only an identity: its page
+ *           is written from its claims each time it is read, so it can never drift from them.
+ *   Skill   a way of working the evidence shows again and again, usable once an owner approves it.
+ *
+ * A brain is its own audience. Everyone who can read it can read all of it; people who should see
+ * different things get different brains.
+ */
+import { z } from 'zod';
+
+/**
+ * How far a source can be trusted. Decided by the server from where it came from, never from what it
+ * says about itself. A claim is as good as its best source.
+ */
+export const TRUST = {
+  /** Written by someone outside: a vendor's email, a web page. Reported as "says", never as fact. */
+  external: 1,
+  /** Written inside the team or organisation this brain belongs to. */
+  internal: 2,
+  /** An owner confirmed it, or marked the source as the reference on its subject. */
+  confirmed: 3,
+} as const;
+export type TrustName = keyof typeof TRUST;
+export const trustName = (n: number): TrustName => (Object.keys(TRUST) as TrustName[]).find((k) => TRUST[k] === n) ?? 'external';
+
+/** owner: decides what is reviewed, members, settings. editor: feeds and corrects. reader: asks. */
+export const Role = z.enum(['reader', 'editor', 'owner']);
+export type Role = z.infer<typeof Role>;
+export const RANK: Record<Role, number> = { reader: 0, editor: 1, owner: 2 };
+
+const Line = (max: number) => z.string().trim().min(1).max(max);
+export const Slug = z.string().trim().toLowerCase().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'use lowercase letters, digits and single hyphens').max(63);
+
+export const BrainInput = z.object({
+  slug: Slug,
+  name: Line(100),
+  /** What this brain is for. The organiser reads it to decide what matters. */
+  purpose: z.string().trim().max(2000).default(''),
+  /** Email domains of the people it belongs to. Mail from anywhere else counts as external. */
+  domains: z.array(z.string().trim().toLowerCase().regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/)).max(50).default([]),
+});
+export type BrainInput = z.input<typeof BrainInput>;
+export interface Brain { id: string; slug: string; name: string; purpose: string; domains: string[]; createdAt: string }
+
+export const SourceKind = z.enum(['email', 'meeting', 'document', 'chat', 'note', 'web']);
+export type SourceKind = z.infer<typeof SourceKind>;
+
+export const MAX_SOURCE_CHARS = 400_000;
+export const FeedInput = z.object({
+  /**
+   * A stable name for the original: a message id, a file's URL, a meeting id. Feeding the same key
+   * again with the same text does nothing; with new text it is a new version of the same thing.
+   */
+  key: Line(500),
+  kind: SourceKind.default('document'),
+  title: Line(300),
+  text: Line(MAX_SOURCE_CHARS),
+  /** Who wrote it, ideally with an address: "Mei Lin Tan <mei@example.com>". */
+  author: Line(300).optional(),
+  people: z.array(Line(300)).max(500).default([]),
+  /** When it was written or held, which may be long before it is fed. */
+  at: z.coerce.date().optional(),
+  url: z.url({ protocol: /^https?$/ }).max(2000).optional(),
+  /** Lowers trust when the feeder knows the content came from outside. It can never raise it. */
+  external: z.boolean().default(false),
+  /** Why the feeder thinks the brain should have it. */
+  why: z.string().trim().max(500).default(''),
+});
+export type FeedInput = z.input<typeof FeedInput>;
+
+export interface FeedResult {
+  id: string;
+  /** erased: someone removed it from this brain on purpose, so it is not taken back. */
+  status: 'added' | 'updated' | 'unchanged' | 'erased';
+}
+
+export interface Source {
+  id: string; key: string; kind: SourceKind; title: string; author: string | null; people: string[];
+  at: string; url: string | null; trust: TrustName; why: string; version: number;
+  /** A newer version took its place. */
+  replacedBy: string | null;
+  fedBy: string | null; fedAt: string; organised: boolean;
+}
+
+/**
+ * current     believed now
+ * past        was true, or was believed; a later claim or a new version closed it
+ * disputed    contradicts a better-supported claim, so an owner has to settle it
+ */
+export const ClaimStatus = z.enum(['current', 'past', 'disputed']);
+export type ClaimStatus = z.infer<typeof ClaimStatus>;
+
+export interface Evidence { sourceId: string; title: string; kind: SourceKind; at: string; trust: TrustName; quote: string }
+export interface Claim {
+  id: string; subject: EntityRef; relation: string; object: EntityRef | null; text: string;
+  status: ClaimStatus; from: string | null; until: string | null;
+  replacedBy: string | null; disputes: string | null; trust: TrustName; evidence: Evidence[];
+}
+
+export interface EntityRef { id: string; type: string; name: string }
+export interface Entity extends EntityRef { also: string[]; claims: number }
+
+/** The ontology: what kinds of thing and link this brain knows. It grows by proposal. */
+export interface Term { name: string; of: 'entity' | 'relation'; about: string; status: 'active' | 'proposed' | 'rejected'; origin: 'seed' | 'owner' | 'brain'; uses: number }
+export const TermInput = z.object({
+  of: z.enum(['entity', 'relation']),
+  name: z.string().trim().toLowerCase().regex(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/, 'use lowercase words joined by underscores').max(40),
+  about: Line(300),
+});
+export type TermInput = z.input<typeof TermInput>;
+
+export interface Skill {
+  id: string; name: string; description: string; body: string; version: number;
+  status: 'proposed' | 'approved' | 'suspended' | 'rejected' | 'retired';
+  /** Why it is suspended. */
+  reason: string | null;
+  sources: string[]; createdAt: string; approvedBy: string | null;
+}
+
+/** A standing instruction someone's own agent follows on a schedule to bring the brain new material. */
+export const RuleInput = z.object({
+  name: Line(100),
+  /** Plain words: where to look, what is relevant, what to leave out. */
+  instructions: Line(4000),
+  schedule: Line(100).default('every weekday morning'),
+});
+export type RuleInput = z.input<typeof RuleInput>;
+export interface Rule { id: string; name: string; instructions: string; schedule: string; owner: string; lastRunAt: string | null; paused: boolean }
+
+export const SearchInput = z.object({
+  query: Line(2000),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+  /** Also return what used to be true. Dates in the question turn this on by themselves. */
+  history: z.boolean().default(false),
+  /** Rough size of the answer in tokens. */
+  budget: z.coerce.number().int().min(200).max(20_000).default(3000),
+});
+export type SearchInput = z.input<typeof SearchInput>;
+
+export interface SearchResult {
+  entities: Entity[];
+  claims: Claim[];
+  passages: { sourceId: string; n: number; title: string; kind: SourceKind; at: string; trust: TrustName; heading: string; text: string; score: number;
+    /** What this text says that has since changed, as it stands now. */
+    changed: string[] }[];
+  /** Nothing matched well. Counted as something the brain should be fed. */
+  weak: boolean;
+}
+
+/** Everything waiting for an owner, one shape for all of it. */
+export interface ReviewItem {
+  id: string;
+  kind: 'merge' | 'term' | 'skill' | 'conflict';
+  title: string;
+  detail: string;
+}
+export const Decision = z.object({ id: Line(100), approve: z.boolean(), note: z.string().trim().max(500).default('') });
+export type Decision = z.input<typeof Decision>;
+
+export interface Gap { id: string; question: string; times: number; lastAt: string }
+
+/** An error the caller can act on. `code` maps to an HTTP status in one place (server/http.ts). */
+export class BrainError extends Error {
+  constructor(readonly code: 'invalid' | 'unauthorized' | 'forbidden' | 'not_found' | 'conflict', message: string) {
+    super(message);
+    this.name = 'BrainError';
+  }
+}

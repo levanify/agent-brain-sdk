@@ -1,0 +1,19 @@
+WEBVTT
+
+NOTE title: Project Lantern kickoff
+NOTE date: 2026-01-19
+
+00:00:02.000 --> 00:00:14.000
+<v Mei Lin Tan>Project Lantern is our programme to automate quay crane and yard inspection. The goal is to cut manual inspection hours by half by the end of 2026.
+
+00:00:15.000 --> 00:00:24.000
+<v Arjun Rao>I will lead it day to day. Sofia looks after data and Daniel looks after safety and permits.
+
+00:00:25.000 --> 00:00:36.000
+<v Daniel Wong>Drone flights near the berths need a permit from the aviation authority. It took six weeks last time.
+
+00:00:37.000 --> 00:00:48.000
+<v Mei Lin Tan>The budget is S$1.2 million for this year. Decision: we pilot with one vendor at Terminal 3 first, not all terminals.
+
+00:00:49.000 --> 00:00:58.000
+<v Sofia Marquez>I will set up the image store. We keep raw inspection images for 24 months.

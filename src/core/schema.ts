@@ -1,0 +1,194 @@
+/**
+ * The database, as an ordered list of migrations. Works unchanged on Postgres 16+ and on the embedded
+ * Postgres (PGlite) used on a laptop. Only the `vector` extension is required; the graph is ordinary
+ * tables, walked with recursive queries.
+ *
+ * Isolation. Everything a brain holds carries `brain_id` first in its key and has row-level security.
+ * Work inside a brain runs as the powerless role `agent_brain_app` with `app.brain_id` set, so a query
+ * that forgets its filter returns nothing instead of another team's knowledge.
+ */
+
+const mine = `brain_id = nullif(current_setting('app.brain_id', true), '')::uuid`;
+
+/**
+ * With row-level security on, Postgres refuses to use a full-text index, since the match operator is
+ * not "leakproof". So the index is reached only through these two small functions, which run as the
+ * owner and apply the brain filter themselves. Keep them this short.
+ */
+const searchFunctions = (table: 'passages' | 'claims') => `
+create function ${table}_frequency(words text[], cap int) returns table (word text, n int)
+language sql stable security definer set search_path from current as $$
+  select w, (select count(*)::int from (select 1 from ${table} t where t.terms @@ quote_literal(w)::tsquery and t.${mine} limit cap) hits)
+  from unnest(words) w $$;
+create function ${table}_matching(query tsquery, cap int) returns setof text
+language sql stable security definer set search_path from current as $$
+  select t.id from ${table} t where t.terms @@ query and t.${mine} limit cap $$;
+revoke all on function ${table}_frequency(text[], int), ${table}_matching(tsquery, int) from public;
+grant execute on function ${table}_frequency(text[], int), ${table}_matching(tsquery, int) to agent_brain_app;
+`;
+
+const BRAIN_TABLES = ['sources', 'passages', 'terms', 'entities', 'names', 'claims', 'evidence', 'merges', 'skills', 'rules', 'gaps', 'tombstones', 'audit', 'model_usage'];
+
+export const MIGRATIONS: string[] = [`
+create extension if not exists vector;
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'agent_brain_app') then create role agent_brain_app nologin; end if;
+-- Roles belong to the whole server: another brain's database may be making the same one right now.
+exception when duplicate_object or unique_violation then null;
+end $$;
+do $$ begin execute format('grant agent_brain_app to %I', current_user); end $$;
+
+-- Who. Read before a request's brain is known, so never visible to agent_brain_app.
+create table brains (
+  id uuid primary key, slug text not null unique, name text not null, purpose text not null default '',
+  domains text[] not null default '{}', created_at timestamptz not null default now(),
+  -- One organiser per brain at a time. What is pending is read from the sources, never queued here.
+  lease text, lease_until timestamptz, failures int not null default 0, retry_at timestamptz, last_error text,
+  tended_at timestamptz);
+create table members (
+  id uuid primary key, brain_id uuid not null references brains on delete cascade,
+  name text not null, role text not null check (role in ('reader', 'editor', 'owner')),
+  created_at timestamptz not null default now(), removed_at timestamptz);
+create index on members (brain_id);
+create table keys (
+  hash text primary key, member_id uuid not null references members on delete cascade, label text not null,
+  created_at timestamptz not null default now(), last_used_at timestamptz);
+create index on keys (member_id);
+
+-- What was fed, word for word. A changed original is a new row that replaces the old one.
+create table sources (
+  brain_id uuid not null references brains on delete cascade, id text not null,
+  key text not null, version int not null default 1, replaced_by text,
+  kind text not null, title text not null, author text, people text[] not null default '{}',
+  at timestamptz not null, url text, text text not null, text_hash text not null,
+  trust smallint not null, why text not null default '',
+  fed_by uuid, fed_at timestamptz not null default now(), organised_at timestamptz,
+  primary key (brain_id, id), unique (brain_id, key, version));
+create index sources_time on sources (brain_id, at desc);
+create index sources_pending on sources (brain_id, at) where organised_at is null and replaced_by is null;
+create table passages (
+  brain_id uuid not null, source_id text not null, n int not null,
+  id text not null, heading text not null, text text not null,
+  terms tsvector not null, length int not null, embedding vector, embedding_model text,
+  primary key (brain_id, id), foreign key (brain_id, source_id) references sources on delete cascade);
+create index passages_terms on passages using gin (terms);
+create index on passages (brain_id, source_id, n);
+create index passages_unembedded on passages (brain_id) where embedding_model is null;
+
+-- What it understood.
+create table terms (
+  brain_id uuid not null references brains on delete cascade,
+  kind text not null check (kind in ('entity', 'relation')), name text not null, about text not null,
+  status text not null default 'active' check (status in ('active', 'proposed', 'rejected')),
+  origin text not null check (origin in ('seed', 'owner', 'brain')),
+  -- How often the organiser has wanted it. A proposal reaches an owner only once it keeps coming up.
+  wanted int not null default 0,
+  created_at timestamptz not null default now(), primary key (brain_id, kind, name));
+create table entities (
+  brain_id uuid not null references brains on delete cascade, id text not null,
+  type text not null, name text not null,
+  -- Merging points one entity at another and moves nothing, so it can be undone.
+  merged_into text, created_at timestamptz not null default now(),
+  primary key (brain_id, id), foreign key (brain_id, merged_into) references entities (brain_id, id));
+create index on entities (brain_id, merged_into);
+-- Every way an entity has been referred to. \`key\` is the tidied form used for matching.
+create table names (
+  brain_id uuid not null, entity_id text not null, key text not null, name text not null,
+  source_id text, primary key (brain_id, key, entity_id),
+  foreign key (brain_id, entity_id) references entities on delete cascade);
+create index on names (brain_id, entity_id);
+create table claims (
+  brain_id uuid not null references brains on delete cascade, id text not null,
+  subject text not null, relation text not null, object text, text text not null,
+  status text not null default 'current' check (status in ('current', 'past', 'disputed')),
+  valid_from timestamptz, valid_until timestamptz, replaced_by text, disputes text,
+  trust smallint not null, created_at timestamptz not null default now(),
+  terms tsvector not null, length int not null, embedding vector, embedding_model text,
+  primary key (brain_id, id),
+  foreign key (brain_id, subject) references entities on delete cascade,
+  foreign key (brain_id, object) references entities on delete cascade);
+create index claims_terms on claims using gin (terms);
+create index on claims (brain_id, subject);
+create index on claims (brain_id, object) where object is not null;
+create index claims_unembedded on claims (brain_id) where embedding_model is null;
+create table evidence (
+  brain_id uuid not null, claim_id text not null, source_id text not null, quote text not null,
+  primary key (brain_id, claim_id, source_id),
+  foreign key (brain_id, claim_id) references claims on delete cascade,
+  foreign key (brain_id, source_id) references sources on delete cascade);
+create index on evidence (brain_id, source_id);
+create table merges (
+  brain_id uuid not null references brains on delete cascade, id text not null,
+  a text not null, b text not null, reason text not null,
+  status text not null default 'proposed' check (status in ('proposed', 'approved', 'rejected', 'undone')),
+  created_at timestamptz not null default now(), decided_by uuid, decided_at timestamptz,
+  primary key (brain_id, id), unique (brain_id, a, b),
+  foreign key (brain_id, a) references entities on delete cascade,
+  foreign key (brain_id, b) references entities on delete cascade);
+
+-- What it learned to do. A version never changes once written.
+create table skills (
+  brain_id uuid not null references brains on delete cascade, id text not null,
+  name text not null, version int not null, description text not null, body text not null, sources text[] not null,
+  status text not null default 'proposed' check (status in ('proposed', 'approved', 'suspended', 'rejected', 'retired')),
+  reason text, created_at timestamptz not null default now(), decided_by uuid, decided_at timestamptz,
+  primary key (brain_id, id), unique (brain_id, name, version));
+
+-- What keeps it fed.
+create table rules (
+  brain_id uuid not null references brains on delete cascade, id text not null, member_id uuid not null,
+  name text not null, instructions text not null, schedule text not null, paused boolean not null default false,
+  created_at timestamptz not null default now(), last_run_at timestamptz, primary key (brain_id, id));
+create table gaps (
+  brain_id uuid not null references brains on delete cascade, id text not null, key text not null, question text not null,
+  times int not null default 1, last_at timestamptz not null default now(), closed_at timestamptz,
+  primary key (brain_id, id), unique (brain_id, key));
+
+-- Erased sources: no content, only a hash of the key, so a scheduled feed cannot bring them back.
+create table tombstones (
+  brain_id uuid not null references brains on delete cascade, key_hash text not null,
+  erased_at timestamptz not null default now(), primary key (brain_id, key_hash));
+-- Who did what to which records. Never their text.
+create table audit (
+  brain_id uuid not null references brains on delete cascade, at timestamptz not null default now(),
+  member_id uuid, action text not null, ids text[] not null default '{}');
+create index on audit (brain_id, at desc);
+create table model_usage (
+  brain_id uuid not null references brains on delete cascade, month date not null,
+  calls int not null default 0, input_tokens bigint not null default 0, output_tokens bigint not null default 0,
+  primary key (brain_id, month));
+
+${BRAIN_TABLES.map((t) => `
+alter table ${t} enable row level security;
+create policy own_brain on ${t} to agent_brain_app using (${mine}) with check (${mine});
+grant select, insert, update, delete on ${t} to agent_brain_app;`).join('')}
+${searchFunctions('passages')}
+${searchFunctions('claims')}
+`];
+
+/** Where every brain starts. Small on purpose: what does not fit is proposed, with examples, not invented. */
+export const SEED_TERMS: { of: 'entity' | 'relation'; name: string; about: string }[] = [
+  { of: 'entity', name: 'person', about: 'A named human being.' },
+  { of: 'entity', name: 'organisation', about: 'A company, agency, team, fund or other body of people.' },
+  { of: 'entity', name: 'project', about: 'A piece of ongoing work with a goal: a programme, pilot, deal or initiative.' },
+  { of: 'entity', name: 'product', about: 'Something made or offered: a product, tool, system, model or service.' },
+  { of: 'entity', name: 'event', about: 'A named occasion: a conference, workshop or launch. Not an ordinary meeting.' },
+  { of: 'entity', name: 'place', about: 'A site, city, building or facility.' },
+  { of: 'entity', name: 'topic', about: 'A subject, policy or field the team keeps coming back to.' },
+  { of: 'relation', name: 'works_at', about: 'person -> organisation: employed by, or a member of.' },
+  { of: 'relation', name: 'has_role', about: 'person -> organisation or project: a named role or responsibility there.' },
+  { of: 'relation', name: 'knows', about: 'person -> person: met, was introduced to, reports to or works with.' },
+  { of: 'relation', name: 'part_of', about: 'thing -> larger thing: a team in a company, a pilot in a programme.' },
+  { of: 'relation', name: 'owns', about: 'organisation or person -> organisation or product: owns, acquired or founded.' },
+  { of: 'relation', name: 'invested_in', about: 'organisation or person -> organisation: funded.' },
+  { of: 'relation', name: 'supplies', about: 'organisation -> organisation, project or product: vendor, supplier, licensor or partner.' },
+  { of: 'relation', name: 'customer_of', about: 'organisation -> organisation: buys from, or gives a reference for.' },
+  { of: 'relation', name: 'makes', about: 'organisation or person -> product: builds or offers.' },
+  { of: 'relation', name: 'uses', about: 'organisation, project or product -> product or method: relies on.' },
+  { of: 'relation', name: 'located_in', about: 'anything -> place: is based, held or carried out there.' },
+  { of: 'relation', name: 'decided', about: 'a decision, with who made it if known.' },
+  { of: 'relation', name: 'measured', about: 'a number or amount: size, budget, score, price, result.' },
+  { of: 'relation', name: 'scheduled', about: 'a date or deadline: a start, an end, a milestone.' },
+  { of: 'relation', name: 'risk', about: 'a problem, dependency or concern.' },
+  { of: 'relation', name: 'related_to', about: 'any other statement or link.' },
+];

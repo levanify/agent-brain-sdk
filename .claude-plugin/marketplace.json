@@ -1,0 +1,13 @@
+{
+  "name": "agent-brain",
+  "owner": {
+    "name": "agent-brain contributors"
+  },
+  "plugins": [
+    {
+      "name": "agent-brain",
+      "source": "./plugin",
+      "description": "Ask and feed your team's shared brain from any agent."
+    }
+  ]
+}

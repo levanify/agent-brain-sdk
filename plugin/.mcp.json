@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "brain": {
+      "type": "http",
+      "url": "${AGENT_BRAIN_URL:-http://127.0.0.1:4747}/mcp",
+      "headers": { "Authorization": "Bearer ${AGENT_BRAIN_KEY}" }
+    }
+  }
+}

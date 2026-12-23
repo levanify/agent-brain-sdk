@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agent-brain",
+  "version": "0.1.0",
+  "description": "Ask and feed your team's shared brain from any agent.",
+  "author": {
+    "name": "agent-brain contributors"
+  },
+  "license": "Apache-2.0",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Agent Brain",
+        "shortDescription": "Ask and feed your team's shared brain from any agent."
+      }
+    }
+  }
+}

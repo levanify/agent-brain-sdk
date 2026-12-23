@@ -1,0 +1,19 @@
+---
+name: ask-brain
+description: Use when a question may depend on what the team knows, such as people, partners, vendors, projects, meetings, decisions or how things are usually done. Searches the shared brain and answers with sources.
+---
+
+# Ask the brain
+
+1. Call `search` with the names and specific words in the question. Set `history` to true for questions
+   about the past, or about what changed.
+2. If the answer is thin, search again with other words, `open` the most promising page or source, or use
+   `related` to follow links between people, companies and projects. Two to six calls are normal.
+3. Before a task that sounds like something the team has a way of doing, call `search` with no query and
+   check the skills listed. Open the one that fits and follow it.
+4. Answer from what you found:
+   - Name the source and its date for each important fact.
+   - Say when something is no longer true, not settled, or only claimed by an outsider.
+   - If an old passage and a newer claim disagree, the newer claim holds. Mention the change if it matters.
+   - If the brain does not know, say so. Do not fill the gap from general knowledge without saying it is that.
+5. If the user says something the brain claims is wrong, use `correct` with the claim's id.

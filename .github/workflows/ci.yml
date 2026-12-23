@@ -1,0 +1,38 @@
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [embedded, pg16, pg18]
+    services:
+      postgres:
+        image: pgvector/pgvector:${{ matrix.database == 'pg16' && 'pg16' || 'pg18' }}
+        env: { POSTGRES_PASSWORD: test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm run build
+      - run: pnpm test
+        env:
+          AGENT_BRAIN_TEST_DB: ${{ matrix.database != 'embedded' && 'postgres://postgres:test@localhost:5432/postgres' || '' }}
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t agent-brain .
+      - name: Start it and make a brain
+        run: |
+          docker run -d --name brain -p 4747:4747 agent-brain
+          for i in $(seq 40); do curl -fs localhost:4747/healthz && exit 0; sleep 1; done
+          docker logs brain; exit 1

@@ -1,0 +1,10 @@
+{
+  "name": "agent-brain",
+  "displayName": "Agent Brain",
+  "description": "Ask and feed your team's shared brain from any agent.",
+  "version": "0.1.0",
+  "author": {
+    "name": "agent-brain contributors"
+  },
+  "license": "Apache-2.0"
+}

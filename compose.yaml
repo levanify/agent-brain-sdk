@@ -1,0 +1,29 @@
+# The whole service on one machine. Put a proxy with TLS in front before anyone else can reach it.
+#   echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env      then add AGENT_BRAIN_LLM and its key there
+#   docker compose up -d
+#   docker compose exec server agent-brain init emerging-tech --name "Emerging tech" --as "Your Name" --domain your-company.com
+services:
+  server:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["127.0.0.1:${PORT:-4747}:4747"]
+    environment:
+      AGENT_BRAIN_DB: postgres://postgres:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD, for example in .env}@db:5432/postgres
+      AGENT_BRAIN_ORIGIN: ${AGENT_BRAIN_ORIGIN:-http://127.0.0.1:4747}
+    env_file: [{ path: .env, required: false }]
+    volumes: ["home:/data"]
+  db:
+    image: pgvector/pgvector:pg18
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
+      interval: 3s
+      retries: 20
+volumes:
+  db:
+  home:

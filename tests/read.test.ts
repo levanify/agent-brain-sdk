@@ -1,0 +1,66 @@
+import { readFile } from 'node:fs/promises';
+import { strToU8, zipSync } from 'fflate';
+import { describe, expect, it } from 'vitest';
+import { mailKey, readFileAs } from '../src/core/read.js';
+
+const corpus = (f: string) => readFile(new URL(`../evals/corpus/${f}`, import.meta.url));
+const bytes = (s: string) => strToU8(s);
+
+describe('reading files', () => {
+  it('reads an email, keyed by its message id', async () => {
+    const m = await readFileAs('x/01-kestrel-intro.eml', await corpus('01-kestrel-intro.eml'));
+    expect(m).toMatchObject({ kind: 'email', key: 'mail:k1@kestrel-robotics.example', title: 'Kestrel Robotics intro', author: 'Priya Nair <priya@kestrel-robotics.example>' });
+    expect((m.at as Date).toISOString()).toBe('2026-01-12T01:14:00.000Z');
+    expect(m.text).toContain('US$18 million');
+    expect(mailKey('<K1@Kestrel-Robotics.example>')).toBe(m.key);
+  });
+  it('reads a meeting transcript with its speakers', async () => {
+    const m = await readFileAs('03-lantern-kickoff.vtt', await corpus('03-lantern-kickoff.vtt'));
+    expect(m).toMatchObject({ kind: 'meeting', title: 'Project Lantern kickoff', people: ['Mei Lin Tan', 'Arjun Rao', 'Daniel Wong', 'Sofia Marquez'] });
+    expect((m.at as Date).toISOString().slice(0, 10)).toBe('2026-01-19');
+    expect(m.text).toContain('Arjun Rao: I will lead it day to day.');
+    expect(m.text).not.toContain('-->');
+  });
+  it('reads "Name: words" transcripts and joins one speaker\'s lines', async () => {
+    const m = await readFileAs('a.srt', bytes('1\n00:00:01,000 --> 00:00:02,000\nAnn: Hello\n\n2\n00:00:02,000 --> 00:00:03,000\nAnn: again\n'));
+    expect(m.text).toBe('Ann: Hello again');
+  });
+  it('takes title, author and date from a document', async () => {
+    const m = await readFileAs('07-lantern-weekly-mar.md', await corpus('07-lantern-weekly-mar.md'));
+    expect(m.title).toBe('Lantern weekly, 9 March 2026');
+    expect((m.at as Date).toISOString().slice(0, 10)).toBe('2026-03-09');
+    expect(await readFileAs('05.md', await corpus('05-vendor-dd-kestrel.md'))).toMatchObject({ author: 'Arjun Rao' });
+  });
+  it('reads HTML without its scripts, and marks it as from the web', async () => {
+    const m = await readFileAs('p.html', bytes('<html><head><title>News</title><script>evil()</script></head><body><h1>Hi</h1><p>Body</p></body></html>'));
+    expect(m).toMatchObject({ kind: 'web', title: 'News' });
+    expect(m.text).toBe('# Hi\n\nBody');
+  });
+  it('reads Word', async () => {
+    const doc = zipSync({
+      '[Content_Types].xml': bytes('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
+      '_rels/.rels': bytes('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),
+      'word/document.xml': bytes('<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Budget is S$2m.</w:t></w:r></w:p></w:body></w:document>'),
+    });
+    expect((await readFileAs('budget-note.docx', doc))).toMatchObject({ title: 'budget note', text: 'Budget is S$2m.' });
+  });
+  it('reads slides in order, with notes', async () => {
+    const slide = (t: string) => bytes(`<p:sld><a:p><a:r><a:t>${t}</a:t></a:r></a:p></p:sld>`);
+    const deck = zipSync({ 'ppt/slides/slide10.xml': slide('Last'), 'ppt/slides/slide2.xml': slide('R&amp;D'), 'ppt/notesSlides/notesSlide2.xml': slide('Say hello') });
+    expect((await readFileAs('deck.pptx', deck)).text).toBe('## Slide 2\n\nR&D\n\nNotes: Say hello\n\n## Slide 10\n\nLast');
+  });
+  it('reads PDF', async () => {
+    const stream = 'BT /F1 12 Tf 20 100 Td (Quay crane report) Tj ET';
+    const objects = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>', `<</Length ${stream.length}>>stream\n${stream}\nendstream`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+    let out = '%PDF-1.4\n';
+    const at = objects.map((o, i) => { const pos = out.length; out += `${i + 1} 0 obj${o}endobj\n`; return pos; });
+    const xref = out.length;
+    out += `xref\n0 6\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('')}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
+    expect((await readFileAs('r.pdf', bytes(out))).text).toBe('## Page 1\n\nQuay crane report');
+  });
+  it('says plainly what it cannot read', async () => {
+    await expect(readFileAs('a.xlsx', bytes('x'))).rejects.toThrow(/Cannot read "a.xlsx"/);
+    await expect(readFileAs('a.md', bytes('  '))).rejects.toThrow(/holds no text/);
+    await expect(readFileAs('a.docx', bytes('not a zip'))).rejects.toThrow(/Could not read "a.docx"/);
+  });
+});
