@@ -10,8 +10,9 @@
   },
   "packageManager": "pnpm@10.11.1",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc",
+    "lint": "oxlint --type-aware src tests evals web",
     "test": "vitest run"
   },
   "dependencies": {
@@ -35,6 +36,8 @@
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/turndown": "^5.0.6",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
