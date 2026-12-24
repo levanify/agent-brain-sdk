@@ -4,14 +4,14 @@
  *   tsx evals/enterprise/recall.ts <db> <questions.jsonl> <dev|test> [show]
  */
 import { readFile } from 'node:fs/promises';
-import { Brain, openDb } from '../../src/index.js';
+import { Brain, openDb, type Caller } from '../../src/index.js';
 
 const [url = '', file = '', part = 'dev', show] = process.argv.slice(2);
 interface Q { question_id: string; question_type: string; question: string; expected_doc_ids: string[] }
 const ids = new Set((JSON.parse(await readFile(new URL('split.json', import.meta.url), 'utf8')) as Record<string, string[]>)[part]);
 const questions = (await readFile(file, 'utf8')).trim().split('\n').map((l) => JSON.parse(l) as Q).filter((q) => ids.has(q.question_id) && q.expected_doc_ids.length);
 const db = await openDb(url);
-const brain = new Brain(db, { organiser: null, embedder: null }, JSON.parse(await readFile(new URL('brain.local.json', import.meta.url), 'utf8')));
+const brain = new Brain(db, { organiser: null, embedder: null }, JSON.parse(await readFile(new URL('brain.local.json', import.meta.url), 'utf8')) as Caller);
 const cuts = [5, 10, 25];
 const rows: { q: Q; found: number[]; ms: number; shown: number }[] = [];
 const queue = [...questions];

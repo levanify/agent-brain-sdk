@@ -5,10 +5,9 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { vector } from '@electric-sql/pglite-pgvector';
 import { openDb, type Db } from '../src/core/db.js';
-import { wordPrefix } from '../src/core/feed.js';
 import { MIGRATIONS } from '../src/core/schema.js';
 import { search } from '../src/core/search.js';
-import { toVector } from '../src/core/text.js';
+import { toVector, wordPrefix } from '../src/core/text.js';
 import { SearchInput } from '../src/types.js';
 import { testDb } from './helpers.js';
 
@@ -55,7 +54,7 @@ it('keeps what an older database holds searchable after an upgrade, but not repl
   }
   await old.close();
   const now = await openDb(dir);
-  const found = await now.inBrain(A, (sql) => search(sql, A, SearchInput.parse({ query: 'crane permit' }), null, null));
+  const found = await now.inBrain(A, (sql) => search(sql, SearchInput.parse({ query: 'crane permit' }), null, null));
   expect(found.passages.map((p) => p.sourceId)).toEqual(['s_2']);
   await now.close();
 }, 90_000);

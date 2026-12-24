@@ -12,7 +12,7 @@ import { z } from 'zod';
 import type { Brain, Opened } from '../core/brain.js';
 import { skillFile } from '../core/skills.js';
 import { clip, day, wrap } from '../core/text.js';
-import { BrainError, RANK, SourceKind, type Claim, type Entity } from '../types.js';
+import { BrainError, SourceKind, type Claim, type Entity } from '../types.js';
 import { VERSION } from '../version.js';
 
 /** Some hosts read only the first 512 characters, so those must be enough on their own. */
@@ -101,7 +101,7 @@ export async function mcpServer(brain: Brain): Promise<McpServer> {
     return reply(r.links.map((l) => `${'  '.repeat(l.hop - 1)}${claimLine(l.claim)}\n${'  '.repeat(l.hop)}${ref(l.claim.subject)} --${l.claim.relation}--> ${ref(l.claim.object!)}`), to ? 'The shortest known path.' : 'Links, nearest first.');
   }));
 
-  if (RANK[member.role] < RANK.editor) return server;
+  if (!brain.may('editor')) return server;
 
   server.registerTool('feed', {
     title: 'Feed the brain',
@@ -123,7 +123,7 @@ export async function mcpServer(brain: Brain): Promise<McpServer> {
     for (const item of items) {
       // One bad item must not lose the others.
       const r = await brain.feed({ ...item, at: item.at ? new Date(item.at) : undefined }).catch((e: unknown) => {
-        if (e instanceof BrainError || e instanceof z.ZodError) return { id: '', status: `not taken (${e instanceof z.ZodError ? e.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') : e.message})` };
+        if (e instanceof BrainError || e instanceof z.ZodError) return { id: null, status: `not taken (${e instanceof z.ZodError ? e.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') : e.message})` };
         throw e;
       });
       out.push(`${item.title}: ${r.status === 'erased' ? 'left out, because someone removed it from this brain' : r.status}${r.id ? ` (${r.id})` : ''}${!item.at && r.status === 'added' ? '. No date was given, so it counts as written today' : ''}`);

@@ -13,13 +13,13 @@ const asked: { path: string; headers: Record<string, unknown>; body: Record<stri
 let db: Db;
 beforeAll(async () => {
   db = await testDb();
-  server = createServer(async (req, res) => {
+  server = createServer((req, res) => void (async () => {
     let raw = '';
     for await (const part of req) raw += part;
     const body = JSON.parse(raw) as Record<string, any>;
     asked.push({ path: req.url!, headers: req.headers, body });
     res.setHeader('content-type', 'application/json').end(JSON.stringify(reply(req.url!, body)));
-  }).listen(0, '127.0.0.1');
+  })()).listen(0, '127.0.0.1');
   await new Promise((done) => server.once('listening', done));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });

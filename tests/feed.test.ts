@@ -28,7 +28,7 @@ describe('feeding', () => {
   });
   it('erases every version and refuses to take it back', async () => {
     const { id } = await give({ key: 'doc:1', title: 'Plan', text: 'Version two.' });
-    const gone = await db.inBrain(A, (sql) => erase(sql, A, id));
+    const gone = await db.inBrain(A, (sql) => erase(sql, id!));
     expect(gone.sources).toHaveLength(2);
     expect(await count('sources')).toBe(0);
     expect(await count('passages')).toBe(0);

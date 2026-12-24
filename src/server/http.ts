@@ -7,11 +7,10 @@ import { bodyLimit } from 'hono/body-limit';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-import { addKey, addMember, authenticate, listMembers, need, removeMember, type Caller } from '../core/accounts.js';
+import { authenticate, type Caller } from '../core/accounts.js';
 import { Brain, type Models } from '../core/brain.js';
 import type { Db } from '../core/db.js';
-import { readFileAs } from '../core/read.js';
-import { BrainError, Role } from '../types.js';
+import { BrainError, Decision, FeedInput, Role, RuleInput, SearchInput, TermInput } from '../types.js';
 import { VERSION } from '../version.js';
 import { mcpServer } from './mcp.js';
 
@@ -62,7 +61,7 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
   });
   app.post('/v1/logout', (c) => { sameOrigin(c); deleteCookie(c, COOKIE, { path: '/', secure }); return c.json({ ok: true }); });
 
-  app.use('/v1/*', async (c, next) => {
+  app.use('/v1/*', async (c: Context<Env>, next) => {
     const key = bearer(c) ?? getCookie(c, COOKIE);
     if (!bearer(c) && !['GET', 'HEAD'].includes(c.req.method)) sameOrigin(c);
     c.set('brain', new Brain(o.db, o.models, await authenticate(o.db, key)));
@@ -73,7 +72,7 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
   const ok = { ok: true } as const;
 
   app.get('/v1/overview', async (c) => c.json(await c.var.brain.overview()));
-  app.post('/v1/search', async (c) => c.json(await c.var.brain.search(await body(c, z.any()))));
+  app.post('/v1/search', async (c) => c.json(await c.var.brain.search(await body(c, SearchInput))));
   app.get('/v1/open/:id', async (c) => c.json(await c.var.brain.open(c.req.param('id'))));
   app.get('/v1/related', async (c) => { const q = z.object({ from: z.string().min(1), to: z.string().optional(), hops: z.coerce.number().int().min(1).max(3).optional() }).parse(c.req.query()); return c.json(await c.var.brain.related(q.from, q)); });
   app.get('/v1/entities', async (c) => c.json({ entities: await c.var.brain.entities(z.object({ type: z.string().optional(), limit: z.coerce.number().int().min(1).max(1000).optional() }).parse(c.req.query())) }));
@@ -83,15 +82,13 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
   app.get('/v1/gaps', async (c) => c.json({ gaps: await c.var.brain.gaps() }));
   app.delete('/v1/gaps/:id', async (c) => { await c.var.brain.closeGap(c.req.param('id')); return c.json(ok); });
   app.get('/v1/terms', async (c) => c.json({ terms: await c.var.brain.terms() }));
-  app.post('/v1/terms', async (c) => { await c.var.brain.addTerm(await body(c, z.any())); return c.json(ok); });
+  app.post('/v1/terms', async (c) => { await c.var.brain.addTerm(await body(c, TermInput)); return c.json(ok); });
 
-  app.post('/v1/feed', async (c) => c.json(await c.var.brain.feed(await body(c, z.any()))));
+  app.post('/v1/feed', async (c) => c.json(await c.var.brain.feed(await body(c, FeedInput))));
   /** A file as it is: the server reads it. `?name=` carries its name, `?external=true` lowers its trust. */
   app.post('/v1/files', async (c) => {
     const q = z.object({ name: z.string().min(1).max(300), key: z.string().max(500).optional(), external: z.enum(['true', 'false']).optional() }).parse(c.req.query());
-    need(c.var.brain.caller, 'editor');
-    const input = await readFileAs(q.name, new Uint8Array(await c.req.arrayBuffer()));
-    return c.json({ title: input.title, ...(await c.var.brain.feed({ ...input, ...(q.key ? { key: q.key } : {}), ...(q.external === 'true' ? { external: true } : {}) })) });
+    return c.json(await c.var.brain.feedFile(q.name, new Uint8Array(await c.req.arrayBuffer()), { key: q.key, external: q.external === 'true' }));
   });
   app.delete('/v1/sources/:id', async (c) => c.json(await c.var.brain.erase(c.req.param('id'))));
   app.post('/v1/claims/:id/correct', async (c) => {
@@ -100,11 +97,11 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
     return c.json(await c.var.brain.correct(c.req.param('id'), b.text?.trim() ? { text: b.text } : { wrong: true }, b.why));
   });
   app.get('/v1/rules', async (c) => c.json({ rules: await c.var.brain.rules() }));
-  app.post('/v1/rules', async (c) => c.json({ id: await c.var.brain.addRule(await body(c, z.any())) }));
+  app.post('/v1/rules', async (c) => c.json({ id: await c.var.brain.addRule(await body(c, RuleInput)) }));
   app.delete('/v1/rules/:id', async (c) => { await c.var.brain.removeRule(c.req.param('id')); return c.json(ok); });
 
   app.get('/v1/review', async (c) => c.json({ items: await c.var.brain.review() }));
-  app.post('/v1/review', async (c) => { await c.var.brain.decide(await body(c, z.any())); return c.json(ok); });
+  app.post('/v1/review', async (c) => { await c.var.brain.decide(await body(c, Decision)); return c.json(ok); });
   app.get('/v1/entities/:id/merged', async (c) => c.json({ merged: await c.var.brain.merged(c.req.param('id')) }));
   app.post('/v1/entities/:id/separate', async (c) => { await c.var.brain.separate(c.req.param('id')); return c.json(ok); });
   app.post('/v1/tend', async (c) => c.json(await c.var.brain.tend().catch((e: Error) => { throw e instanceof BrainError ? e : new BrainError('conflict', `Not finished: ${e.message}`); })));
@@ -112,13 +109,11 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
 
   // -- who belongs to this brain
 
-  const owner = (c: Context<Env>): Caller => { need(c.var.brain.caller, 'owner'); return c.var.brain.caller; };
   app.patch('/v1/brain', async (c) => { await c.var.brain.update(await body(c, z.object({ name: z.string().optional(), purpose: z.string().optional(), domains: z.array(z.string()).optional() }))); return c.json(ok); });
-  app.get('/v1/members', async (c) => c.json({ members: await listMembers(o.db, c.var.brain.caller.brain.id) }));
-  app.post('/v1/members', async (c) => { const b = await body(c, z.object({ name: z.string().min(1).max(100), role: Role })); return c.json(await addMember(o.db, owner(c).brain.id, b.name, b.role)); });
-  app.delete('/v1/members/:id', async (c) => { await removeMember(o.db, owner(c).brain.id, c.req.param('id')); return c.json(ok); });
-  /** Another key for yourself, one per agent or computer. */
-  app.post('/v1/keys', async (c) => c.json({ key: await addKey(o.db, c.var.brain.caller.member.id, (await body(c, z.object({ label: z.string().max(100) }))).label) }));
+  app.get('/v1/members', async (c) => c.json({ members: await c.var.brain.members() }));
+  app.post('/v1/members', async (c) => { const b = await body(c, z.object({ name: z.string().min(1).max(100), role: Role })); return c.json(await c.var.brain.addMember(b.name, b.role)); });
+  app.delete('/v1/members/:id', async (c) => { await c.var.brain.removeMember(c.req.param('id')); return c.json(ok); });
+  app.post('/v1/keys', async (c) => c.json({ key: await c.var.brain.addKey((await body(c, z.object({ label: z.string().max(100) }))).label) }));
   app.all('/v1/*', () => { throw new BrainError('not_found', 'No such address.'); });
 
   // -- MCP, for agents

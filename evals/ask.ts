@@ -33,7 +33,7 @@ const answers: { q: Question; answer: string; turns: number; seconds: number; to
 const queue = [...questions];
 await Promise.all(Array.from({ length: 5 }, async () => {
   for (let q = queue.shift(); q; q = queue.shift()) {
-    const r = await claude(q.ask, ['--model', model, '--system-prompt', system, ...tools]).catch((e: Error) => ({ result: `FAILED ${e.message.slice(0, 200)}`, num_turns: 0, duration_ms: 0, total_cost_usd: 0, usage: { input_tokens: 0, output_tokens: 0 } }) as Out);
+    const r = await claude(q.ask, ['--model', model, '--system-prompt', system, ...tools]).catch((e: Error): Out => ({ result: `FAILED ${e.message.slice(0, 200)}`, num_turns: 0, duration_ms: 0, total_cost_usd: 0, usage: { input_tokens: 0, output_tokens: 0 } }));
     const u = r.usage;
     answers.push({ q, answer: r.result, turns: r.num_turns, seconds: r.duration_ms / 1000, tokens: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + u.output_tokens, cost: r.total_cost_usd });
   }

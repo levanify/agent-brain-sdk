@@ -121,7 +121,7 @@ const COMMANDS: Record<string, () => Promise<void>> = {
       await db.close();
       process.exit(0);
     };
-    process.on('SIGINT', stop).on('SIGTERM', stop);
+    for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => { void stop(); });
   },
   async connect() {
     const { url } = await target();
@@ -146,7 +146,7 @@ Claude Agent SDK, or any harness that takes MCP servers
       for (const f of await files(path)) {
         try {
           const q = new URLSearchParams({ name: f.name, ...(flags.external ? { external: 'true' } : {}) });
-          const r = await call<FeedResult & { title: string }>('POST', `/v1/files?${q}`, await readFile(f.path));
+          const r = await call<FeedResult & { title: string }>('POST', `/v1/files?${q.toString()}`, await readFile(f.path));
           say(`${r.status.padEnd(9)} ${r.title}${r.id ? `  ${r.id}` : ''}`);
         } catch (e) { failed++; say(`failed    ${f.name}: ${(e as Error).message}`); }
       }

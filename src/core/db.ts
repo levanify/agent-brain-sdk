@@ -10,6 +10,11 @@ export interface Rows<T> { rows: T[]; count: number }
 export interface Sql {
   query<T = Record<string, unknown>>(text: string, params?: unknown[]): Promise<Rows<T>>;
 }
+/**
+ * Work inside one brain. Only `inBrain` makes one, so a function that takes it cannot be handed the
+ * owner's connection, which sees every brain.
+ */
+export interface BrainSql extends Sql { readonly brainId: string }
 export interface Db {
   /** As the database owner: brains, members, tokens, and work that spans brains. */
   admin: Sql;
@@ -18,7 +23,7 @@ export interface Db {
    * Inside one brain, in a transaction, seeing only that brain's rows. Do not use `admin` inside
    * `run`: the embedded database has a single connection and would wait for itself.
    */
-  inBrain<T>(brainId: string, run: (sql: Sql) => Promise<T>): Promise<T>;
+  inBrain<T>(brainId: string, run: (sql: BrainSql) => Promise<T>): Promise<T>;
   close(): Promise<void>;
 }
 
@@ -40,7 +45,7 @@ export async function openDb(url: string, { snapshot, pool = 10 }: DbOptions = {
     inBrain: (brainId, run) => driver.tx(async (sql) => {
       await sql.query(`select set_config('app.brain_id', $1, true)`, [brainId]);
       await sql.exec('set local role agent_brain_app');
-      return run(sql);
+      return run({ brainId, query: (text, params) => sql.query(text, params) });
     }),
     close: () => driver.close(),
   };
@@ -110,8 +115,8 @@ async function embedded(path: string, snapshot?: Blob): Promise<Driver> {
     exec: async (sql) => { await c.exec(sql); },
   });
   return {
-    ...over(db as unknown as Client),
-    tx: <T>(run: (sql: Script) => Promise<T>) => db.transaction((c) => run(over(c as unknown as Client))) as Promise<T>,
+    ...over(db),
+    tx: (run) => db.transaction((c) => run(over(c))),
     close: async () => { await db.close(); await unlock(); },
   };
 }
@@ -133,7 +138,7 @@ async function lock(path: string): Promise<() => Promise<void>> {
       const pid = Number(await readFile(file, 'utf8').catch(() => ''));
       // A restarted container gets the same process number as the one that was killed.
       const inUse = pid === process.pid ? held.has(path) : pid > 0 && alive(pid);
-      if (inUse) throw new Error(`The database in ${path} is in use by process ${pid}. Stop that server first, or use a Postgres server to share it.`);
+      if (inUse) throw new Error(`The database in ${path} is in use by process ${pid}. Stop that server first, or use a Postgres server to share it.`, { cause: e });
       await rm(file, { force: true });
     }
   }

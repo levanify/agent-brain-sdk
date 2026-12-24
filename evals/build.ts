@@ -14,7 +14,7 @@ const { brain, member } = await createBrain(db, { slug: 'emerging-tech', name: '
 const dir = new URL('./corpus/', import.meta.url);
 for (const f of (await readdir(dir)).sort()) {
   const input = await readFileAs(f, await readFile(new URL(f, dir)));
-  await db.inBrain(brain.id, (sql) => feed(sql, { brainId: brain.id, memberId: member.id, domains: brain.domains }, input));
+  await db.inBrain(brain.id, (sql) => feed(sql, { memberId: member.id, domains: brain.domains }, input));
 }
 const t = Date.now();
 const done = await new OrganiseWorker(db, organiserFrom(spec)!).run(brain.id);

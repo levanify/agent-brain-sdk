@@ -38,6 +38,9 @@ export function entityPage(e: Entity, claims: Claim[]): string {
   ].join('\n');
 }
 
+/** Readable, and never the same for two things that share a name. */
+export const exportPath = (e: Entity): string => `${e.type}/${e.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60) || 'untitled'}-${e.id.slice(2, 8)}.md`;
+
 const quoted = (s: string) => JSON.stringify(s);
 export function exportPage(e: Entity, claims: Claim[], at: Date): string {
   const sources = [...new Set(claims.flatMap((c) => c.evidence.map((v) => v.sourceId)))];

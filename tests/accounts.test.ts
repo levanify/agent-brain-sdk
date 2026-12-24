@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { addKey, addMember, authenticate, createBrain, listMembers, need, removeMember } from '../src/core/accounts.js';
+import { addKey, addMember, authenticate, createBrain, listMembers, removeMember } from '../src/core/accounts.js';
 import type { Db } from '../src/core/db.js';
 import { testDb } from './helpers.js';
 
@@ -11,9 +11,7 @@ it('gives each person their own key to one brain', async () => {
   const { brain, key } = await createBrain(db, { slug: 'emerging-tech', name: 'Emerging Tech' }, 'Mei');
   const bo = await addMember(db, brain.id, 'Bo', 'reader');
   expect(await authenticate(db, key)).toMatchObject({ brain: { slug: 'emerging-tech' }, member: { name: 'Mei', role: 'owner' } });
-  const caller = await authenticate(db, bo.key);
-  expect(() => need(caller, 'reader')).not.toThrow();
-  expect(() => need(caller, 'editor')).toThrow(/Only an editor or owner/);
+  expect((await authenticate(db, bo.key)).member).toMatchObject({ name: 'Bo', role: 'reader' });
   const second = await addKey(db, bo.member.id, 'laptop');
   await removeMember(db, brain.id, bo.member.id);
   for (const k of [bo.key, second, 'ab_wrong', undefined]) await expect(authenticate(db, k)).rejects.toThrow(/not valid/);

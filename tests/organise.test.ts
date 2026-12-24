@@ -94,9 +94,9 @@ describe('claims', () => {
     const second = await brain.feed(mail(2, MEI, 'As said, Kestrel sits in Singapore.'));
     model.next = [(p) => answer([{ ref: 'E1', name: 'Kestrel' }], [{ ref: 'C1', subject: 'E1', text: 'x', quote: 'sits in Singapore', same_as: refOf(p, 'O', 'Singapore') }])];
     await brain.tend();
-    await brain.erase(first.id);
+    await brain.erase(first.id!);
     expect(await claims(brain, 'Kestrel')).toEqual([{ text: 'Kestrel is in Singapore.', status: 'current' }]);
-    await brain.erase(second.id);
+    await brain.erase(second.id!);
     await expect(brain.open('Kestrel')).rejects.toThrow(/Nothing here/);
   });
 
@@ -156,7 +156,7 @@ describe('who is who', () => {
     await brain.feed(mail(1, MEI, 'Orbis Imaging is in Oslo and makes cameras.'));
     await brain.tend();
     const [a, b] = await brain.entities();
-    await db.inBrain(brain.caller.brain.id, async (sql) => (await import('../src/core/entities.js')).suggestMerge(sql, brain.caller.brain.id, a!.id, b!.id, 'test'));
+    await db.inBrain(brain.caller.brain.id, async (sql) => (await import('../src/core/entities.js')).suggestMerge(sql, a!.id, b!.id, 'test'));
     await brain.decide({ id: (await brain.review())[0]!.id, approve: true });
     expect(await brain.entities()).toHaveLength(1);
     expect(await claims(brain, 'Orbis')).toHaveLength(2);
@@ -181,7 +181,7 @@ describe('the worker', () => {
     const { brain } = await newBrain(db, { organiser: model });
     const { id } = await brain.feed(mail(1, MEI, 'Secret plan.'));
     const complete = model.complete.bind(model);
-    model.complete = async (r) => { if (!r.system.includes('ways of working') && !model.asked.length) { await brain.erase(id); } return complete(r); };
+    model.complete = async (r) => { if (!r.system.includes('ways of working') && !model.asked.length) { await brain.erase(id!); } return complete(r); };
     model.say(answer([{ ref: 'E1', name: 'Plan', type: 'topic' }], [{ ref: 'C1', subject: 'E1', text: 'There is a secret plan.', quote: 'Secret plan' }]));
     await brain.tend();
     expect(await brain.overview()).toMatchObject({ claims: 0, entities: 0, sources: 0 });

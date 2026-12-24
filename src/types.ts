@@ -12,6 +12,9 @@
  * different things get different brains.
  */
 import { z } from 'zod';
+import type { ClaimId, EntityId, Id, SkillId, SourceId } from './ids.js';
+
+export type { ClaimId, EntityId, Id, SkillId, SourceId } from './ids.js';
 
 /**
  * How far a source can be trusted. Decided by the server from where it came from, never from what it
@@ -26,7 +29,9 @@ export const TRUST = {
   confirmed: 3,
 } as const;
 export type TrustName = keyof typeof TRUST;
-export const trustName = (n: number): TrustName => (Object.keys(TRUST) as TrustName[]).find((k) => TRUST[k] === n) ?? 'external';
+export type Trust = (typeof TRUST)[TrustName];
+const TRUST_NAME: Record<Trust, TrustName> = { 1: 'external', 2: 'internal', 3: 'confirmed' };
+export const trustName = (level: Trust): TrustName => TRUST_NAME[level];
 
 /** owner: decides what is reviewed, members, settings. editor: feeds and corrects. reader: asks. */
 export const Role = z.enum(['reader', 'editor', 'owner']);
@@ -73,17 +78,16 @@ export const FeedInput = z.object({
 });
 export type FeedInput = z.input<typeof FeedInput>;
 
-export interface FeedResult {
-  id: string;
-  /** erased: someone removed it from this brain on purpose, so it is not taken back. */
-  status: 'added' | 'updated' | 'unchanged' | 'erased';
-}
+export type FeedResult =
+  | { status: 'added' | 'updated' | 'unchanged'; id: SourceId }
+  /** Someone removed it from this brain on purpose, so it is not taken back. */
+  | { status: 'erased'; id: null };
 
 export interface Source {
-  id: string; key: string; kind: SourceKind; title: string; author: string | null; people: string[];
+  id: SourceId; key: string; kind: SourceKind; title: string; author: string | null; people: string[];
   at: string; url: string | null; trust: TrustName; why: string; version: number;
   /** A newer version took its place. */
-  replacedBy: string | null;
+  replacedBy: SourceId | null;
   fedBy: string | null; fedAt: string; organised: boolean;
 }
 
@@ -95,14 +99,14 @@ export interface Source {
 export const ClaimStatus = z.enum(['current', 'past', 'disputed']);
 export type ClaimStatus = z.infer<typeof ClaimStatus>;
 
-export interface Evidence { sourceId: string; title: string; kind: SourceKind; at: string; trust: TrustName; quote: string }
+export interface Evidence { sourceId: SourceId; title: string; kind: SourceKind; at: string; trust: TrustName; quote: string }
 export interface Claim {
-  id: string; subject: EntityRef; relation: string; object: EntityRef | null; text: string;
+  id: ClaimId; subject: EntityRef; relation: string; object: EntityRef | null; text: string;
   status: ClaimStatus; from: string | null; until: string | null;
-  replacedBy: string | null; disputes: string | null; trust: TrustName; evidence: Evidence[];
+  replacedBy: ClaimId | null; disputes: ClaimId | null; trust: TrustName; evidence: Evidence[];
 }
 
-export interface EntityRef { id: string; type: string; name: string }
+export interface EntityRef { id: EntityId; type: string; name: string }
 export interface Entity extends EntityRef { also: string[]; claims: number }
 
 /** The ontology: what kinds of thing and link this brain knows. It grows by proposal. */
@@ -115,11 +119,11 @@ export const TermInput = z.object({
 export type TermInput = z.input<typeof TermInput>;
 
 export interface Skill {
-  id: string; name: string; description: string; body: string; version: number;
+  id: SkillId; name: string; description: string; body: string; version: number;
   status: 'proposed' | 'approved' | 'suspended' | 'rejected' | 'retired';
   /** Why it is suspended. */
   reason: string | null;
-  sources: string[]; createdAt: string; approvedBy: string | null;
+  sources: SourceId[]; createdAt: string; approvedBy: string | null;
 }
 
 /** A standing instruction someone's own agent follows on a schedule to bring the brain new material. */
@@ -130,7 +134,7 @@ export const RuleInput = z.object({
   schedule: Line(100).default('every weekday morning'),
 });
 export type RuleInput = z.input<typeof RuleInput>;
-export interface Rule { id: string; name: string; instructions: string; schedule: string; owner: string; lastRunAt: string | null; paused: boolean }
+export interface Rule { id: Id<'rule'>; name: string; instructions: string; schedule: string; owner: string; lastRunAt: string | null; paused: boolean }
 
 export const SearchInput = z.object({
   query: Line(2000),
@@ -145,11 +149,11 @@ export type SearchInput = z.input<typeof SearchInput>;
 export interface SearchResult {
   entities: Entity[];
   claims: Claim[];
-  passages: { sourceId: string; n: number; title: string; kind: SourceKind; at: string; trust: TrustName; heading: string; text: string; score: number;
+  passages: { sourceId: SourceId; n: number; title: string; kind: SourceKind; at: string; trust: TrustName; heading: string; text: string; score: number;
     /** What this text says that has since changed, as it stands now. */
     changed: string[] }[];
   /** The next best originals, a line each, so a reader can see more ground for little. */
-  more: { sourceId: string; title: string; kind: SourceKind; at: string; trust: TrustName; text: string }[];
+  more: { sourceId: SourceId; title: string; kind: SourceKind; at: string; trust: TrustName; text: string }[];
   /** Nothing matched well. Counted as something the brain should be fed. */
   weak: boolean;
 }
@@ -157,14 +161,14 @@ export interface SearchResult {
 /** Everything waiting for an owner, one shape for all of it. */
 export interface ReviewItem {
   id: string;
-  kind: 'merge' | 'term' | 'skill' | 'conflict';
+  kind: 'merge' | 'conflict' | 'term' | 'skill';
   title: string;
   detail: string;
 }
 export const Decision = z.object({ id: Line(100), approve: z.boolean(), note: z.string().trim().max(500).default('') });
 export type Decision = z.input<typeof Decision>;
 
-export interface Gap { id: string; question: string; times: number; lastAt: string }
+export interface Gap { id: Id<'gap'>; question: string; times: number; lastAt: string }
 
 /** An error the caller can act on. `code` maps to an HTTP status in one place (server/http.ts). */
 export class BrainError extends Error {

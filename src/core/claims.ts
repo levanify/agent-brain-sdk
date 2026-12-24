@@ -1,0 +1,139 @@
+/**
+ * Claims, from the moment one is written to the day it ends. Everything that adds, closes or settles a
+ * claim is here, so its status, its dates and what replaced it always agree.
+ *
+ *   current ──► past       a later claim, a correction, a new version of its source, or its own last day
+ *   current ──► disputed   it contradicts a better-supported claim
+ *   disputed ─► current or past, when an owner decides
+ *
+ * Losing the claim that closed or disputed it makes a claim current again.
+ */
+import { BrainError, TRUST, trustName, type Claim, type ClaimId, type ClaimStatus, type EntityId, type SourceId, type SourceKind, type Trust } from '../types.js';
+import { newId } from '../ids.js';
+import type { BrainSql } from './db.js';
+import { describe, groups } from './entities.js';
+import { toVector, wordPrefix } from './text.js';
+
+const CLAIMS_ON_PAGE = 300;
+
+export interface NewClaim { subject: EntityId; relation: string; object: EntityId | null; text: string; from: Date | null; until: Date | null; trust: Trust; source: SourceId; quote: string }
+
+/** A claim and the words it rests on are written together: there is no claim without evidence. */
+export async function addClaim(sql: BrainSql, c: NewClaim): Promise<ClaimId> {
+  const id = newId('claim');
+  // What it is about is searched along with what it says, under every name it goes by.
+  const names = (await describe(sql, [c.subject, ...(c.object ? [c.object] : [])])).flatMap((e) => [e.name, ...e.names]).filter((n) => !c.text.includes(n));
+  const { vector, length } = toVector(wordPrefix(sql.brainId), [c.text, ...names].join('\n'));
+  await sql.query(
+    `insert into claims (brain_id, id, subject, relation, object, text, valid_from, valid_until, trust, terms, length) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::tsvector, $11)`,
+    [sql.brainId, id, c.subject, c.relation, c.object, c.text, c.from, c.until, c.trust, vector, length]);
+  await addEvidence(sql, id, c.source, c.quote);
+  return id;
+}
+export const addEvidence = (sql: BrainSql, claim: ClaimId, source: SourceId, quote: string): Promise<unknown> =>
+  sql.query('insert into evidence (brain_id, claim_id, source_id, quote) values ($1, $2, $3, $4) on conflict do nothing', [sql.brainId, claim, source, quote]);
+
+/** Said before, by one more source: it may be better trusted now. */
+export async function supportClaim(sql: BrainSql, claim: ClaimId, by: { source: SourceId; quote: string; trust: Trust }): Promise<void> {
+  await addEvidence(sql, claim, by.source, by.quote);
+  await sql.query('update claims set trust = greatest(trust, $3) where brain_id = $1 and id = $2', [sql.brainId, claim, by.trust]);
+}
+
+interface ClaimRow { id: ClaimId; subject: EntityId; relation: string; object: EntityId | null; text: string; status: ClaimStatus; valid_from: Date | null; valid_until: Date | null; replaced_by: ClaimId | null; disputes: ClaimId | null; trust: Trust }
+
+/** Claims with their evidence, in the order asked for. */
+export async function loadClaims(sql: BrainSql, ids: ClaimId[]): Promise<Claim[]> {
+  if (!ids.length) return [];
+  const rows = (await sql.query<ClaimRow>('select id, subject, relation, object, text, status, valid_from, valid_until, replaced_by, disputes, trust from claims where brain_id = $1 and id = any($2::text[])', [sql.brainId, ids])).rows;
+  const evidence = (await sql.query<{ claim_id: ClaimId; source_id: SourceId; title: string; kind: SourceKind; at: Date; trust: Trust; quote: string }>(
+    `select e.claim_id, e.source_id, s.title, s.kind, s.at, s.trust, e.quote from evidence e join sources s on s.brain_id = e.brain_id and s.id = e.source_id
+      where e.brain_id = $1 and e.claim_id = any($2::text[]) order by s.trust desc, s.at desc`, [sql.brainId, ids])).rows;
+  const { root } = await groups(sql);
+  const refs = new Map((await describe(sql, rows.flatMap((r) => [r.subject, ...(r.object ? [r.object] : [])]))).map((e) => [e.id, { id: e.id, type: e.type, name: e.name }]));
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return ids.flatMap((id) => {
+    const r = byId.get(id);
+    if (!r) return [];
+    return [{
+      id, subject: refs.get(root(r.subject))!, relation: r.relation, object: r.object ? refs.get(root(r.object)) ?? null : null, text: r.text, status: r.status,
+      from: r.valid_from?.toISOString() ?? null, until: r.valid_until?.toISOString() ?? null, replacedBy: r.replaced_by, disputes: r.disputes, trust: trustName(r.trust),
+      evidence: evidence.filter((e) => e.claim_id === id).map((e) => ({ sourceId: e.source_id, title: e.title, kind: e.kind, at: e.at.toISOString(), trust: trustName(e.trust), quote: e.quote })),
+    }];
+  });
+}
+
+/** The claims about an entity, what is true now first and then the best supported and latest. */
+export async function claimsAbout(sql: BrainSql, entity: EntityId): Promise<Claim[]> {
+  const { members } = await groups(sql);
+  const { rows } = await sql.query<{ id: ClaimId }>(
+    `select id from claims where brain_id = $1 and (subject = any($2::text[]) or object = any($2::text[])) order by (status = 'past'), trust desc, coalesce(valid_from, created_at) desc limit ${CLAIMS_ON_PAGE}`, [sql.brainId, members(entity)]);
+  return loadClaims(sql, rows.map((r) => r.id));
+}
+export async function claimsFrom(sql: BrainSql, source: SourceId): Promise<Claim[]> {
+  const { rows } = await sql.query<{ claim_id: ClaimId }>('select claim_id from evidence where brain_id = $1 and source_id = $2', [sql.brainId, source]);
+  return loadClaims(sql, rows.map((r) => r.claim_id));
+}
+/** Everything a claim replaced, directly or through others. */
+export async function claimsBefore(sql: BrainSql, claim: ClaimId): Promise<Claim[]> {
+  const { rows } = await sql.query<{ id: ClaimId }>(
+    `with recursive back as (select id from claims where brain_id = $1 and replaced_by = $2 union select c.id from claims c join back b on c.brain_id = $1 and c.replaced_by = b.id) select id from back limit 50`, [sql.brainId, claim]);
+  return loadClaims(sql, rows.map((r) => r.id));
+}
+
+/** Old text goes on saying what was true when it was written. These are the parts that no longer are. */
+export async function changes(sql: BrainSql, sourceIds: SourceId[]): Promise<{ source_id: SourceId; quote: string; now: string }[]> {
+  if (!sourceIds.length) return [];
+  return (await sql.query<{ source_id: SourceId; quote: string; now: string }>(
+    `select e.source_id, e.quote, n.text as now from evidence e join claims c on c.brain_id = e.brain_id and c.id = e.claim_id join claims n on n.brain_id = c.brain_id and n.id = c.replaced_by
+      where e.brain_id = $1 and e.source_id = any($2::text[]) and c.status = 'past'`, [sql.brainId, [...new Set(sourceIds)]])).rows;
+}
+
+interface Dated { id: ClaimId; trust: Trust; from: Date }
+/** Two claims that cannot both hold. The later one wins, unless less is known about where it comes from. */
+export async function contradict(sql: BrainSql, a: Dated, b: Dated): Promise<void> {
+  const [newer, older] = a.from >= b.from ? [a, b] : [b, a];
+  if (newer.trust >= older.trust) {
+    // What starts next month has not replaced anything yet: the old claim holds until that day.
+    await sql.query(`update claims set status = case when $3::timestamptz > now() then status else 'past' end, valid_until = $3, replaced_by = $4 where brain_id = $1 and id = $2 and status <> 'past'`, [sql.brainId, older.id, newer.from, newer.id]);
+  } else await sql.query(`update claims set status = 'disputed', disputes = $3 where brain_id = $1 and id = $2 and status = 'current'`, [sql.brainId, newer.id, older.id]);
+}
+
+/** Claims whose last day has come. */
+export const expire = async (sql: BrainSql): Promise<void> => {
+  await sql.query(`update claims set status = 'past' where brain_id = $1 and status = 'current' and valid_until <= now()`, [sql.brainId]);
+};
+
+/** What only the old version of a document said, and the new version no longer does, has ended. */
+export async function retireUnrepeated(sql: BrainSql, source: { key: string; at: Date }): Promise<void> {
+  await sql.query(
+    `update claims c set status = 'past', valid_until = coalesce(valid_until, $3) where c.brain_id = $1 and c.status <> 'past'
+        and exists (select 1 from evidence e join sources s on s.brain_id = e.brain_id and s.id = e.source_id where e.brain_id = c.brain_id and e.claim_id = c.id and s.key = $2)
+        and not exists (select 1 from evidence e join sources s on s.brain_id = e.brain_id and s.id = e.source_id where e.brain_id = c.brain_id and e.claim_id = c.id and s.replaced_by is null)`,
+    [sql.brainId, source.key, source.at]);
+}
+
+/** Claims with no evidence left, then entities with no claims left. */
+export async function dropUnsupported(sql: BrainSql): Promise<ClaimId[]> {
+  const gone = (await sql.query<{ id: ClaimId }>(
+    `delete from claims c where brain_id = $1 and not exists (select 1 from evidence e where e.brain_id = c.brain_id and e.claim_id = c.id) returning id`, [sql.brainId])).rows.map((r) => r.id);
+  if (gone.length) {
+    // What an erased claim had replaced or disputed stands on its own again.
+    await sql.query(`update claims set status = 'current', valid_until = null, replaced_by = null where brain_id = $1 and replaced_by = any($2::text[])`, [sql.brainId, gone]);
+    await sql.query(`update claims set status = 'current', disputes = null where brain_id = $1 and disputes = any($2::text[])`, [sql.brainId, gone]);
+  }
+  // Names learned from sources that are gone go too, unless the entity still has claims to hang them on.
+  await sql.query(
+    `delete from entities e where brain_id = $1
+       and not exists (select 1 from claims c where c.brain_id = e.brain_id and (c.subject = e.id or c.object = e.id))
+       and not exists (select 1 from entities m where m.brain_id = e.brain_id and m.merged_into = e.id)`, [sql.brainId]);
+  return gone;
+}
+
+/** An owner says which of two contradicting claims to believe. */
+export async function settle(sql: BrainSql, disputed: ClaimId, believeIt: boolean): Promise<void> {
+  const c = (await sql.query<{ disputes: ClaimId; at: Date }>(`select disputes, coalesce(valid_from, created_at) as at from claims where brain_id = $1 and id = $2 and status = 'disputed' for update`, [sql.brainId, disputed])).rows[0];
+  if (!c) throw new BrainError('conflict', 'This was already decided.');
+  const [keep, close] = believeIt ? [disputed, c.disputes] : [c.disputes, disputed];
+  await sql.query(`update claims set status = 'current', disputes = null, trust = $3 where brain_id = $1 and id = $2`, [sql.brainId, keep, TRUST.confirmed]);
+  await sql.query(`update claims set status = 'past', disputes = null, valid_until = $3, replaced_by = $4 where brain_id = $1 and id = $2`, [sql.brainId, close, c.at, keep]);
+}

@@ -6,8 +6,8 @@ import { createBrain } from '../src/core/accounts.js';
 import { Brain } from '../src/core/brain.js';
 import { openDb } from '../src/core/db.js';
 import { nameKey } from '../src/core/entities.js';
-import { feed, wordPrefix } from '../src/core/feed.js';
-import { toVector } from '../src/core/text.js';
+import { feed } from '../src/core/feed.js';
+import { toVector, wordPrefix } from '../src/core/text.js';
 
 const claims = Number(process.argv[2] ?? 20_000);
 const entities = Math.round(claims / 4);
@@ -21,7 +21,7 @@ const name = (n: number) => `${['Kestrel', 'Aeromark', 'Bluefin', 'Cobalt', 'Del
 const t0 = Date.now();
 await db.inBrain(brain.id, async (sql) => {
   const real: string[] = [];
-  for (let i = 0; i < sources; i++) real.push((await feed(sql, { brainId: brain.id, memberId: member.id, domains: brain.domains }, { key: `d:${i}`, title: `Note ${i}`, text: `${name(i)} and ${name(i * 3)} discussed the ${word(i)} ${word(i * 7)} for site ${i}. The ${word(i + 5)} is due on day ${i % 300}.` })).id);
+  for (let i = 0; i < sources; i++) real.push((await feed(sql, { memberId: member.id, domains: brain.domains }, { key: `d:${i}`, title: `Note ${i}`, text: `${name(i)} and ${name(i * 3)} discussed the ${word(i)} ${word(i * 7)} for site ${i}. The ${word(i + 5)} is due on day ${i % 300}.` })).id!);
   await sql.query(`insert into entities (brain_id, id, type, name) select $1, * from unnest($2::text[], $3::text[], $4::text[])`, [brain.id, ...[(n: number) => id('e', n), (n: number) => (n % 3 ? 'organisation' : 'person'), name].map((f) => Array.from({ length: entities }, (_, n) => f(n)))]);
   await sql.query(`insert into names (brain_id, entity_id, key, name) select $1, * from unnest($2::text[], $3::text[], $4::text[]) on conflict do nothing`, [brain.id, ...[(n: number) => id('e', n), (n: number) => nameKey(name(n)), name].map((f) => Array.from({ length: entities }, (_, n) => f(n)))]);
   for (let from = 0; from < claims; from += 2000) {
@@ -46,7 +46,7 @@ await time('search, common words', (i) => b.search({ query: `${word(i)} ${word(i
 await time('search, a name', (i) => b.search({ query: `${name(i)} contract` }));
 await time('open a page', (i) => b.open(name(i)));
 await time('related, 2 steps', (i) => b.related(id('e', i), { hops: 2 }));
-await time('path between two', (i) => b.related(id('e', i), { to: id('e', i + 900) }));
+await time('path between two', (i) => b.related(id('e', i), { to: id('e', (i + 900) % entities) }));
 await time('overview', () => b.overview());
 await time('map', () => b.graph());
 await time('list of entities', () => b.entities({ limit: 1000 }));

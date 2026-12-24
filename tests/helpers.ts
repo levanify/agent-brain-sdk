@@ -36,7 +36,7 @@ export class Scripted implements Organiser {
   name = 'scripted';
   asked: Request[] = [];
   next: ((prompt: string) => unknown)[] = [];
-  say(reply: unknown | ((prompt: string) => unknown)): this { this.next.push(typeof reply === 'function' ? reply as (p: string) => unknown : () => reply); return this; }
+  say(reply: object): this { this.next.push(typeof reply === 'function' ? reply as (p: string) => unknown : () => reply); return this; }
   async complete(input: Request) {
     this.asked.push(input);
     const reply = this.next.shift();

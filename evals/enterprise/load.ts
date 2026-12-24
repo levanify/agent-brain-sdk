@@ -13,8 +13,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import type { Writable } from 'node:stream';
 import { createBrain, openDb } from '../../src/index.js';
-import { sha, wordPrefix } from '../../src/core/feed.js';
-import { clean, oneLine, passages, toVector } from '../../src/core/text.js';
+import { clean, oneLine, passages, sha, toVector, wordPrefix } from '../../src/core/text.js';
 
 const [step, url = '', file = ''] = process.argv.slice(2);
 const state = new URL('brain.local.json', import.meta.url);

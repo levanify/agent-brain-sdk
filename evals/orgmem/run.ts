@@ -20,13 +20,13 @@ if (step === 'feed') {
   const db = await openDb(folder);
   const { key } = await createBrain(db, { slug: 'helix', name: 'Helix Logistics', purpose: 'What Helix Logistics, a freight software company, decided, who decided it and why.' }, 'Bench');
   await writeFile(`${folder}.key`, key, { mode: 0o600 });
-  const brain = new Brain(db, { organiser: organiserFrom(spec), embedder: null }, (await authenticate(db, key))!);
+  const brain = new Brain(db, { organiser: organiserFrom(spec), embedder: null }, (await authenticate(db, key)));
   const KIND: Record<string, string> = { slack_thread: 'chat', email_thread: 'email', meeting_notes: 'meeting', meeting_transcript: 'meeting' };
   for (const d of await jsonl<{ slot_id: string; source_type: string; text: string; timestamp: string | null; author: string | null }>(documents)) {
     await brain.feed({ key: `bench:${d.slot_id}`, kind: (KIND[d.source_type] ?? 'document') as 'document', title: /^#+\s*(.+)/m.exec(d.text)?.[1] ?? d.source_type.replace('_', ' '), text: d.text, author: d.author ?? undefined, at: d.timestamp ? new Date(d.timestamp) : undefined });
   }
   const t = Date.now();
-  for (let left = Infinity; spec && left;) {
+  for (let left = spec ? Infinity : 0; left;) {
     await brain.tend({ skills: false });
     const o = await brain.overview();
     if (o.pending >= left) throw new Error(`Stuck with ${o.pending} not organised.`);

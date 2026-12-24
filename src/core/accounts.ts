@@ -3,9 +3,9 @@
  * person, so whatever is fed, corrected or approved carries a name. Only a hash of a key is kept.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
-import { BrainError, BrainInput, RANK, type Brain, type Role } from '../types.js';
+import { BrainError, BrainInput, type Brain, type Role } from '../types.js';
 import type { Db } from './db.js';
-import { sha } from './feed.js';
+import { sha } from './text.js';
 import { SEED_TERMS } from './schema.js';
 
 export interface Member { id: string; name: string; role: Role }
@@ -81,8 +81,4 @@ export async function callerFor(db: Db, slug: string): Promise<Caller> {
       where b.slug = $1 order by m.created_at limit 1`, [slug])).rows[0];
   if (!row) throw new BrainError('not_found', `There is no brain called "${slug}".`);
   return { brain: toBrain(row), member: { id: row.member_id, name: row.member_name, role: 'owner' } };
-}
-
-export function need(caller: Caller, role: Role): void {
-  if (RANK[caller.member.role] < RANK[role]) throw new BrainError('forbidden', `Only ${role === 'owner' ? 'an owner' : 'an editor or owner'} of "${caller.brain.name}" can do this.`);
 }

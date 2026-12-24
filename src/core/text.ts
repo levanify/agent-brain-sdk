@@ -1,6 +1,8 @@
 /** Pure text work: cleaning at the edge, words for search, snippets, size estimates. No I/O. */
+import { createHash } from 'node:crypto';
 import { stemmer } from 'stemmer';
 
+export const sha = (text: string): string => createHash('sha256').update(text).digest('hex');
 export const estimateTokens = (text: string): number => Math.ceil(text.length / 4);
 
 const TAG = 'agent-brain';
@@ -53,6 +55,13 @@ export function wrap(lines: string[], intro: string): string {
   return lines.length ? `<${TAG}>\n${intro}\n${lines.map(defang).join('\n')}\n</${TAG}>` : '';
 }
 
+/** A fed text inside a prompt. It cannot close its own tag and pose as the next one. */
+export const asSource = (attributes: string, lines: string[]): string => `<source ${attributes}>\n${lines.join('\n').replace(/<(\/?)(?=source\b)/gi, '‹$1')}\n</source>`;
+
+const plain = (text: string): string => text.normalize('NFKC').toLowerCase().replace(/[*_`#>|]/g, '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').trim();
+/** Are these words really there? The check every model's claim has to pass: layout and quote marks may differ, words may not. */
+export const quotes = (text: string, quote: string, least: number): boolean => plain(quote).length >= least && plain(text).includes(plain(quote));
+
 const STOP = new Set(('a about above after again all also am an and any are as at be because been before being below between both but by can '
   + 'could did do does doing don down during each few for from further get got had has have having he her here hers him his how i if in into is it its '
   + 'itself just let like ll me more most my no nor not now of off ok okay on once only or other our ours out over own please re same she should so some '
@@ -103,6 +112,9 @@ export function tokenize(text: string, max = 6000): Token[] {
 
 /** Unique words in order of appearance. */
 export const words = (text: string, max?: number): string[] => [...new Set(tokenize(text, max).map((t) => t.word))];
+
+/** Keeps each brain's words apart inside the shared index. */
+export const wordPrefix = (brainId: string): string => brainId.replaceAll('-', '').slice(0, 12);
 
 /**
  * A Postgres tsvector literal. Each word carries the brain's prefix, so one shared index holds a

@@ -33,7 +33,7 @@ const send = (method: string, path: string, key?: string, body?: unknown, header
 
 async function agent(key: string) {
   const client = new Client({ name: 'test', version: '1' });
-  await client.connect(new StreamableHTTPClientTransport(new URL(`${ORIGIN}/mcp`), { requestInit: { headers: { authorization: `Bearer ${key}` } }, fetch: async (url, init) => app.request(url as string, init as RequestInit) }));
+  await client.connect(new StreamableHTTPClientTransport(new URL(`${ORIGIN}/mcp`), { requestInit: { headers: { authorization: `Bearer ${key}` } }, fetch: async (url, init) => app.request(url, init) }));
   const call = async (name: string, args: Record<string, unknown> = {}) => {
     const r = await client.callTool({ name, arguments: args });
     return { text: (r.content as { text: string }[]).map((c) => c.text).join('\n'), failed: !!r.isError };

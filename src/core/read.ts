@@ -3,6 +3,7 @@
  * the file itself says about who and when. The format decides the reader; nothing is guessed from content.
  */
 import { basename, extname } from 'node:path';
+import type { Address } from 'postal-mime';
 import { BrainError, type FeedInput } from '../types.js';
 import { mailKey } from './feed.js';
 
@@ -28,18 +29,19 @@ export async function readFileAs(name: string, bytes: Uint8Array): Promise<FeedI
   return { ...read, key: read.key ?? `file:${basename(name)}` };
 }
 
-type Address = { name?: string; address?: string; group?: Address[] };
-const flat = (a: Address[] = []): Address[] => a.flatMap((x) => x.group ?? [x]);
-const person = (a: Address): string => (a.name && a.address ? `${a.name} <${a.address}>` : a.address || a.name || '');
+interface Someone { name?: string | undefined; address?: string | undefined }
+/** An address line may hold groups of people. */
+const everyone = (line: Address[] = []): Someone[] => line.flatMap((a) => a.group ?? [a]);
+const person = (a: Someone): string => (a.name && a.address ? `${a.name} <${a.address}>` : a.address || a.name || '');
 
 async function email(bytes: Uint8Array, name: string): Promise<Read> {
   const { default: PostalMime } = await import('postal-mime');
   const m = await PostalMime.parse(bytes);
-  const people = [m.from, ...flat(m.to as Address[]), ...flat(m.cc as Address[])].filter((a) => a !== undefined).map((a) => person(a as Address)).filter(Boolean);
+  const people = [m.from ? [m.from] : [], m.to, m.cc].flatMap(everyone).map(person).filter(Boolean);
   return {
     ...(m.messageId ? { key: mailKey(m.messageId) } : {}),
     kind: 'email', title: m.subject?.trim() || stem(name), text: m.text?.trim() || (m.html ? await toMarkdown(m.html) : ''),
-    ...(m.from ? { author: person(m.from as Address) } : {}), people, ...(m.date && !Number.isNaN(Date.parse(m.date)) ? { at: new Date(m.date) } : {}),
+    ...(m.from ? { author: person(m.from) } : {}), people, ...(m.date && !Number.isNaN(Date.parse(m.date)) ? { at: new Date(m.date) } : {}),
   };
 }
 
@@ -95,7 +97,7 @@ async function markdown(bytes: Uint8Array, name: string): Promise<Read> {
 async function toMarkdown(source: string): Promise<string> {
   const { default: Turndown } = await import('turndown');
   const t = new Turndown({ headingStyle: 'atx', bulletListMarker: '-' });
-  t.remove(['script', 'style', 'noscript', 'title', 'head' as never]);
+  t.remove(['script', 'style', 'noscript', 'title', 'head']);
   return t.turndown(source);
 }
 async function html(bytes: Uint8Array, name: string): Promise<Read> {
@@ -133,6 +135,6 @@ async function slides(bytes: Uint8Array, name: string): Promise<Read> {
 async function pdf(bytes: Uint8Array, name: string): Promise<Read> {
   const { extractText } = await import('unpdf');
   const { text } = await extractText(bytes.slice(), { mergePages: false });
-  const pages = text as string[];
+  const pages = text;
   return { kind: 'document', title: stem(name), text: pages.some((p) => p.trim()) ? pages.map((p, i) => `## Page ${i + 1}\n\n${p.trim()}`).join('\n\n') : '' };
 }
