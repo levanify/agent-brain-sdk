@@ -15,7 +15,7 @@ pnpm tsx evals/firm/run.ts feed /tmp/firm-new
 pnpm tsx evals/firm/run.ts find /tmp/firm-new dev
 ```
 
-`find` asks the brain each question once and counts how many of the documents that hold the answer come up. Feed one folder with the old code and one with the new, and compare. A point up or down is chance. `MISSING=1` in front lists what was not found.
+`find` asks the brain each question once and counts how many of the documents that hold the answer come up. Feed one folder with the old code and one with the new, and compare. `MISSING=1` in front lists what was not found. **Use it to see that a change broke nothing, not that it helped**: finding more did not give better answers here ([below](#what-we-tried-and-left-out)).
 
 To see whether an agent gives the right answer, with your Claude Code sign-in:
 
@@ -41,7 +41,7 @@ Haiku shows more than Opus: Opus gets nearly everything right by searching again
 
 This is search only: nothing was organised. On `test`, both know the latest figure, what held on an earlier day, and who said what is asked about, almost without fail. They are weakest where nobody wrote the answer down: `insight`, 80 and 50.
 
-**One search** brings up 78.5% of the documents an answer needs on `dev` and 74.9% on `test`. This is the number to improve.
+**One search** brings up 78.5% of the documents an answer needs on `dev` and 74.9% on `test`.
 
 **Organising helps where names differ.** People ask about Veridane; its papers say Project Falcon. Haiku organised six of the stories (two of them in one brain, the others each in its own). Documents found by one search:
 
@@ -57,6 +57,32 @@ It also showed that the brain took "the Company", as every bank paper calls its 
 **Private mail stays private.** An agent (Claude Sonnet, following the [feeding instructions](../../plugin/skills/feed-brain/SKILL.md)) went through four people's mailboxes for the shared brain. It let through none of 191 private messages, four of them work mail with one private line. It took 257 of the 268 the firm needs, and 84 of 141 that nobody does. One run.
 
 Which questions each run got wrong is in [results.json](results.json).
+
+## What we tried and left out
+
+All on `dev`, on brains that were not organised, without a model reading anything first. "Found" is the share of the needed documents that one search brings up; the brain finds 78.5.
+
+| | Found |
+|---|---|
+| Add words that the first results share, and search again (7 settings) | 74.4 to 78.2 |
+| Find the other name in the first results (Falcon for Veridane) and search for that too (10 settings) | 76.0 to 79.5 |
+| Meaning next to words, with a small embedding model (bge-small, 4 weights) | 73.2 to 79.1 |
+| Words in the title count extra; long documents, repeated words or the best passage count more or less; similar titles count less (10 settings) | 76.1 to 78.6 |
+| No limit on mail from outside in the one-line results | 77.6 |
+| 25 one-line results, not 15 | 83.7 |
+| 40 one-line results | 86.7 |
+
+Only the longer list finds clearly more, so we asked Haiku all 152 questions with it:
+
+| One-line results | Right | Runs | Tokens per question |
+|---|---|---|---|
+| 15 | 93.4 | 3 | 39,600 |
+| 40 | 94.1 | 2 | 45,600 |
+| 15, then 25 titles | 92.8 | 2 | 43,200 |
+
+The difference between 15 and 40 is +0.7, with a 95% range of -1.8 to +3.1: chance, for 15% more tokens. Nothing was changed.
+
+**What does go wrong:** in those seven runs, 50 of the 70 failures are the same ten questions. Mostly Haiku opened many documents and then left one fact out. Opus answers eight of the ten with the same search. The failures that search could mend are papers that only carry a code name, and organising mends those.
 
 ## What is in it
 
