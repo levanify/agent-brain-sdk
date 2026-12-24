@@ -1,5 +1,6 @@
 /** A real agent (Claude Code, with its own sign-in) that has nothing but a brain, for the benchmarks. */
 import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,7 +21,7 @@ async function claude(args: string[], prompt: string, timeout: number): Promise<
 
 /** Ask with only the brain's reading tools. */
 export async function ask(brain: { url: string; key: string }, question: string, options: { model: string; system: string; effort?: string | undefined }): Promise<Answer> {
-  const config = join(cwd, `mcp.${new URL(brain.url).port}.json`);
+  const config = join(cwd, `mcp.${randomUUID()}.json`);
   await writeFile(config, JSON.stringify({ mcpServers: { brain: { type: 'http', url: `${brain.url}/mcp`, headers: { Authorization: `Bearer ${brain.key}` } } } }), { mode: 0o600 });
   const events = (await claude(['--output-format', 'stream-json', '--verbose', '--mcp-config', config, '--model', options.model, ...(options.effort ? ['--effort', options.effort] : []), '--system-prompt', options.system,
     '--tools', '', '--allowedTools', 'mcp__brain__search,mcp__brain__open,mcp__brain__related', '--max-turns', '60'], question, 900_000)).trim().split('\n').map((l) => JSON.parse(l) as Event);

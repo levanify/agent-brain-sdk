@@ -75,7 +75,13 @@ Skipping common words, or scoring only 400 candidates, was much faster and much 
 
 Also tried: 300 candidates instead of 2,000 (worse, 71% in ten, and no faster).
 
-What still fails: questions that share no words with their document, "how many" questions, and projects spread over several documents that contradict each other.
+What still fails: questions that share no words with their document, and projects spread over several documents that contradict each other.
+
+**Better search alone would not close the gap.** We gave Opus the right documents for the 141 tuning questions that have them, and no search. It scored 92.2, where the brain scores 92.3 on the same questions (four runs) and codos.ai 95.9. On the 12 project questions it scored 62, less than the brain's 71. About 5 of the 7 points we lose are lost with every right document open.
+
+**Some points cannot be won.** One question asks how many sales calls mention data residency and expects 8. The words "data residency" are in 6,045 of the 10,173 meetings.
+
+Changes since then are tried on [three more benchmarks](../more/README.md) too.
 
 ## Run it again
 
