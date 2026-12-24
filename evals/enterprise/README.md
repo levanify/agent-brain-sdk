@@ -6,36 +6,42 @@ A question scores the share of its expected facts that the answer holds, or noth
 
 ## Result
 
-We tuned on 150 questions and scored the other 350 once, at the end, on 24 December 2026.
+We tuned on 150 questions and scored the other 350 on 24 December 2026: once with Claude Sonnet, and later that day once more with Claude Opus.
 
 | 350 held-out questions | Our judge | Published score |
 |---|---|---|
-| **agent-brain, search only, Claude Sonnet asking** | **83.3** | |
+| codos.ai | 96.9 | 98.8 |
+| **agent-brain, search only, Claude Opus asking** | **90.6** | |
+| agent-brain, search only, Claude Sonnet asking | 83.3 | |
 | OpenClaw | 68.0 | 68.8 |
 | OpenAI File Search | 60.8 | 62.4 |
 | The same Claude Sonnet, given the ten documents published for BM25 | 59.3 | |
 | BM25 + GPT-5.4 | 45.6 | 49.2 |
 
-The lead over the same model without the brain is 24 points (95% range 19 to 29).
+**We are not the best.** codos.ai is 6 points ahead (95% range 4 to 9). With Sonnet the lead over the same model without the brain is 24 points (95% range 19 to 29).
 
-Published scores on the same 350 questions, not marked again by us: codos.ai 98.8, Intera 95.9, AJNT 94.6, KT 94.0, PipesHub 92.9, AHOY 91.5, CDL 90.7, Mixedbread 86.3, Toryx 85.8, Syntel 78.8, Minimal RAG 75.7, haiku.rag 71.5, an agent with a shell 51.9, Amazon Q 49.2, Azure AI Search 48.7, RAGFlow 47.7, Vertex AI Search 42.2, AnythingLLM 37.1, vectors + GPT-5.4 36.6, LlamaIndex 28.5, LangChain 25.6.
+The Opus run is a second look at the held-out questions. Nothing was chosen by looking at them: the version was fixed on the tuning questions first. Between the two runs the loaded text was also cleaned up, so the 7 points are not all the model's. On the tuning questions, with the same text, Opus was 7 points ahead of Sonnet too (92.2 and 85.3).
 
-So it does better than the well-known products and frameworks at their published settings, and at least nine specialised systems do better than it. The leaderboard has more entries than the ones we compared.
+Published scores on the same 350 questions, not marked again by us: Intera 95.9, AJNT 94.6, KT 94.0, PipesHub 92.9, AHOY 91.5, CDL 90.7, Mixedbread 86.3, Toryx 85.8, Syntel 78.8, Minimal RAG 75.7, haiku.rag 71.5, an agent with a shell 51.9, Amazon Q 49.2, Azure AI Search 48.7, RAGFlow 47.7, Vertex AI Search 42.2, AnythingLLM 37.1, vectors + GPT-5.4 36.6, LlamaIndex 28.5, LangChain 25.6.
 
-| By kind of question | Questions | Brain | Same model, BM25 results | OpenClaw |
-|---|---|---|---|---|
-| Basic | 123 | 91 | 75 | 72 |
-| Reworded so that few words match | 87 | 76 | 34 | 63 |
-| Several facts in one document | 28 | 94 | 76 | 90 |
-| About a project, across documents | 28 | 54 | 27 | 20 |
-| With conditions | 21 | 98 | 61 | 86 |
-| Sources that disagree | 14 | 84 | 79 | 74 |
-| Everything on a subject | 14 | 63 | 36 | 54 |
-| Odds and ends | 14 | 98 | 78 | 76 |
-| Not in the documents | 14 | 100 | 100 | 100 |
-| About the company as a whole | 7 | 43 | 38 | 51 |
+So it does better than the well-known products and frameworks at their published settings, and several specialised systems do better than it. The leaderboard has more entries than the ones we compared.
 
-An answer took 23 seconds, 6.5 turns and 76,000 tokens on average. One search took 1.5 to 3 seconds on a busy laptop.
+| By kind of question | Questions | Brain, Opus | Brain, Sonnet | codos.ai | Sonnet, BM25 results | OpenClaw |
+|---|---|---|---|---|---|---|
+| Basic | 123 | 97 | 91 | 100 | 75 | 72 |
+| Reworded so that few words match | 87 | 93 | 76 | 97 | 34 | 63 |
+| Several facts in one document | 28 | 98 | 94 | 98 | 76 | 90 |
+| About a project, across documents | 28 | 54 | 54 | 87 | 27 | 20 |
+| With conditions | 21 | 95 | 98 | 100 | 61 | 86 |
+| Sources that disagree | 14 | 86 | 84 | 98 | 79 | 74 |
+| Everything on a subject | 14 | 77 | 63 | 84 | 36 | 54 |
+| Odds and ends | 14 | 98 | 98 | 98 | 78 | 76 |
+| Not in the documents | 14 | 100 | 100 | 100 | 100 | 100 |
+| About the company as a whole | 7 | 61 | 43 | 86 | 38 | 51 |
+
+Questions about a project, whose answer is spread over several documents, are the clear weak spot: a better model did not help at all.
+
+With Opus an answer took 39 seconds, 10 turns and 118,000 tokens on average; with Sonnet 23 seconds, 6.5 turns and 76,000 tokens. The laptop was busy with other work.
 
 ## Read this with care
 
@@ -43,7 +49,7 @@ An answer took 23 seconds, 6.5 turns and 76,000 tokens on average. One search to
 - **The judge is Claude too**, not the GPT-5.4 of the benchmark. On the three systems we marked again it was 1 to 4 points stricter than the official marks and kept their order. Our score is not an official one.
 - **Organising is not tested.** No model has read half a million documents here. This is search and the agent only, with no claims, people or history.
 - One run. A second run of the same thing differs by a few points.
-- **The documents were loaded with their escapes showing**, `\n` instead of a new line, so agents read them in a harder form. The loader is fixed. Finding documents did not get better from it (76% in the first ten, 81% in 25), and the answers have not been scored again.
+- **For the Sonnet run the documents were loaded with their escapes showing**, `\n` instead of a new line, so it read them in a harder form. The Opus run read them clean. Finding documents did not get better from it (76% in the first ten, 81% in 25).
 - The company is made up, and the date shown beside each source was the day it was loaded.
 
 ## What we changed because of it
@@ -63,9 +69,13 @@ Tuning questions, one search each. "Before" is a simulation of the first release
 
 Tried and left out: a small embedding model that needs no server. Together with words it found 1 to 3 points more in 25 results, not worth its 130 MB.
 
+Later, on the tuning questions with Opus, none of these made a difference beyond chance (92.2 to 92.9): more thinking, longer guidance for agents, and asking for every detail. Embeddings of each title and opening from a small model (bge-small) found 1.6 points more in the first ten results and 2.8 in 25, next to plain BM25.
+
+Skipping common words, or scoring only 400 candidates, was much faster and much worse (58% in ten). What made search faster without changing its results is in [the design](../../docs/design.md).
+
 Also tried: 300 candidates instead of 2,000 (worse, 71% in ten, and no faster).
 
-What still fails: questions that share no words with their document, "how many" questions, and projects where several documents contradict each other.
+What still fails: questions that share no words with their document, "how many" questions, and projects spread over several documents that contradict each other.
 
 ## Run it again
 

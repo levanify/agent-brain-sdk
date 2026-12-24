@@ -130,19 +130,21 @@ Organising 20 short sources took 2 minutes with Sonnet and 3.5 with Haiku. On a 
 
 ### On half a million documents
 
-[EnterpriseRAG-Bench](https://github.com/onyx-dot-app/EnterpriseRAG-Bench) is a public test: 512,000 documents of a made-up company and 500 questions. We tuned on 150 and scored the other 350 once.
+[EnterpriseRAG-Bench](https://github.com/onyx-dot-app/EnterpriseRAG-Bench) is a public test: 512,000 documents of a made-up company and 500 questions. We tuned on 150 and scored the other 350.
 
 | | Score |
 |---|---|
+| codos.ai, the best published | 96.9 |
+| **agent-brain, search only, asked by Claude Opus** | **90.6** |
 | **agent-brain, search only, asked by Claude Sonnet** | **83.3** |
 | OpenClaw | 68.0 |
 | OpenAI File Search | 60.8 |
 | The same Claude Sonnet, given the benchmark's own BM25 results | 59.3 |
 | BM25 + GPT-5.4 | 45.6 |
 
-All marked by the same judge, which was 1 to 4 points stricter than the official marks. At least nine specialised systems publish higher scores, up to 98.8. This tests finding things, not organising. Limits, other systems and how to repeat it: [evals/enterprise](evals/enterprise).
+All marked by the same judge, which was 1 to 4 points stricter than the official marks. Several specialised systems publish higher scores than ours. Answers spread over several documents of one project are our weak spot. This tests finding things, not organising. Limits, other systems and how to repeat it: [evals/enterprise](evals/enterprise).
 
-On a second public test, about who decided what, organising has not yet shown a gain over search alone: [evals/orgmem](evals/orgmem).
+On a second public test, 73 questions about who decided what, the brain scored 0.65 of 1 with search alone and 0.63 organised, so organising did not help there. The best published score is 0.43, with an older model answering: [evals/orgmem](evals/orgmem).
 
 ## Not there yet
 
