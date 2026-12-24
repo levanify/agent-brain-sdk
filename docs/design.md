@@ -20,6 +20,26 @@ One Node process and one Postgres, which can run inside the process ([PGlite](ht
 - **Entity**: a person, company, project or other thing. Only an identity and its names.
 - **Skill**: a way of working the sources keep showing.
 
+## The code
+
+```
+server/ and cli.ts   what comes in and goes out; no rules
+        │
+   core/brain.ts     role check, call a module, note who did it
+        │
+   core/*.ts         one file per subject: claims, graph, review, search, organise ...
+        │
+   core/db.ts        inBrain() gives a connection that sees one brain
+```
+
+- **A connection knows its brain.** Functions take a `BrainSql`, which only `inBrain` makes. The type stops a query for one brain from running on the connection that sees all of them, and row-level security stops it again in the database.
+- **Ids say what they are.** A claim's id cannot be passed where a source's is wanted. Text from outside becomes an id in one place.
+- **Settings, model replies and requests are parsed where they come in.** Past that point types are trusted.
+- **Every model call goes through `metered`**, so the monthly limit cannot be forgotten.
+- **What waits for an owner is a table of kinds** in `review.ts`. A new kind is one entry, and the compiler asks for it.
+
+The compiler, the linter and `tests/architecture.test.ts` hold these. Each message says what to do instead.
+
 ## Decisions
 
 ### No graph database

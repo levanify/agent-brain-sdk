@@ -142,6 +142,8 @@ Organising 20 short sources took 2 minutes with Sonnet and 3.5 with Haiku. On a 
 
 All marked by the same judge, which was 1 to 4 points stricter than the official marks. At least nine specialised systems publish higher scores, up to 98.8. This tests finding things, not organising. Limits, other systems and how to repeat it: [evals/enterprise](evals/enterprise).
 
+On a second public test, about who decided what, organising has not yet shown a gain over search alone: [evals/orgmem](evals/orgmem).
+
 ## Not there yet
 
 - **No sign-in with OAuth**, only keys. So ChatGPT's custom connectors cannot use it, and a connector on Claude Team or Enterprise would share one key and lose who did what. Claude Code, Codex, Antigravity and agent SDKs are fine.

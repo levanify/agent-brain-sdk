@@ -43,6 +43,7 @@ An answer took 23 seconds, 6.5 turns and 76,000 tokens on average. One search to
 - **The judge is Claude too**, not the GPT-5.4 of the benchmark. On the three systems we marked again it was 1 to 4 points stricter than the official marks and kept their order. Our score is not an official one.
 - **Organising is not tested.** No model has read half a million documents here. This is search and the agent only, with no claims, people or history.
 - One run. A second run of the same thing differs by a few points.
+- **The documents were loaded with their escapes showing**, `\n` instead of a new line, so agents read them in a harder form. The loader is fixed. Finding documents did not get better from it (76% in the first ten, 81% in 25), and the answers have not been scored again.
 - The company is made up, and the date shown beside each source was the day it was loaded.
 
 ## What we changed because of it
@@ -61,6 +62,8 @@ Tuning questions, one search each. "Before" is a simulation of the first release
 5. **Meaning counts half as much as words** when an embedding model is set. As equals, a small model pushed good matches out (71% to 64% in the first ten).
 
 Tried and left out: a small embedding model that needs no server. Together with words it found 1 to 3 points more in 25 results, not worth its 130 MB.
+
+Also tried: 300 candidates instead of 2,000 (worse, 71% in ten, and no faster).
 
 What still fails: questions that share no words with their document, "how many" questions, and projects where several documents contradict each other.
 
