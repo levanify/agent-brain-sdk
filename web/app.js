@@ -16,7 +16,7 @@ const top = (title, about, ...actions) => h('header.top', h('div', h('h1', title
 
 function claim(c, { was = [], subject = false } = {}) {
   const quotes = h('div', { hidden: true }, c.evidence.map((e) => h('blockquote', `“${e.quote}”`, h('footer', sourceLink(e.sourceId, e.title), `, ${day(e.at)}${e.trust === 'external' ? ', from outside' : ''}`))));
-  const form = h('form.stack', { hidden: true, onsubmit: doing(async (e) => {
+  const form = h('form.stack', { hidden: true, onsubmit: doing(async () => {
     await api('POST', `/claims/${c.id}/correct`, { text: form.elements.text.value, why: form.elements.why.value });
     toast('Corrected.'); show();
   }) }, h('label', 'What is true', h('input', { name: 'text', required: true, maxlength: 400, value: c.text })), h('label', 'How you know ', h('span.soft', '(optional)'), h('input', { name: 'why', maxlength: 500 })),
@@ -206,7 +206,7 @@ async function show() {
     if (mine !== asked) return;
     const here = UNDER[page] ?? page;
     app.replaceChildren(h('div.frame', h('nav.side', { 'aria-label': 'Pages' }, h('div.name', me.brain.name),
-      NAV.map(([to, label]) => h('a', { href: `#/${to}`, 'aria-current': to === here ? 'page' : null }, label, to === 'review' && me.review > 0 && h('span.count', String(me.review)))),
+      NAV.filter(([to]) => to !== 'review' || may('owner')).map(([to, label]) => h('a', { href: `#/${to}`, 'aria-current': to === here ? 'page' : null }, label, to === 'review' && me.review > 0 && h('span.count', String(me.review)))),
       h('div.me.soft.small', me.me.name)), h('main', view.flat().filter(Boolean))));
     document.title = `${app.querySelector('h1')?.textContent ?? 'Ask'}, ${me.brain.name}`;
     scrollTo(0, 0);

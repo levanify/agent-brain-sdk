@@ -27,14 +27,14 @@ Every request takes `Authorization: Bearer ab_...`. Errors are `{"error":{"code"
 | `POST /v1/search` `{query, history?, limit?}` | entities, claims, passages, and `more`: the next best originals in a line each | reader |
 | `GET /v1/open/:id` | an id or a name | reader |
 | `GET /v1/related?from=&to=&hops=` | links, or a path | reader |
-| `GET /v1/entities` `/sources` `/skills` `/graph` `/gaps` `/terms` `/rules` `/review` `/members` `/export` | lists | reader |
+| `GET /v1/entities` `/sources` `/skills` `/graph` `/gaps` `/terms` `/rules` `/members` `/export` | lists | reader |
 | `POST /v1/feed` `{key, kind, title, text, author?, people?, at?, url?, external?, why?}` | one source | editor |
 | `POST /v1/files?name=&external=` with the file as the body | one file | editor |
 | `POST /v1/claims/:id/correct` `{text}` or `{wrong: true}` | correct a claim | editor |
 | `POST /v1/rules`, `DELETE /v1/rules/:id`, `DELETE /v1/gaps/:id` | feeding | editor |
 | `DELETE /v1/sources/:id` | erase | whoever fed it, or an owner |
 | `POST /v1/tend` | organise now | editor |
-| `POST /v1/review` `{id, approve}` | decide | owner |
+| `GET /v1/review`, `POST /v1/review` `{id, approve}` | what is waiting, and decide | owner |
 | `POST /v1/terms`, `PATCH /v1/brain`, `POST /v1/members`, `DELETE /v1/members/:id`, `POST /v1/entities/:id/separate` | look after it | owner |
 | `POST /v1/keys` `{label}` | another key for yourself | reader |
 
