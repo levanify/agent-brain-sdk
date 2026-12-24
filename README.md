@@ -146,6 +146,10 @@ All marked by the same judge, which was 1 to 4 points stricter than the official
 
 On a second public test, 73 questions about who decided what, the brain scored 0.65 of 1 with search alone and 0.63 organised, so organising did not help there. The best published score is 0.43, with an older model answering: [evals/orgmem](evals/orgmem).
 
+### On an investment firm's mail
+
+We made our own test: 3,778 documents of a made-up investment firm, from deal papers and fund statements to newsletters and pay slips, and 308 questions with known answers. With search alone, Claude Opus gets 96.8% right and Claude Haiku 90.4% on the half we did not try things out on. It needs no download, and its quick check no model: [evals/firm](evals/firm).
+
 We check changes on three more public tests, of work chats, a help centre and who may be told what, so that nothing is kept because it suits one of them: [evals/more](evals/more).
 
 ## Not there yet

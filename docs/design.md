@@ -54,7 +54,7 @@ A relationship is a claim between two entities, so the graph is already in the c
 
 ### Vectors are optional
 
-Word search is the default and costs nothing. It also finds "Skylark" in emails that only say "Kestrel", because the brain knows both names. Set an embedding model and results from both are combined, with meaning counting half: as equals, a small model pushed good word matches out of the first ten.
+Word search is the default and costs nothing. It also finds "Skylark" in emails that only say "Kestrel", because the brain knows both names. A code name leads to what it stands for in the same way (`code_name_for`): on a deal's papers that brought the documents found by one search from 77% to 93% ([evals/firm](../evals/firm/README.md)). Set an embedding model and results from both are combined, with meaning counting half: as equals, a small model pushed good word matches out of the first ten.
 
 Whole documents are ranked first and their best passage is added and shown. Ranking passages alone missed questions whose words are spread over a document. On half a million documents a needed one is in the first ten results 76% of the time, up from 47% ([evals/enterprise](../evals/enterprise)).
 
@@ -84,6 +84,7 @@ One model call reads a batch of sources next to what the brain already knows, an
 | Quoted and forwarded words are worth what their own writer is, from the day they were written | a colleague's reply must not turn a vendor's claim into the team's |
 | An outsider can rename only their own organisation | same |
 | Merge only on the same full name, or the same address when the names agree; different addresses stay apart | a wrong merge is worse than a duplicate |
+| "the Company", "Customer B" and the like are not names | in the next document they are somebody else |
 | Merges are links and can be undone | same |
 
 ### One audience per brain

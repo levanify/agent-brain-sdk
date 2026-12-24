@@ -1,0 +1,69 @@
+{
+ "opus, search only, dev": {
+  "asked": 152,
+  "right": 148,
+  "wrong": [
+   "bramble/view",
+   "ember/ebitda-basis",
+   "insight/adisti",
+   "insight/cedar-again"
+  ]
+ },
+ "haiku, search only, dev": {
+  "asked": 152,
+  "right": 143,
+  "wrong": [
+   "across-listed/views",
+   "ember/references",
+   "falcon/references",
+   "insight/adisti",
+   "insight/fennimore-plan",
+   "me-tomasz/pattern",
+   "me-tomasz/promotion",
+   "office/why-monthly",
+   "sable/told-bank"
+  ]
+ },
+ "opus, search only, test": {
+  "asked": 156,
+  "right": 151,
+  "wrong": [
+   "across-deals/passed-2026",
+   "across-listed/against-street",
+   "insight/oaklume-reseller",
+   "marlin/committee",
+   "me-clara/pattern"
+  ]
+ },
+ "haiku, search only, test": {
+  "asked": 156,
+  "right": 141,
+  "wrong": [
+   "across-funds/lotus",
+   "across-listed/against-street",
+   "across-owned/leaders",
+   "insight/licence",
+   "insight/physio-prices",
+   "juniper/net-debt",
+   "juniper/references",
+   "me-clara/pattern",
+   "me-priyanka/leaving",
+   "me-priyanka/pattern",
+   "slate/references",
+   "tansley/restated",
+   "thistle/told-bank",
+   "tidemarrow/told-bank",
+   "vantry/promise"
+  ]
+ },
+ "opus, six stories organised, dev": {
+  "asked": 59,
+  "right": 59,
+  "wrong": []
+ },
+ "haiku, six stories organised, dev": {
+  "asked": 59,
+  "right": 59,
+  "wrong": []
+ }
+}

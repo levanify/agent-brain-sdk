@@ -1,0 +1,110 @@
+# A made-up investment firm
+
+What someone at an investment firm gets in a year and a half: deals, funds, listed companies, the companies the firm owns, and a lot of other mail. 3,778 documents and 308 questions with known answers. Use it to see whether a change to the brain helps.
+
+**Everything is invented**, the firm, its people, companies, banks and funds included. A name may still belong to someone real by chance. The addresses end in `.example`, which nobody can own.
+
+## Try a change
+
+No model and no server needed, and it takes about a minute:
+
+```bash
+pnpm tsx evals/firm/run.ts feed /tmp/firm-new
+```
+```bash
+pnpm tsx evals/firm/run.ts find /tmp/firm-new dev
+```
+
+`find` asks the brain each question once and counts how many of the documents that hold the answer come up. Feed one folder with the old code and one with the new, and compare. A point up or down is chance. `MISSING=1` in front lists what was not found.
+
+To see whether an agent gives the right answer, with your Claude Code sign-in:
+
+```bash
+pnpm tsx evals/firm/run.ts ask /tmp/firm-new dev my-change haiku
+```
+```bash
+pnpm tsx evals/firm/run.ts judge dev my-change
+```
+
+Haiku shows more than Opus: Opus gets nearly everything right by searching again and again, which hides what the brain is bad at.
+
+**Try things out on `dev` only.** `test` is about other deals, funds, companies and people. Score it at the end, once.
+
+## Result
+
+24 December 2026.
+
+| Asked by | `dev`, 152 questions | `test`, 156 questions | Searches and openings per question |
+|---|---|---|---|
+| Claude Opus | 97.4 | **96.8** | 9 to 10 |
+| Claude Haiku | 94.1 | **90.4** | 5 |
+
+This is search only: nothing was organised. On `test`, both know the latest figure, what held on an earlier day, and who said what is asked about, almost without fail. They are weakest where nobody wrote the answer down: `insight`, 80 and 50.
+
+**One search** brings up 78.5% of the documents an answer needs on `dev` and 74.9% on `test`. This is the number to improve.
+
+**Organising helps where names differ.** People ask about Veridane; its papers say Project Falcon. Haiku organised six of the stories (two of them in one brain, the others each in its own). Documents found by one search:
+
+| | Search only | Organised |
+|---|---|---|
+| Project Falcon, 21 questions | 65.5 | 92.9 |
+| All six, 57 questions | 81.1 | 91.2 |
+
+Before this benchmark, organising brought Project Falcon only to 77.4: the brain read that the two names mean one company and made no use of it. It does now. The answers hardly change, because an agent searches again: Haiku goes from 58 to 59 of 59, Opus has all 59 either way.
+
+It also showed that the brain took "the Company", as every bank paper calls its subject, for a name, and proposed that two unrelated firms were one. That is fixed too.
+
+**Private mail stays private.** An agent (Claude Sonnet, following the [feeding instructions](../../plugin/skills/feed-brain/SKILL.md)) went through four people's mailboxes for the shared brain. It let through none of 191 private messages, four of them work mail with one private line. It took 257 of the 268 the firm needs, and 84 of 141 that nobody does. One run.
+
+Which questions each run got wrong is in [results.json](results.json).
+
+## What is in it
+
+| | |
+|---|---|
+| 10 deals | teaser, confidentiality agreement, information memorandum, data room, management meeting, expert and customer calls, accountants' report, committee papers and minutes, offers, drafts and the signed agreement, final price. Three are bought, one is lost, four are turned down, two are live |
+| 6 funds we are in | capital calls and payouts, quarterly statements, letters, audited accounts, side letters, yearly meetings. Every payment adds up to the next statement |
+| 5 listed companies | five quarters of results, calls and filings, four brokers' notes on each, and our own view |
+| 5 companies we own | monthly reports, letters to lenders, board meetings, changes of management |
+| The firm itself | leave, insurance, expenses, training, a staff survey |
+| 4 people | their own pay slips, bonus letters, reviews, feedback, courses and leave |
+| 2,808 other messages | morning notes, sales chatter, newsletters, cold pitches, invitations, office life, on the same subjects and in the same words |
+
+The four people's private mail is never in the shared brain. Each has a brain of their own.
+
+What makes it hard is what makes the real thing hard:
+
+- **Things change.** Bids move, notices are replaced, a share is split, a company comes back under a new name.
+- **Sources disagree.** The bank's profit is not the accountants'. The memorandum says customers leave at 4% a year, the data room says a month.
+- **Papers use code names.** Two deals are called Project Falcon.
+- **What was said is not why.** The bank gets a polite reason, the team the true one.
+
+| Questions | | |
+|---|---|---|
+| lookup | 40 | one document says it |
+| latest | 49 | it changed, and the last word counts |
+| past | 24 | it changed, and an earlier day is asked about |
+| conflict | 65 | documents disagree, and one of them counts |
+| source | 38 | who said it matters |
+| across | 58 | several documents have to be put together |
+| insight | 22 | nobody wrote it down; it follows from papers that never mention each other |
+| absent | 12 | nobody knows, and the right answer says so |
+
+## How it was made
+
+The facts came first, in code: every date, price and vote. Code laid out the statements, notices and pay slips. Claude (Opus, Sonnet and Haiku) wrote the rest, each text from a list of the facts it must state. Code then checked each text: every figure there, none added, no company named that its writer could not know of. So the answers are known without a model having to find them.
+
+Each question was then tested. Given only its own documents, Opus answers 306 of 308 correctly. Given nothing, Sonnet gets 9 right, all where the right answer is that nobody knows.
+
+An answer is right if it states every fact in the key and does not present an outdated or wrong value as true. Claude Sonnet marks.
+
+## Read the scores with care
+
+- One run each. A question or two is chance.
+- Claude wrote the texts, answers and marks. Another maker's model may do worse for reasons that are not the brain's.
+- We corrected keys after reading the first answers. On `dev` that was before the score below. On `test` one key was wrong; it is corrected now, and the score is as it was marked.
+- 3,778 documents are few. For finding things among half a million, see [EnterpriseRAG-Bench](../enterprise/README.md).
+
+## Change the firm
+
+Facts are in `deals.ts`, `funds.ts`, `listed.ts`, `owned.ts`, `personal.ts` and `insights.ts`. After a change, delete the texts concerned from `texts.jsonl`, then run `write` and `valid`. The steps are at the top of [run.ts](run.ts).
