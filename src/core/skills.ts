@@ -63,14 +63,14 @@ export async function material(sql: Sql, brainId: string): Promise<Row[] | null>
 
 export interface Draft { name: string; description: string; body: string; sources: string[] }
 
-export async function derive(model: Organiser, rows: Row[], have: string[]): Promise<{ drafts: Draft[]; inputTokens: number; outputTokens: number }> {
+export async function derive(model: Organiser, rows: Row[], have: string[]): Promise<Draft[]> {
   const c = await model.complete({
     system: SYSTEM, schema: SCHEMA,
     user: [...(have.length ? [`Already written down, do not return again: ${have.join(', ')}.`, ''] : []),
       ...rows.map((s, i) => `<source ref="S${i + 1}" date="${s.at.toISOString().slice(0, 10)}">\nTitle: ${s.title}\n${s.author ? `Author: ${s.author}\n` : ''}\n${clip(s.text, READ_CHARS).replace(/<(\/?)(?=source\b)/gi, '‹$1')}\n</source>`)].join('\n'),
   });
   const parsed = Answer.safeParse(c.json);
-  return { drafts: parsed.success ? parsed.data.skills.flatMap((s) => draft(s, rows) ?? []).slice(0, MOST_AT_ONCE) : [], inputTokens: c.inputTokens, outputTokens: c.outputTokens };
+  return parsed.success ? parsed.data.skills.flatMap((s) => draft(s, rows) ?? []).slice(0, MOST_AT_ONCE) : [];
 }
 
 /** The gate. What does not pass is dropped, whatever the model thinks of it. */

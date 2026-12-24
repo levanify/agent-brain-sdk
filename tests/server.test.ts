@@ -7,7 +7,7 @@ import { addMember, createBrain } from '../src/core/accounts.js';
 import type { Db } from '../src/core/db.js';
 import { createApp } from '../src/server/http.js';
 import { due } from '../src/server/worker.js';
-import { answer, Scripted, testDb } from './helpers.js';
+import { answer, newBrain, Scripted, testDb } from './helpers.js';
 
 const ORIGIN = 'http://brain.test';
 let db: Db;
@@ -119,6 +119,10 @@ describe('people', () => {
     expect((await send('POST', '/v1/members', keys.editor, { name: 'Eve', role: 'owner' })).status).toBe(403);
     expect((await send('GET', '/v1/overview')).status).toBe(401);
   });
+  it('see what waits for a decision only if they can decide', async () => {
+    expect((await send('GET', '/v1/review', keys.owner)).status).toBe(200);
+    for (const key of [keys.editor, keys.reader]) expect((await send('GET', '/v1/review', key)).status).toBe(403);
+  });
   it('lose access the moment they are removed', async () => {
     const { key, member } = await (await send('POST', '/v1/members', keys.owner, { name: 'Temp', role: 'reader' })).json() as { key: string; member: { id: string } };
     expect((await send('GET', '/v1/overview', key)).status).toBe(200);
@@ -132,6 +136,10 @@ describe('people', () => {
     expect(await (await send('GET', `/v1/open/${r.id}`, keys.reader)).json()).toMatchObject({ source: { trust: 'external', key: 'mail:q1@kestrel' } });
     // The same email, brought by an agent that writes the id with its brackets.
     expect((await (await agent(keys.editor)).call('feeding_plan', { check: ['mail:<q1@kestrel>'] })).text).toMatch(/already here/);
+    // Whichever way it came first, and whatever the case of its id.
+    const mixed = new TextEncoder().encode('From: Pat <pat@kestrel.example>\r\nSubject: Terms\r\nMessage-ID: <CAFx9Q@Kestrel>\r\n\r\nThirty days.\r\n');
+    await send('POST', '/v1/files?name=t.eml', keys.editor, mixed);
+    expect((await (await agent(keys.editor)).call('feeding_plan', { check: ['mail:<CAFx9Q@Kestrel>'] })).text).toMatch(/already here/);
     expect((await send('POST', '/v1/files?name=x.exe', keys.editor, eml)).status).toBe(400);
   });
 });
@@ -144,4 +152,16 @@ it('waits for a pause in feeding before organising, but not for ever', async () 
   await db.admin.query(`update sources set fed_at = now()`);
   await db.admin.query(`update sources set fed_at = now() - interval '11 minutes' where title = 'Quote'`);
   expect((await due(db)).map((b) => b.slug)).toEqual(['emerging']);
+});
+it('tends a brain when the last day of a claim has come, though nothing new was fed', async () => {
+  await db.admin.query(`update sources set organised_at = now()`);
+  expect(await due(db)).toEqual([]);
+  const { brain, caller } = await newBrain(db);
+  await db.inBrain(caller.brain.id, async (sql) => {
+    await sql.query(`insert into entities (brain_id, id, type, name) values ($1, 'e_1', 'project', 'Lantern')`, [caller.brain.id]);
+    await sql.query(`insert into claims (brain_id, id, subject, relation, text, trust, length, terms, valid_until) values ($1, 'c_1', 'e_1', 'has_role', 'Arjun leads Lantern.', 2, 3, '', now() - interval '1 hour')`, [caller.brain.id]);
+  });
+  expect((await due(db)).map((b) => b.slug)).toEqual([caller.brain.slug]);
+  await brain.tend();
+  expect(await due(db)).toEqual([]);
 });

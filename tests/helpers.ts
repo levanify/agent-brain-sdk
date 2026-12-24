@@ -7,7 +7,7 @@ import { openDb, type Db } from '../src/core/db.js';
 /** Embedded by default. With AGENT_BRAIN_TEST_DB=postgres://... each file gets a database of its own on that server. */
 export async function testDb(): Promise<Db> {
   const server = process.env.AGENT_BRAIN_TEST_DB;
-  if (!server) return openDb('memory:', new Blob([new Uint8Array(await readFile(inject('snapshot')))]));
+  if (!server) return openDb('memory:', { snapshot: new Blob([new Uint8Array(await readFile(inject('snapshot')))]) });
   const name = `brain_test_${randomBytes(6).toString('hex')}`;
   const admin = new pg.Client({ connectionString: server });
   await admin.connect();

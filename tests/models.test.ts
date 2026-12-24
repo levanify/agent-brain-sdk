@@ -55,3 +55,15 @@ it('finds by meaning what shares no word with the question', async () => {
   await offline.feed({ key: 'a', title: 'Boats', text: 'The ferry sails at nine.' });
   expect((await offline.search({ query: 'ferry' })).passages).toHaveLength(1);
 });
+it('keeps passages waiting when the embedding server answers for only some of them', async () => {
+  reply = () => ({ data: [{ index: 0, embedding: [1, 0] }] });
+  const { brain } = await newBrain(db, { embedder: embedderFrom('openai/embed', { OPENAI_EMBED_BASE_URL: base }) });
+  for (const key of ['a', 'b']) await brain.feed({ key, title: key, text: `The ferry ${key} sails.` });
+  await expect(brain.tend()).rejects.toThrow(/1 of 2/);
+  reply = (_p, body) => ({ data: (body.input as string[]).map((_, index) => ({ index, embedding: [1, 0] })) });
+  expect((await brain.tend()).embedded).toBe(2);
+});
+it('says which provider gave an answer it cannot read', async () => {
+  reply = () => ({ message: 'proxy login page' });
+  await expect(organiserFrom('anthropic/some-model', { ANTHROPIC_BASE_URL: base })!.complete(ask)).rejects.toThrow(/127\.0\.0\.1.*not the agreed shape/);
+});

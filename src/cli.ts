@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /** The command line. `init` and `serve` open the database; everything else talks to the server, like any other client. */
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { serve } from '@hono/node-server';
+import { settings } from './config.js';
 import { createBrain } from './core/accounts.js';
 import { openDb } from './core/db.js';
 import { embedderFrom, organiserFrom } from './core/models.js';
@@ -15,10 +15,8 @@ import { startWorker } from './server/worker.js';
 import type { FeedResult, Gap, ReviewItem, Rule } from './types.js';
 import { VERSION } from './version.js';
 
-const HOME = process.env.AGENT_BRAIN_HOME ?? join(homedir(), '.agent-brain');
-const CONFIG = join(HOME, 'config.json');
-const DB = () => process.env.AGENT_BRAIN_DB ?? join(HOME, 'data');
-const PORT = Number(process.env.PORT ?? 4747);
+const set = (() => { try { return settings(); } catch (e) { process.stderr.write(`${(e as Error).message}\n`); process.exit(2); } })();
+const CONFIG = join(set.home, 'config.json');
 const say = (s: string) => process.stdout.write(`${s}\n`);
 
 const HELP = `agent-brain ${VERSION}: a brain your team feeds, that any AI agent can ask
@@ -51,7 +49,7 @@ Look after
 Settings (environment)
   AGENT_BRAIN_LLM     anthropic/<model>, openai/<model>, claude/<model> (uses the Claude Code sign-in) or command:<program>
   AGENT_BRAIN_EMBED   openai/<model>, optional: adds search by meaning
-  AGENT_BRAIN_DB      a folder (default ${join(HOME, 'data')}) or postgres://...
+  AGENT_BRAIN_DB      a folder (default ${join(set.home, 'data')}) or postgres://...
   AGENT_BRAIN_URL, AGENT_BRAIN_KEY   which server and key the other commands use
   AGENT_BRAIN_MONTHLY_TOKENS         stop organising after this many model tokens in a month`;
 
@@ -67,9 +65,9 @@ interface Config { url?: string; key?: string }
 const config = async (): Promise<Config> => JSON.parse(await readFile(CONFIG, 'utf8').catch(() => '{}')) as Config;
 async function target(): Promise<{ url: string; key: string }> {
   const c = await config();
-  const key = process.env.AGENT_BRAIN_KEY ?? c.key;
+  const key = set.key ?? c.key;
   if (!key) throw new Error('No key yet. Run `agent-brain init`, or set AGENT_BRAIN_URL and AGENT_BRAIN_KEY.');
-  return { url: (process.env.AGENT_BRAIN_URL ?? c.url ?? `http://127.0.0.1:${PORT}`).replace(/\/$/, ''), key };
+  return { url: (set.url ?? c.url ?? `http://127.0.0.1:${set.port}`).replace(/\/$/, ''), key };
 }
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const { url, key } = await target();
@@ -93,25 +91,24 @@ async function files(path: string): Promise<{ path: string; name: string }[]> {
 const COMMANDS: Record<string, () => Promise<void>> = {
   async init() {
     const slug = want(args[1], 'a short name for the brain, like emerging-tech');
-    const db = await openDb(DB());
+    const db = await openDb(set.db, { pool: set.dbPool });
     try {
       const { brain, key } = await createBrain(db, { slug, name: flags.name ?? slug, purpose: flags.purpose, domains: flags.domain }, want(flags.as, 'who you are with --as "Your Name"'));
-      await mkdir(HOME, { recursive: true, mode: 0o700 });
+      await mkdir(set.home, { recursive: true, mode: 0o700 });
       const first = !(await config()).key;
-      if (first) await writeFile(CONFIG, JSON.stringify({ url: `http://127.0.0.1:${PORT}`, key }, null, 2), { mode: 0o600 });
+      if (first) await writeFile(CONFIG, JSON.stringify({ url: `http://127.0.0.1:${set.port}`, key }, null, 2), { mode: 0o600 });
       say(`Made the brain "${brain.name}".\n\nYour owner key, shown once:\n  ${key}\n${first ? `\nSaved in ${CONFIG} for this command line.` : `\n${CONFIG} still points at your first brain. Set AGENT_BRAIN_KEY to use this one.`}\nNext: agent-brain serve`);
       if (!flags.domain?.length) say('Tip: with --domain your-company.com, mail from anyone else is marked as coming from outside.');
     } finally { await db.close(); }
   },
   async serve() {
-    const host = flags.host ?? process.env.HOST ?? '127.0.0.1';
-    const origin = (process.env.AGENT_BRAIN_ORIGIN ?? `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${PORT}`).replace(/\/$/, '');
-    const limit = process.env.AGENT_BRAIN_MONTHLY_TOKENS;
-    const models = { organiser: organiserFrom(process.env.AGENT_BRAIN_LLM), embedder: embedderFrom(process.env.AGENT_BRAIN_EMBED), monthlyTokenLimit: limit ? Number(limit) : null };
+    const host = flags.host ?? set.host;
+    const origin = set.origin ?? `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${set.port}`;
+    const models = { organiser: organiserFrom(set.organiser), embedder: embedderFrom(set.embedder), monthlyTokenLimit: set.monthlyTokenLimit };
     const log = (m: string) => process.stderr.write(`${new Date().toISOString()} ${m}\n`);
-    const db = await openDb(DB());
+    const db = await openDb(set.db, { pool: set.dbPool });
     const app = await createApp({ db, models, origin, webDir: join(dirname(fileURLToPath(import.meta.url)), '..', 'web'), log });
-    const server = serve({ fetch: app.fetch, hostname: host, port: PORT }, () => {
+    const server = serve({ fetch: app.fetch, hostname: host, port: set.port }, () => {
       say(`Brain server on ${origin}\n  dashboard  ${origin}/\n  agents     ${origin}/mcp\n  organiser  ${models.organiser?.name ?? 'none: what you feed is searchable, but not organised. Set AGENT_BRAIN_LLM.'}`);
     });
     const stopWorker = startWorker(db, models, log);

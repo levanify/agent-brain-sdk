@@ -4,8 +4,9 @@ import { BrainError, FeedInput, MAX_SOURCE_CHARS, TRUST, type FeedResult } from 
 import type { Sql } from './db.js';
 import { clean, oneLine, passages, toVector } from './text.js';
 
-/** Agents write a Message-ID with or without its angle brackets; it is the same email. */
-export const sameKey = (key: string): string => key.trim().replace(/^mail:\s*<?([^<>]+)>?$/i, 'mail:$1');
+/** A message id is the same in everyone's mailbox, so two people feeding one email feed it once. Agents write it with or without its angle brackets. */
+export const mailKey = (messageId: string): string => `mail:${messageId.trim().replace(/^<|>$/g, '')}`;
+export const sameKey = (key: string): string => key.trim().replace(/^mail:(.+)$/i, (_, id: string) => mailKey(id));
 export const newId = (prefix: string): string => `${prefix}_${randomBytes(8).toString('hex')}`;
 export const sha = (text: string): string => createHash('sha256').update(text).digest('hex');
 /** Keeps each brain's words apart inside the shared index. */

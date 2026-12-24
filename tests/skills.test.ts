@@ -51,3 +51,14 @@ it.each([
 ])('proposes nothing when %s', async (_why, reply, evidence) => {
   expect((await team(reply, evidence)).result.skillsProposed).toBe(0);
 });
+it('stops looking for skills once the monthly limit is used up', async () => {
+  const model = new Scripted();
+  const { brain } = await newBrain(db, { organiser: model, monthlyTokenLimit: 15 });
+  for (const n of [0, 1, 2]) await brain.feed({ key: `doc:${n}`, title: `Check ${n}`, text: `Vendor ${n}. ${'Looked at again. '.repeat(20)}` });
+  // One call organises all three and uses 11 tokens; the first look for skills passes the limit.
+  await brain.tend();
+  const calls = model.asked.length;
+  await db.admin.query(`delete from audit where action = 'skills_sought' and brain_id = $1`, [brain.caller.brain.id]);
+  expect(await brain.tend()).toMatchObject({ skillsProposed: 0 });
+  expect(model.asked.length).toBe(calls);
+});

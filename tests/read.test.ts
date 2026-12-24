@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { mailKey, readFileAs } from '../src/core/read.js';
+import { mailKey } from '../src/core/feed.js';
+import { readFileAs } from '../src/core/read.js';
 
 const corpus = (f: string) => readFile(new URL(`../evals/corpus/${f}`, import.meta.url));
 const bytes = (s: string) => strToU8(s);
@@ -12,7 +13,7 @@ describe('reading files', () => {
     expect(m).toMatchObject({ kind: 'email', key: 'mail:k1@kestrel-robotics.example', title: 'Kestrel Robotics intro', author: 'Priya Nair <priya@kestrel-robotics.example>' });
     expect((m.at as Date).toISOString()).toBe('2026-01-12T01:14:00.000Z');
     expect(m.text).toContain('US$18 million');
-    expect(mailKey('<K1@Kestrel-Robotics.example>')).toBe(m.key);
+    expect(mailKey(' <k1@kestrel-robotics.example> ')).toBe(m.key);
   });
   it('reads a meeting transcript with its speakers', async () => {
     const m = await readFileAs('03-lantern-kickoff.vtt', await corpus('03-lantern-kickoff.vtt'));

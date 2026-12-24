@@ -74,7 +74,7 @@ interface OldClaim { id: string; subject: string; object: string | null; relatio
 export interface OrganiseResult { sources: number; claims: number; entities: number; calls: number }
 
 export class OrganiseWorker {
-  constructor(private readonly db: Db, private readonly model: Organiser, private readonly options: { monthlyTokenLimit: number | null } = { monthlyTokenLimit: null }) {}
+  constructor(private readonly db: Db, private readonly model: Organiser) {}
 
   /** Work through everything a brain has pending. Returns null if another worker has it. */
   async run(brainId: string): Promise<OrganiseResult | null> {
@@ -114,16 +114,11 @@ export class OrganiseWorker {
   }
 
   private async read(brainId: string, lease: string, pieces: Piece[], done: OrganiseResult): Promise<void> {
-    if (await this.overLimit(brainId)) throw new Error('The monthly model limit is used up. New sources are kept and searchable, and will be organised next month or when the limit is raised.');
     const context = await this.db.inBrain(brainId, (sql) => this.context(sql, brainId, pieces));
     let answer: Answer;
     try {
       const c = await this.model.complete({ system: SYSTEM, user: prompt(context, pieces), schema: SCHEMA });
       done.calls++;
-      await this.db.admin.query(
-        `insert into model_usage (brain_id, month, calls, input_tokens, output_tokens) values ($1, date_trunc('month', now())::date, 1, $2, $3)
-         on conflict (brain_id, month) do update set calls = model_usage.calls + 1, input_tokens = model_usage.input_tokens + excluded.input_tokens, output_tokens = model_usage.output_tokens + excluded.output_tokens`,
-        [brainId, c.inputTokens, c.outputTokens]);
       const parsed = Answer.safeParse(c.json);
       if (!parsed.success) throw new UnusableAnswer('The answer did not have the agreed shape.');
       answer = parsed.data;
@@ -143,12 +138,6 @@ export class OrganiseWorker {
     done.sources += pieces.filter((p) => p.last).length;
     done.claims += saved.claims;
     done.entities += saved.entities;
-  }
-
-  private async overLimit(brainId: string): Promise<boolean> {
-    if (this.options.monthlyTokenLimit === null) return false;
-    const { rows } = await this.db.admin.query<{ n: number }>(`select (input_tokens + output_tokens)::float as n from model_usage where brain_id = $1 and month = date_trunc('month', now())::date`, [brainId]);
-    return (rows[0]?.n ?? 0) >= this.options.monthlyTokenLimit;
   }
 
   private async context(sql: Sql, brainId: string, pieces: Piece[]): Promise<Context> {

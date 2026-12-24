@@ -12,9 +12,10 @@ export async function due(db: Db): Promise<{ slug: string; skills: boolean }[]> 
   // Looking for skills reads many sources, so it happens at most once a day.
   return (await db.admin.query<{ slug: string; skills: boolean }>(
     `select b.slug, not exists (select 1 from audit a where a.brain_id = b.id and a.action = 'skills_sought' and a.at > now() - interval '1 day') as skills
-       from brains b join sources s on s.brain_id = b.id and s.organised_at is null and s.replaced_by is null
+       from brains b left join sources s on s.brain_id = b.id and s.organised_at is null and s.replaced_by is null
       where (b.lease_until is null or b.lease_until < now()) and (b.retry_at is null or b.retry_at < now())
       group by b.id having max(s.fed_at) < now() - make_interval(secs => ${QUIET_SECONDS}) or min(s.fed_at) < now() - make_interval(mins => ${LONGEST_MINUTES})
+        or exists (select 1 from claims c where c.brain_id = b.id and c.status = 'current' and c.valid_until <= now())
       order by min(s.fed_at)`)).rows;
 }
 

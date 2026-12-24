@@ -13,6 +13,7 @@ import { entityPage, exportPage } from './pages.js';
 import { changes, loadClaims, lookup, related, search, toEntities, type Link } from './search.js';
 import { decideSkill, derive, listSkills, material, propose, suspendStale } from './skills.js';
 import { clean, oneLine, toVector, words } from './text.js';
+import { LimitReached, metered } from './usage.js';
 
 export interface Models { organiser: Organiser | null; embedder: Embedder | null; monthlyTokenLimit?: number | null }
 
@@ -273,7 +274,8 @@ export class Brain {
   // Deciding
 
   /** Everything waiting for an owner: possible duplicates, new kinds of thing, conflicts, skills. */
-  review(): Promise<ReviewItem[]> {
+  async review(): Promise<ReviewItem[]> {
+    need(this.caller, 'owner');
     return this.in(async (sql) => {
       const { root } = await groups(sql, this.id);
       const items: ReviewItem[] = [];
@@ -357,10 +359,11 @@ export class Brain {
   async tend(options: { skills?: boolean } = {}): Promise<TendResult> {
     need(this.caller, 'editor');
     const suspended = await this.in(async (sql) => { await expire(sql, this.id); return suspendStale(sql, this.id); });
-    const organised = this.models.organiser ? await new OrganiseWorker(this.db, this.models.organiser, { monthlyTokenLimit: this.models.monthlyTokenLimit ?? null }).run(this.id) : null;
+    const model = this.models.organiser && metered(this.db, this.id, this.models.organiser, this.models.monthlyTokenLimit ?? null);
+    const organised = model && await new OrganiseWorker(this.db, model).run(this.id);
     const embedded = await this.embed();
     // Another worker has this brain: it will look for skills when it is done.
-    const skillsProposed = organised && options.skills !== false ? await this.seekSkills() : 0;
+    const skillsProposed = model && organised && options.skills !== false ? await this.seekSkills(model) : 0;
     await this.db.admin.query('update brains set tended_at = now() where id = $1', [this.id]);
     return { organised, embedded, skillsProposed, skillsSuspended: suspended.length };
   }
@@ -382,16 +385,13 @@ export class Brain {
     return done;
   }
 
-  private async seekSkills(): Promise<number> {
-    const model = this.models.organiser;
-    const rows = model && await this.in((sql) => material(sql, this.id));
-    if (!model || !rows) return 0;
+  private async seekSkills(model: Organiser): Promise<number> {
+    const rows = await this.in((sql) => material(sql, this.id));
+    if (!rows) return 0;
     const have = await this.in((sql) => listSkills(sql, this.id, ['approved', 'proposed', 'suspended', 'rejected']));
-    const { drafts, inputTokens, outputTokens } = await derive(model, rows, [...new Set(have.map((s) => s.name))]);
+    const drafts = await derive(model, rows, [...new Set(have.map((s) => s.name))]).catch((e: unknown) => { if (e instanceof LimitReached) return null; throw e; });
+    if (!drafts) return 0;
     return this.in(async (sql) => {
-      await sql.query(
-        `insert into model_usage (brain_id, month, calls, input_tokens, output_tokens) values ($1, date_trunc('month', now())::date, 1, $2, $3)
-         on conflict (brain_id, month) do update set calls = model_usage.calls + 1, input_tokens = model_usage.input_tokens + excluded.input_tokens, output_tokens = model_usage.output_tokens + excluded.output_tokens`, [this.id, inputTokens, outputTokens]);
       let n = 0;
       for (const d of drafts) if (await propose(sql, this.id, d)) n++;
       await this.note(sql, 'skills_sought', []);

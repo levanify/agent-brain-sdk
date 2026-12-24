@@ -4,6 +4,7 @@
  */
 import { basename, extname } from 'node:path';
 import { BrainError, type FeedInput } from '../types.js';
+import { mailKey } from './feed.js';
 
 type Read = Omit<FeedInput, 'key'> & { key?: string };
 type Reader = (bytes: Uint8Array, name: string) => Promise<Read>;
@@ -26,9 +27,6 @@ export async function readFileAs(name: string, bytes: Uint8Array): Promise<FeedI
   if (!read.text.trim()) throw new BrainError('invalid', `"${basename(name)}" holds no text. A scanned document needs text recognition first.`);
   return { ...read, key: read.key ?? `file:${basename(name)}` };
 }
-
-/** A message id is the same in everyone's mailbox, so two people feeding one email feed it once. */
-export const mailKey = (messageId: string): string => `mail:${messageId.trim().replace(/^<|>$/g, '').toLowerCase()}`;
 
 type Address = { name?: string; address?: string; group?: Address[] };
 const flat = (a: Address[] = []): Address[] => a.flatMap((x) => x.group ?? [x]);
