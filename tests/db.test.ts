@@ -7,7 +7,7 @@ import { vector } from '@electric-sql/pglite-pgvector';
 import { openDb, type Db } from '../src/core/db.js';
 import { MIGRATIONS } from '../src/core/schema.js';
 import { search } from '../src/core/search.js';
-import { toVector, wordPrefix } from '../src/core/text.js';
+import { toVector, wordNumber, wordPrefix, words } from '../src/core/text.js';
 import { SearchInput } from '../src/types.js';
 import { testDb } from './helpers.js';
 
@@ -47,7 +47,7 @@ it('keeps what an older database holds searchable after an upgrade, but not repl
   const old = await PGlite.create(dir, { extensions: { vector } });
   await old.exec(`create table brain_schema_version (version int primary key, at timestamptz not null default now()); ${MIGRATIONS[0]!}; insert into brain_schema_version (version) values (1)`);
   await old.query(`insert into brains (id, slug, name) values ($1, 'a', 'A')`, [A]);
-  for (const [id, text, replacedBy] of [['s_2', 'The crane permit is due in May.', null], ['s_1', 'The crane permit is due in March.', 's_2']] as const) {
+  for (const [id, text, replacedBy] of [['s_2', 'The crane permit is due in May. No permit, no crane, no permit.', null], ['s_1', 'The crane permit is due in March.', 's_2']] as const) {
     await old.query(`insert into sources (brain_id, id, key, kind, title, at, text, text_hash, trust, replaced_by, version) values ($1, $2, 'k', 'document', 'Permit', now(), $3, $2, 2, $4, $5)`, [A, id, text, replacedBy, replacedBy ? 1 : 2]);
     const { vector: terms, length } = toVector(wordPrefix(A), text);
     if (!replacedBy) await old.query(`insert into passages (brain_id, source_id, n, id, heading, text, terms, length) values ($1, $2, 0, $3, '', $4, $5::tsvector, $6)`, [A, id, `${id}#0`, text, terms, length]);
@@ -56,5 +56,8 @@ it('keeps what an older database holds searchable after an upgrade, but not repl
   const now = await openDb(dir);
   const found = await now.inBrain(A, (sql) => search(sql, SearchInput.parse({ query: 'crane permit' }), null, null));
   expect(found.passages.map((p) => p.sourceId)).toEqual(['s_2']);
+  // The migration counts words in SQL and feeding counts them in code. Both must write the same.
+  const { rows } = await now.admin.query<{ n: number; c: number }>('select unnest(words) as n, get_byte(counts, generate_subscripts(words, 1) - 1) as c from source_words');
+  expect(new Map(rows.map((r) => [r.n, r.c]))).toEqual(new Map(['crane', 'permit', 'due', 'may'].map((w) => [wordNumber(words(w)[0]!), { crane: 2, permit: 3 }[w] ?? 1])));
   await now.close();
 }, 90_000);

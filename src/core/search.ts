@@ -13,7 +13,7 @@ import { changes, loadClaims } from './claims.js';
 import type { BrainSql } from './db.js';
 import { describe, groups, mentioned, namesAgree } from './entities.js';
 import { toEntities } from './graph.js';
-import { estimateTokens, oneLine, snippet, wordPrefix, words } from './text.js';
+import { estimateTokens, oneLine, snippet, wordNumber, wordPrefix, words } from './text.js';
 
 /** A word in more rows than this says little; it scores, but does not select. */
 const COMMON = 100_000;
@@ -121,7 +121,10 @@ function score(r: Row<string>, w: Weights, average: number): { score: number; co
   return { score, covered: w.wanted ? covered / w.wanted : 0 };
 }
 /** The asked words a row holds, and how often. Looked up by key, never joined: embedded Postgres gathers no statistics, and a join planned blind compares every hit with every row. */
-const held = (words: string) => `cross join lateral (select array_agg(lexeme) as words, array_agg(cardinality(positions)) as counts from unnest(t.terms) where lexeme = any(${words})) hit`;
+const HELD = 'cross join lateral (select array_agg(lexeme) as words, array_agg(cardinality(positions)) as counts from unnest(t.terms) where lexeme = any($2::text[])) hit';
+/** The same for a whole document, from the small table. $4 holds the numbers of the words in $2. */
+const HELD_BY_SOURCE = `cross join lateral (select array_agg(a.word) as words, array_agg(get_byte(w.counts, array_position(w.words, a.number) - 1)) as counts
+  from source_words w, unnest($2::text[], $4::int[]) a(word, number) where w.brain_id = t.brain_id and w.source_id = t.id and array_position(w.words, a.number) is not null) hit`;
 
 /** `T` is what `columns` adds to a row. */
 async function rank<I extends string, T>(sql: BrainSql, table: 'claims' | 'sources', columns: string, asked: string[], extra: string[]): Promise<{ hits: (Row<I> & T & Hit<I>)[]; weights: Weights }> {
@@ -133,7 +136,10 @@ async function rank<I extends string, T>(sql: BrainSql, table: 'claims' | 'sourc
   const idf = new Map(keys.map((k, i) => { const n = found[0]?.counts[i] ?? 0; return [k, Math.log(1 + Math.max(0, size!.n - n + 0.5) / (n + 0.5))]; }));
   const weights = { asked: typed, keys, idf, wanted: typed.reduce((sum, k) => sum + idf.get(k)!, 0) };
   if (!found.length) return { hits: [], weights };
-  const { rows } = await sql.query<Row<I> & T & { trust: Trust }>(`select ${columns}, t.length, hit.words, hit.counts from ${table} t ${held('$2::text[]')} where t.brain_id = $1 and t.id = any($3::text[])`, [sql.brainId, keys, found.map((f) => f.id)]);
+  const whole = table === 'sources';
+  const { rows } = await sql.query<Row<I> & T & { trust: Trust }>(
+    `select ${columns}, t.length, hit.words, hit.counts from ${table} t ${whole ? HELD_BY_SOURCE : HELD} where t.brain_id = $1 and t.id = any($3::text[]) and hit.words is not null`,
+    [sql.brainId, keys, found.map((f) => f.id), ...(whole ? [keys.map((k) => wordNumber(k.slice(prefix.length + 1)))] : [])]);
   return { hits: rows.map((r) => ({ ...r, ...score(r, weights, size!.len) })).sort((a, b) => b.score - a.score), weights };
 }
 
@@ -154,7 +160,7 @@ async function rankPassages(sql: BrainSql, asked: string[], extra: string[], vec
   const weight = new Map(weights.keys.map((k) => [k.slice(k.indexOf(':') + 1), weights.idf.get(k)!]));
   const documents = new Map(hits.slice(0, CLOSER).map((h) => [h.id, h]));
   const rows = documents.size ? (await sql.query<Row<PassageId> & { source: SourceId }>(
-    `select t.id, t.source_id as source, t.length, hit.words, hit.counts from passages t ${held('$2::text[]')} where t.brain_id = $1 and t.source_id = any($3::text[]) and hit.words is not null`,
+    `select t.id, t.source_id as source, t.length, hit.words, hit.counts from passages t ${HELD} where t.brain_id = $1 and t.source_id = any($3::text[]) and hit.words is not null`,
     [sql.brainId, weights.keys, [...documents.keys()]])).rows : [];
   const average = rows.reduce((sum, r) => sum + r.length, 0) / (rows.length || 1);
   const best = new Map<SourceId, PassageHit>();

@@ -58,6 +58,8 @@ Word search is the default and costs nothing. It also finds "Skylark" in emails 
 
 Whole documents are ranked first and their best passage is added and shown. Ranking passages alone missed questions whose words are spread over a document. On half a million documents a needed one is in the first ten results 76% of the time, up from 47% ([evals/enterprise](../evals/enterprise)).
 
+How often each word is in a document lives in its own small table, `source_words`. The word index chooses 2,000 documents and that table scores them. Reading the counts from the index's own column meant 5.4 GB scattered over the disk for half a million documents; the table is 760 MB and stays in memory. Results are the same.
+
 There is no vector index: one brain has thousands of rows, and an exact scan is fast and misses nothing.
 
 *Would change it:* embeddings on a brain past roughly 100,000 passages, or people who search in words the sources never use.

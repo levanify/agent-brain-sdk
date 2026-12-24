@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import type { Brain } from '../src/core/brain.js';
 import type { Db } from '../src/core/db.js';
+import { feed } from '../src/core/feed.js';
+import { wordPrefix, words } from '../src/core/text.js';
 import { answer, newBrain, Scripted, testDb } from './helpers.js';
 
 let db: Db;
@@ -67,4 +69,22 @@ it('shows the best originals in full and the next ones in a line', async () => {
   expect(r.passages).toHaveLength(10);
   expect(r.more).toHaveLength(4);
   expect(new Set([...r.passages, ...r.more].map((p) => p.sourceId)).size).toBe(14);
+});
+it('chooses the same documents whether or not the database already knows which words are common', async () => {
+  const { brain: big } = await newBrain(db, {});
+  const id = big.caller.brain.id;
+  await db.inBrain(id, async (sql) => {
+    for (let i = 0; i < 60; i++) await feed(sql, { memberId: null, domains: [] }, { key: `doc:${i}`, title: `Weekly ${i}`, text: `The weekly status report.${i % 6 === 1 ? ' The crane is late.' : ''}${i === 7 ? ' Send a barge.' : ''}` });
+  });
+  const choose = (...asked: string[]) => db.inBrain(id, async (sql) => {
+    const { rows } = await sql.query<{ id: string; counts: number[] }>('select id, counts from sources_matching($1::text[], 30, 1000)', [asked.map((w) => `${wordPrefix(id)}:${words(w)[0]}`)]);
+    return { ids: rows.map((r) => r.id).sort(), counts: rows[0]?.counts };
+  });
+  const [blind, onlyCommon] = [await choose('weekly', 'report', 'crane', 'barge'), await choose('weekly', 'report', 'status')];
+  expect(blind).toMatchObject({ counts: [30, 30, 10, 1], ids: { length: 10 } });
+  expect(onlyCommon.counts).toEqual([30, 30, 30]);
+  await db.admin.query('analyze sources');
+  expect(await choose('weekly', 'report', 'crane', 'barge')).toEqual(blind);
+  const { ids, counts } = await choose('weekly', 'report', 'status');
+  expect({ ids: ids.length, counts }).toEqual({ ids: 30, counts: [30, 30, 30] });
 });

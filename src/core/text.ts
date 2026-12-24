@@ -120,7 +120,7 @@ export const wordPrefix = (brainId: string): string => brainId.replaceAll('-', '
  * A Postgres tsvector literal. Each word carries the brain's prefix, so one shared index holds a
  * separate short posting list per brain and a lookup never touches another brain's rows.
  */
-export function toVector(prefix: string, text: string, max?: number): { vector: string; length: number } {
+export function toVector(prefix: string, text: string, max?: number): { vector: string; length: number; counts: Map<string, number> } {
   const positions = new Map<string, number[]>();
   const tokens = tokenize(text, max);
   tokens.forEach((t, i) => {
@@ -129,13 +129,18 @@ export function toVector(prefix: string, text: string, max?: number): { vector: 
     positions.set(t.word, at);
   });
   let vector = '';
+  const counts = new Map<string, number>();
   for (const [w, at] of positions) {
     // Postgres takes at most 1 MB. Only a huge document with an endless vocabulary gets there.
     if (vector.length > 300_000) break;
     vector += `${vector && ' '}'${prefix}:${w}':${at.join(',')}`;
+    counts.set(w, at.length);
   }
-  return { vector, length: tokens.length };
+  return { vector, length: tokens.length, counts };
 }
+
+/** A word as a number, for `source_words`. The third migration does the same in SQL. Two words sharing one is too rare to matter. */
+export const wordNumber = (word: string): number => createHash('md5').update(word).digest().readInt32BE(0);
 
 /** The stretch of `text` that holds the most of the words asked for, weighted by how rare each is. */
 export function snippet(text: string, weight: Map<string, number>, maxChars: number): string {

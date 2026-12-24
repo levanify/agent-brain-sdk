@@ -13,7 +13,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import type { Writable } from 'node:stream';
 import { createBrain, openDb } from '../../src/index.js';
-import { clean, oneLine, passages, sha, toVector, wordPrefix } from '../../src/core/text.js';
+import { clean, oneLine, passages, sha, toVector, wordNumber, wordPrefix } from '../../src/core/text.js';
 
 const [step, url = '', file = ''] = process.argv.slice(2);
 const state = new URL('brain.local.json', import.meta.url);
@@ -37,6 +37,7 @@ if (step === 'init') {
   const made = await createBrain(db, { slug: 'redwood', name: 'Redwood Inference' }, 'Bench');
   await writeFile(state, JSON.stringify(made));
   await db.admin.query('alter table passages drop constraint passages_brain_id_source_id_fkey');
+  await db.admin.query('alter table source_words drop constraint source_words_brain_id_source_id_fkey');
   await db.admin.query('drop index sources_terms, passages_brain_id_source_id_n_idx');
 } else if (step === 'shard') {
   const brain = (JSON.parse(await readFile(state, 'utf8')) as { brain: { id: string } }).brain.id;
@@ -46,6 +47,7 @@ if (step === 'init') {
     return { in: p.stdin, done: once(p, 'close').then(([code]) => { if (code) throw new Error(`Copying into ${into} failed. Nothing from this file was loaded.`); }) };
   };
   const sources = copy('sources (brain_id, id, key, kind, title, at, text, text_hash, trust, organised_at, terms, length)');
+  const counted = copy('source_words (brain_id, source_id, words, counts)');
   const parts = copy('passages (brain_id, source_id, n, id, heading, text, terms, length)');
   const esc = (v: string | number) => String(v).replace(/[\\\n\t\r]/g, (c) => ({ '\\': '\\\\', '\n': '\\n', '\t': '\\t', '\r': '\\r' })[c]!);
   const put = async (to: Writable, row: (string | number)[]) => { if (!to.write(`${row.map(esc).join('\t')}\n`)) await once(to, 'drain'); };
@@ -66,12 +68,13 @@ if (step === 'init') {
     }
     const whole = toVector(prefix, searched.join('\n'), Infinity);
     await put(sources.in, [brain, id, `bench:${d.doc_id}`, KIND[d.source_type] ?? 'document', title, (KIND[d.source_type] && said(text)) || now, text, sha(text), 2, now, whole.vector, whole.length]);
+    await put(counted.in, [brain, id, `{${[...whole.counts.keys()].map(wordNumber).join(',')}}`, `\\x${Buffer.from([...whole.counts.values()]).toString('hex')}`]);
   }
-  sources.in.end(); parts.in.end();
-  await Promise.all([sources.done, parts.done]);
+  sources.in.end(); parts.in.end(); counted.in.end();
+  await Promise.all([sources.done, parts.done, counted.done]);
 } else {
   await db.admin.query('create index sources_terms on sources using gin (terms)');
   await db.admin.query('create index passages_brain_id_source_id_n_idx on passages (brain_id, source_id, n)');
-  await db.admin.query('vacuum analyze passages'); await db.admin.query('vacuum analyze sources');
+  await db.admin.query('vacuum analyze source_words'); await db.admin.query('vacuum analyze passages'); await db.admin.query('vacuum analyze sources');
 }
 await db.close();

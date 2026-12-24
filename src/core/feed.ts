@@ -3,7 +3,7 @@ import { BrainError, FeedInput, MAX_SOURCE_CHARS, TRUST, type ClaimId, type Feed
 import { newId } from '../ids.js';
 import { dropUnsupported } from './claims.js';
 import type { BrainSql } from './db.js';
-import { clean, oneLine, passages, sha, toVector, wordPrefix } from './text.js';
+import { clean, oneLine, passages, sha, toVector, wordNumber, wordPrefix } from './text.js';
 
 /** A message id is the same in everyone's mailbox, so two people feeding one email feed it once. Agents write it with or without its angle brackets. */
 export const mailKey = (messageId: string): string => `mail:${messageId.trim().replace(/^<|>$/g, '')}`;
@@ -57,6 +57,7 @@ export async function feed(sql: BrainSql, ctx: { memberId: string | null; domain
     // The old version stays readable as history, but answers come from the new one.
     await sql.query('update sources set replaced_by = $3, terms = null, length = null where brain_id = $1 and id = $2', [sql.brainId, old.id, id]);
     await sql.query('delete from passages where brain_id = $1 and source_id = $2', [sql.brainId, old.id]);
+    await sql.query('delete from source_words where brain_id = $1 and source_id = $2', [sql.brainId, old.id]);
   }
   const prefix = wordPrefix(sql.brainId);
   const searched: string[] = [];
@@ -68,7 +69,8 @@ export async function feed(sql: BrainSql, ctx: { memberId: string | null; domain
       [sql.brainId, id, p.n, `${id}#${p.n}`, p.heading, p.text, vector, length]);
   }
   const whole = toVector(prefix, searched.join('\n'), Infinity);
-  await sql.query('update sources set terms = $3::tsvector, length = $4 where brain_id = $1 and id = $2', [sql.brainId, id, whole.vector, whole.length]);
+  await sql.query('update sources set terms = strip($3::tsvector), length = $4 where brain_id = $1 and id = $2', [sql.brainId, id, whole.vector, whole.length]);
+  await sql.query('insert into source_words (brain_id, source_id, words, counts) values ($1, $2, $3::int[], $4)', [sql.brainId, id, [...whole.counts.keys()].map(wordNumber), Uint8Array.from(whole.counts.values())]);
   return { id, status: old ? 'updated' : 'added' };
 }
 

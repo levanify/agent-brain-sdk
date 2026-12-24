@@ -50,6 +50,44 @@ revoke all on function ${table}_matching(text[], int, int) from public;
 grant execute on function ${table}_matching(text[], int, int) to agent_brain_app;
 `;
 
+/**
+ * The same answer for less work. Each word's rows are one list, a sixth of the memory, so they no longer spill
+ * to disk. And a word that the server's statistics already say is in more than `cap` rows is not looked up only
+ * to be left out. Embedded Postgres has no statistics and looks everything up.
+ */
+const matchingByList = (table: 'sources' | 'claims') => `
+create or replace function ${table}_matching(words text[], cap int, keep int) returns table (id text, counts int[])
+language sql stable security definer set search_path from current as $$
+  -- Read once here. Asked again for every row, this check costs more than the search.
+  with me as materialized (select nullif(current_setting('app.brain_id', true), '')::uuid as brain),
+  known as materialized (
+    select e.word, e.share * (1 - s.null_frac) * c.reltuples as n
+      from pg_catalog.pg_stats s join pg_catalog.pg_class c on c.oid = '${table}'::regclass
+        cross join lateral unnest(s.most_common_elems::text::text[], s.most_common_elem_freqs) e(word, share)
+     where s.schemaname = c.relnamespace::regnamespace::text and s.tablename = '${table}' and s.attname = 'terms' and e.word = any(words)),
+  asked as materialized (
+    select w.i, w.word, coalesce(k.n >= cap, false) and row_number() over (order by coalesce(k.n, 0)) > 2 as common
+      from unnest(words) with ordinality w(word, i) left join known k on k.word = w.word),
+  -- Rows are counted by where they are, and only the ones kept are looked up.
+  found as materialized (
+    select a.i, case when a.common then cap else h.n end as n, h.places, row_number() over (order by a.common, h.n) as rarity from asked a
+      cross join lateral (select count(*)::int as n, array_agg(at) as places from (
+        select t.ctid as at from ${table} t where not a.common and t.terms @@ quote_literal(a.word)::tsquery and t.brain_id = (select brain from me) limit cap) hits) h
+     where a.common or h.n > 0),
+  size as materialized (select count(*)::float8 as n from ${table} t where t.brain_id = (select brain from me) and t.terms is not null),
+  best as materialized (
+    select at from found f cross join unnest(f.places) at where f.n < cap or f.rarity <= 2
+     group by at order by sum(ln(1 + greatest(0, (select n from size) - f.n + 0.5) / (f.n + 0.5))) desc limit keep)
+  select t.id, (select array_agg(coalesce(f.n, 0) order by w.i) from unnest(words) with ordinality w(word, i) left join found f on f.i = w.i)
+    from ${table} t where t.ctid = any(array(select at from best)) $$;
+`;
+
+/** Every table that holds something of a brain needs this. */
+const ownBrain = (table: string) => `
+alter table ${table} enable row level security;
+create policy own_brain on ${table} to agent_brain_app using (${mine}) with check (${mine});
+grant select, insert, update, delete on ${table} to agent_brain_app;`;
+
 const BRAIN_TABLES = ['sources', 'passages', 'terms', 'entities', 'names', 'claims', 'evidence', 'merges', 'skills', 'rules', 'gaps', 'tombstones', 'audit', 'model_usage'];
 
 export const MIGRATIONS: string[] = [`
@@ -181,10 +219,7 @@ create table model_usage (
   calls int not null default 0, input_tokens bigint not null default 0, output_tokens bigint not null default 0,
   primary key (brain_id, month));
 
-${BRAIN_TABLES.map((t) => `
-alter table ${t} enable row level security;
-create policy own_brain on ${t} to agent_brain_app using (${mine}) with check (${mine});
-grant select, insert, update, delete on ${t} to agent_brain_app;`).join('')}
+${BRAIN_TABLES.map(ownBrain).join('')}
 ${searchFunctions('passages')}
 ${searchFunctions('claims')}
 `, `
@@ -204,6 +239,24 @@ drop aggregate terms_sum(tsvector);
 create index sources_terms on sources using gin (terms);
 ${matching('sources')}
 ${matching('claims')}
+`, `
+-- How often each word is in a document, small enough to stay in memory. The words in \`sources.terms\` only
+-- choose documents: reading them for thousands of candidates took most of a search in a large brain.
+create table source_words (
+  brain_id uuid not null, source_id text not null,
+  -- The number of a word (see \`wordNumber\`), and at the same place how often it occurs, one byte each.
+  words int[] not null, counts bytea not null,
+  primary key (brain_id, source_id), foreign key (brain_id, source_id) references sources on delete cascade);
+alter table source_words set (toast_tuple_target = 8160);
+alter table source_words alter column words set storage external, alter column counts set storage external;
+${ownBrain('source_words')}
+insert into source_words (brain_id, source_id, words, counts)
+  select s.brain_id, s.id, array_agg(('x' || left(md5(substr(w.lexeme, 14)), 8))::bit(32)::int order by w.lexeme),
+    string_agg(set_byte('\\x00'::bytea, 0, least(coalesce(cardinality(w.positions), 1), 255)), ''::bytea order by w.lexeme)
+    from sources s cross join lateral unnest(s.terms) w where s.terms is not null group by 1, 2;
+update sources set terms = strip(terms) where terms is not null;
+${matchingByList('sources')}
+${matchingByList('claims')}
 `];
 
 /** Where every brain starts. Small on purpose: what does not fit is proposed, with examples, not invented. */
