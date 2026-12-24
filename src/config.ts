@@ -9,6 +9,7 @@ const Env = z.object({
   AGENT_BRAIN_DB_POOL: z.coerce.number().int().min(1).max(1000).optional(),
   AGENT_BRAIN_LLM: z.string().optional(),
   AGENT_BRAIN_EMBED: z.string().optional(),
+  AGENT_BRAIN_CALLS_AT_ONCE: z.coerce.number('must be a whole number, like 4').int().min(1).max(32).optional(),
   AGENT_BRAIN_MONTHLY_TOKENS: z.coerce.number('must be a whole number, like 5000000').int().min(0).optional(),
   AGENT_BRAIN_ORIGIN: z.url({ protocol: /^https?$/ }).optional(),
   AGENT_BRAIN_URL: z.url({ protocol: /^https?$/ }).optional(),
@@ -27,7 +28,7 @@ export function settings(env: NodeJS.ProcessEnv = process.env) {
   const address = (url: string | undefined) => url?.replace(/\/$/, '');
   return {
     home: e.AGENT_BRAIN_HOME, db: e.AGENT_BRAIN_DB ?? join(e.AGENT_BRAIN_HOME, 'data'), dbPool: e.AGENT_BRAIN_DB_POOL,
-    organiser: e.AGENT_BRAIN_LLM, embedder: e.AGENT_BRAIN_EMBED, monthlyTokenLimit: e.AGENT_BRAIN_MONTHLY_TOKENS ?? null,
+    organiser: e.AGENT_BRAIN_LLM, embedder: e.AGENT_BRAIN_EMBED, callsAtOnce: e.AGENT_BRAIN_CALLS_AT_ONCE, monthlyTokenLimit: e.AGENT_BRAIN_MONTHLY_TOKENS ?? null,
     host: e.HOST, port: e.PORT, origin: address(e.AGENT_BRAIN_ORIGIN), url: address(e.AGENT_BRAIN_URL), key: e.AGENT_BRAIN_KEY,
   };
 }

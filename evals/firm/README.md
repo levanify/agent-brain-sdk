@@ -47,12 +47,22 @@ This is search only: nothing was organised. On `test`, both know the latest figu
 
 | | Search only | Organised |
 |---|---|---|
-| Project Falcon, 21 questions | 65.5 | 92.9 |
-| All six, 57 questions | 81.1 | 91.2 |
+| Project Falcon, 21 questions | 65.5 | 94.0 |
+| All six, 57 questions | 81.1 | 94.3 |
 
 Before this benchmark, organising brought Project Falcon only to 77.4: the brain read that the two names mean one company and made no use of it. It does now. The answers hardly change, because an agent searches again: Haiku goes from 58 to 59 of 59, Opus has all 59 either way.
 
 It also showed that the brain took "the Company", as every bank paper calls its subject, for a name, and proposed that two unrelated firms were one. That is fixed too.
+
+**Several calls at once.** The same six stories, organised by Haiku one call at a time, or 4 or 8 together, and then all 59 questions about them asked by Haiku:
+
+| | Falcon, 65 documents | Four others, 129 documents | Right, of 59 | "Are these two the same?" asked of an owner |
+|---|---|---|---|---|
+| One at a time | 12 minutes, twice | about 25 minutes | 59 | 0 |
+| 4 at once | 5 and 6 minutes | 13 minutes | 59 | 0 |
+| 8 at once | 3 minutes | 8 minutes | 56 | 11 |
+
+Four is what the brain uses unless told otherwise. With eight, calls that cannot see each other more often record one thing twice. The 25 minutes are four brains added up, one per story; the others had the four in one. "Found by one search" differs as much between two runs of the same kind (87.5 and 94.8 one at a time) as between the kinds.
 
 **Private mail stays private.** An agent (Claude Sonnet, following the [feeding instructions](../../plugin/skills/feed-brain/SKILL.md)) went through four people's mailboxes for the shared brain. It let through none of 191 private messages, four of them work mail with one private line. It took 257 of the 268 the firm needs, and 84 of 141 that nobody does. One run.
 

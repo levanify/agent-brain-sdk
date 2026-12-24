@@ -30,7 +30,7 @@ import { addTerm, listTerms } from './terms.js';
 import { oneLine, words } from './text.js';
 import { LimitReached, metered } from './usage.js';
 
-export interface Models { organiser: Organiser | null; embedder: Embedder | null; monthlyTokenLimit?: number | null }
+export interface Models { organiser: Organiser | null; embedder: Embedder | null; monthlyTokenLimit?: number | null; callsAtOnce?: number | undefined }
 export interface TendResult { organised: OrganiseResult | null; embedded: number; skillsProposed: number; skillsSuspended: number }
 export type Opened =
   | { kind: 'source'; source: Source; text: string; claims: Claim[]; changed: { quote: string; now: string }[]; disputed: { quote: string; now: string }[];
@@ -220,7 +220,7 @@ export class Brain {
     this.need('editor');
     const suspended = await this.in(async (sql) => { await expire(sql); return suspendStale(sql); });
     const model = this.models.organiser && metered(this.db, this.id, this.models.organiser, this.models.monthlyTokenLimit ?? null);
-    const organised = model && await new OrganiseWorker(this.db, model).run(this.id);
+    const organised = model && await new OrganiseWorker(this.db, model, this.models.callsAtOnce).run(this.id);
     const embedded = this.models.embedder ? await embedPending(this.db, this.id, this.models.embedder) : 0;
     // Not organised here means another worker has this brain: it will look for skills when it is done.
     const skillsProposed = model && organised && options.skills !== false

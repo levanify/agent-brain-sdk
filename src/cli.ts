@@ -51,6 +51,7 @@ Settings (environment)
   AGENT_BRAIN_EMBED   openai/<model>, optional: adds search by meaning
   AGENT_BRAIN_DB      a folder (default ${join(set.home, 'data')}) or postgres://...
   AGENT_BRAIN_URL, AGENT_BRAIN_KEY   which server and key the other commands use
+  AGENT_BRAIN_CALLS_AT_ONCE          model calls at the same time while organising (default 4)
   AGENT_BRAIN_MONTHLY_TOKENS         stop organising after this many model tokens in a month`;
 
 const { values: flags, positionals: args } = parseArgs({
@@ -104,7 +105,7 @@ const COMMANDS: Record<string, () => Promise<void>> = {
   async serve() {
     const host = flags.host ?? set.host;
     const origin = set.origin ?? `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${set.port}`;
-    const models = { organiser: organiserFrom(set.organiser), embedder: embedderFrom(set.embedder), monthlyTokenLimit: set.monthlyTokenLimit };
+    const models = { organiser: organiserFrom(set.organiser), embedder: embedderFrom(set.embedder), monthlyTokenLimit: set.monthlyTokenLimit, callsAtOnce: set.callsAtOnce };
     const log = (m: string) => process.stderr.write(`${new Date().toISOString()} ${m}\n`);
     const db = await openDb(set.db, { pool: set.dbPool });
     const app = await createApp({ db, models, origin, webDir: join(dirname(fileURLToPath(import.meta.url)), '..', 'web'), log });

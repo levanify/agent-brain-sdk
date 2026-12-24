@@ -100,3 +100,18 @@ it('finds what was filed under a code name, when asked for the real one', async 
   for (let n = 3; n < 9; n++) await mail(n, `Lunch ${n}`, 'The canteen closes early on Friday.');
   expect((await deals.search({ query: 'Veridane Diagnostics' })).passages.map((p) => p.title)).toContain('Project Falcon: call');
 });
+
+it('does not take a question about a company for one about everything that starts with its name', async () => {
+  const model = new Scripted().say(answer([{ ref: 'E1', name: 'Veridane Diagnostics' }, { ref: 'E2', name: 'Veridane results portal', type: 'product' }], [
+    { ref: 'C1', subject: 'E1', text: 'Veridane Diagnostics runs laboratories.', quote: 'Veridane Diagnostics runs laboratories' },
+    { ref: 'C2', subject: 'E2', text: 'The Veridane results portal is late.', quote: 'Veridane results portal is late' }]));
+  const { brain } = await newBrain(db, { organiser: model });
+  await brain.feed({ key: 'v', kind: 'note', title: 'Veridane', author: 'Mei <mei@acme.example>', at: '2026-01-01', text: 'Veridane Diagnostics runs laboratories. The Veridane results portal is late.' });
+  await brain.tend({ skills: false });
+  await brain.feed({ key: 'p', kind: 'note', title: 'Status', author: 'Mei <mei@acme.example>', at: '2026-01-02', text: 'The results portal slipped again.' });
+  for (let n = 1; n < 9; n++) await brain.feed({ key: `l${n}`, kind: 'note', title: `Lunch ${n}`, author: 'Mei <mei@acme.example>', at: '2026-01-03', text: 'The canteen closes early on Friday.' });
+  const found = async (query: string) => (await brain.search({ query })).passages.map((p) => p.title);
+  expect(await found('Veridane Diagnostics offer')).toEqual(['Veridane']);
+  // The first word alone may mean either.
+  expect(await found('Veridane')).toContain('Status');
+});

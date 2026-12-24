@@ -87,6 +87,18 @@ One model call reads a batch of sources next to what the brain already knows, an
 | "the Company", "Customer B" and the like are not names | in the next document they are somebody else |
 | Merges are links and can be undone | same |
 
+### Several readers at once
+
+A call takes about a minute, nearly all of it the model writing. So several run together, four unless set otherwise. The catch: none of them sees what the others read, and "the budget is now S$2m" would no longer close "the budget is S$1m".
+
+So nothing is saved until the answers of a round have been compared. One short call per batch gets its claims next to the earlier ones about the same things, and names the pairs in which one replaces or repeats the other. The code takes only pairs it showed, and applies its usual rules on dates and trust. Then the batches are saved in order, each whole or not at all.
+
+If a comparison is of no use, that batch and the ones after it are read again one by one. If a call fails, its sources stay pending and the others are saved.
+
+Measured on 194 documents, four at once took about half the time of one at a time, with the same answers. Eight took a third, but recorded some things twice and got 3 of 59 questions wrong ([evals/firm](../evals/firm/README.md)).
+
+*Would change it:* a model that writes ten times faster.
+
 ### One audience per brain
 
 Everyone in a brain sees all of it. We considered permissions on every claim. That is the hardest unsolved part of this field: one large vendor documents that when two documents with different permissions describe one thing, the second one's facts are silently dropped. A fact drawn from two emails has no honest audience smaller than both.

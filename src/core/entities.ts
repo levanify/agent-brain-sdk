@@ -88,9 +88,12 @@ export interface Seen { type: string; name: string; also: string[]; mail: string
  * Find or make the entity a text speaks of. `mayRename` says whether this source has the standing to
  * give a known entity a name nothing like the ones it has.
  */
+/** What these names are looked up by. */
+export const nameKeys = (names: string[]): string[] => [...new Set(names.map(nameKey).filter((k) => k && !isPart(k)))];
+
 export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, mayRename: (id: EntityId) => Promise<boolean>): Promise<EntityId> {
   const own = [seen.name, ...seen.also.filter((n) => !isPart(nameKey(n)))];
-  const keys = [...new Set(own.map(nameKey).filter((k) => k && !isPart(k)))];
+  const keys = nameKeys(own);
   const agree = (k: Known) => own.some((n) => [k.name, ...k.names].some((m) => namesAgree(n, m)));
   const mail = seen.mail && !DESK.test(seen.mail) ? seen.mail : null;
   const doubts: { id: EntityId; reason: string }[] = [];

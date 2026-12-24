@@ -8,7 +8,7 @@
  *   tsx evals/firm/run.ts find <db> <dev|test> [story,...]       how many of the documents a question rests on does one search bring up? MISSING=1 lists the rest
  *
  * With Claude Code's sign-in:
- *   tsx evals/firm/run.ts organise <db> <model> <story,...>      only these stories; the rest stays searchable
+ *   tsx evals/firm/run.ts organise <db> <model> <story,...> [calls at once]   only these stories; the rest stays searchable
  *   tsx evals/firm/run.ts ask <db> <dev|test> <label> [model] [parallel] [story,...]
  *   tsx evals/firm/run.ts judge <dev|test> <label>...
  *   tsx evals/firm/run.ts sort <model> [parallel]                an agent decides what of these mailboxes goes to the shared brain: does it keep private matters out?
@@ -222,13 +222,14 @@ if (step === 'plan') {
   for (const [k, rows] of Map.groupBy(all, (r) => kind(r.id))) console.log(`${k}: ${rows.filter((r) => r.feed).length} of ${rows.length} fed to the shared brain`);
   for (const r of all.filter((r) => r.feed && r.id.startsWith('me-'))) console.log(`- LEAKED ${r.id}: ${r.why}`);
 } else if (step === 'organise') {
-  const [url = '', model = '', stories = ''] = args;
+  const [url = '', model = '', stories = '', atOnce = '4'] = args;
   const db = await openDb(url);
   const keys = world.docs.filter((d) => stories.split(',').includes(d.story)).map((d) => `firm:${d.id}`);
   const brain = (await db.admin.query<{ id: string }>("select id from brains where slug = 'shared'")).rows[0]!;
   const left = await db.admin.query('update sources set organised_at = case when key = any($2::text[]) then organised_at else coalesce(organised_at, now()) end where brain_id = $1 returning organised_at is null as open', [brain.id, keys]);
   console.log(`${left.rows.filter((r) => r.open).length} documents to organise`);
-  console.log(await new OrganiseWorker(db, organiserFrom(model)!).run(brain.id));
+  const start = Date.now();
+  console.log({ ...await new OrganiseWorker(db, organiserFrom(model)!, Number(atOnce)).run(brain.id), seconds: Math.round((Date.now() - start) / 1000) });
   await db.close();
 } else if (step === 'find') {
   const [url = '', part = 'dev', stories = ''] = args;

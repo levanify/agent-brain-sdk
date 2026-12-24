@@ -267,3 +267,95 @@ describe('the worker', () => {
     expect((await brain.terms()).find((t) => t.name === 'permit')).toMatchObject({ status: 'active' });
   });
 });
+
+describe('several calls at once', () => {
+  /** Too long to share a call with the next one. */
+  const long = (text: string) => `${text}\n\n${'Nothing else was said. '.repeat(260)}`;
+  const LANTERN = { ref: 'E1', name: 'Lantern', type: 'project' };
+  const budget = (amount: string) => answer([LANTERN], [{ ref: 'C1', subject: 'E1', text: `The Lantern budget is ${amount}.`, quote: `budget is ${amount}` }]);
+  /** Answers by what it is shown, since calls that run together come in any order. */
+  const model = (compare: (prompt: string) => unknown, fail: (prompt: string) => boolean = () => false) => {
+    const m = { name: 'by-content', running: 0, most: 0, asked: [] as string[], async complete({ system, user }: { system: string; user: string }) {
+      m.asked.push(user);
+      m.most = Math.max(m.most, ++m.running);
+      await new Promise((r) => { setTimeout(r, 20); });
+      m.running--;
+      if (user.startsWith('# Older claims')) return { json: compare(user), inputTokens: 1, outputTokens: 1 };
+      if (fail(user)) throw new Error('The model is busy.');
+      const amount = /budget is (S\$\d+m)/.exec(user.slice(user.indexOf('# Sources to read')))?.[1];
+      return { json: system.includes('ways of working') ? { skills: [] } : amount ? budget(amount) : answer([], []), inputTokens: 1, outputTokens: 1 };
+    } };
+    return m;
+  };
+  const fed = async (m: ReturnType<typeof model>, callsAtOnce: number, amounts = ['S$1m', 'S$2m', 'S$3m']) => {
+    const { brain } = await newBrain(db, { organiser: m, callsAtOnce });
+    for (const [i, a] of amounts.entries()) await brain.feed(mail(i + 1, MEI, long(`The Lantern budget is ${a}.`)));
+    return brain;
+  };
+  const LAST = [{ text: 'The Lantern budget is S$3m.', status: 'current' }, { text: 'The Lantern budget is S$2m.', status: 'past' }, { text: 'The Lantern budget is S$1m.', status: 'past' }];
+  const all = (prompt: string) => ({ links: [...prompt.matchAll(/^O(\d+)\./gm)].map((o) => ({ new: 'C1', old: `O${o[1]}`, how: 'replaces' })) });
+
+  it('still notice that one replaces another', async () => {
+    const m = model(all);
+    const brain = await fed(m, 3);
+    await brain.tend({ skills: false });
+    expect(m.most).toBe(3);
+    expect(await claims(brain, 'Lantern')).toEqual(LAST);
+  });
+
+  it('keep one claim, with both sources, when two say the same', async () => {
+    const brain = await fed(model(() => ({ links: [{ new: 'C1', old: 'O1', how: 'same' }] })), 2, ['S$1m', 'S$1m']);
+    await brain.tend({ skills: false });
+    const o = await brain.open('Lantern');
+    expect(o.kind === 'entity' && o.claims.map((c) => c.evidence.length)).toEqual([2]);
+  });
+
+  it('believe no link to a claim that was not shown', async () => {
+    const brain = await fed(model(() => ({ links: [{ new: 'C9', old: 'O1', how: 'replaces' }, { new: 'C1', old: 'O7', how: 'same' }, { new: 'O1', old: 'C1', how: 'replaces' }] })), 3);
+    await brain.tend({ skills: false });
+    expect((await claims(brain, 'Lantern') as { status: string }[]).map((c) => c.status)).toEqual(['current', 'current', 'current']);
+  });
+
+  it('read a source again when it could not be compared, with what was saved in view', async () => {
+    const m = model(() => ({ nonsense: true }));
+    const brain = await fed(m, 3);
+    await brain.tend({ skills: false });
+    expect((await brain.overview()).pending).toBe(0);
+    const again = m.asked.filter((p) => p.includes('# Sources to read') && p.slice(p.indexOf('# Sources to read')).includes('S$3m'));
+    expect(again.at(-1)).toMatch(/^O\d+\. .*S\$2m/m);
+  });
+
+  it('read a long source to its end, once, even if its stretches can never be compared', async () => {
+    const m = model(() => { if (m.asked.length > 40) throw new Error('It never ends.'); return { nonsense: true }; });
+    const { brain } = await newBrain(db, { organiser: m, callsAtOnce: 4 });
+    const filler = 'Nothing else was said. '.repeat(30);
+    await brain.feed(mail(1, MEI, Array.from({ length: 60 }, (_, i) => (i % 20 ? filler : `The Lantern budget is S$${i + 1}m. ${filler}`)).join('\n\n')));
+    await brain.tend({ skills: false });
+    expect((await brain.overview()).pending).toBe(0);
+    const texts = (await claims(brain, 'Lantern') as { text: string }[]).map((c) => c.text);
+    expect(texts.length).toBeGreaterThan(1);
+    expect(new Set(texts).size).toBe(texts.length);
+  });
+
+  it('save the rest when one fails, and leave that one for later', async () => {
+    let busy = true;
+    const m = model(all, (p) => busy && p.slice(p.indexOf('# Sources to read')).includes('S$2m'));
+    const brain = await fed(m, 3);
+    await expect(brain.tend({ skills: false })).rejects.toThrow('busy');
+    expect((await brain.overview()).pending).toBe(1);
+    expect((await claims(brain, 'Lantern') as { status: string }[]).map((c) => c.status)).toEqual(['current', 'past']);
+    busy = false;
+    await brain.tend({ skills: false });
+    expect((await brain.overview()).pending).toBe(0);
+  });
+
+  it('never count a long source as read with a stretch missing', async () => {
+    const m = model(all, (p) => p.includes('SECOND STRETCH'));
+    const { brain } = await newBrain(db, { organiser: m, callsAtOnce: 4 });
+    const filler = 'Nothing else was said. '.repeat(30);
+    const paragraphs = Array.from({ length: 60 }, (_, i) => `${i === 30 ? 'SECOND STRETCH ' : ''}${filler}`);
+    await brain.feed(mail(1, MEI, paragraphs.join('\n\n')));
+    await expect(brain.tend({ skills: false })).rejects.toThrow('busy');
+    expect((await brain.overview()).pending).toBe(1);
+  });
+});

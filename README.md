@@ -89,7 +89,7 @@ Owners decide on the Review page. Agents cannot approve anything, so an email ca
 | `openai/<model>` | `OPENAI_API_KEY`, and `OPENAI_BASE_URL` for Azure, Ollama, vLLM and others |
 | `command:<program>` | any program that reads a prompt and prints JSON |
 
-Without one, everything is searchable but nothing is organised. `AGENT_BRAIN_EMBED=openai/<model>` adds search by meaning. `AGENT_BRAIN_MONTHLY_TOKENS` sets a limit.
+Without one, everything is searchable but nothing is organised. `AGENT_BRAIN_EMBED=openai/<model>` adds search by meaning. `AGENT_BRAIN_MONTHLY_TOKENS` sets a limit. `AGENT_BRAIN_CALLS_AT_ONCE` (4) says how many calls to the model run together while organising: more is faster, but above that it more often records one thing twice.
 
 ## Host it for a team
 

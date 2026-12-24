@@ -45,7 +45,7 @@ type PassageId = `${SourceId}#${number}`;
 interface PassageHit extends Hit<PassageId> { source: SourceId }
 
 export async function search(sql: BrainSql, q: Query, vector: number[] | null, embedModel: string | null): Promise<SearchResult> {
-  const entities = (await mentioned(sql, q.query, [], 8)).filter((e) => [e.name, ...e.names].some((n) => named(q.query, n)));
+  const entities = named(q.query, await mentioned(sql, q.query, [], 8));
   const asked = words(q.query).slice(0, 200);
   // The other names of what was asked about count as if they had been typed too, but not towards "was this answered".
   const extra = words([...entities, ...await behind(sql, entities.map((e) => e.id))].flatMap((e) => [e.name, ...e.names]).join(' ')).filter((w) => !asked.includes(w));
@@ -97,12 +97,17 @@ async function behind(sql: BrainSql, ids: EntityId[]): Promise<Known[]> {
   return describe(sql, rows.map((r) => r.id).filter((id) => !all.includes(id)));
 }
 
-/** Is this name really in the question, whole or as its first word ("Kestrel" for "Kestrel Robotics")? */
-const named = (query: string, name: string): boolean => {
+/**
+ * The things whose name really is in the question, whole or as its first word ("Kestrel" for "Kestrel Robotics").
+ * A word that is part of a whole name there stands for nothing else: "Veridane Diagnostics" does not ask about the Veridane portal.
+ */
+function named(query: string, things: Known[]): Known[] {
   const asked = words(query);
-  const own = words(name);
-  return own.length > 0 && (own.every((w) => asked.includes(w)) || (asked.includes(own[0]!) && namesAgree(name.split(/\s+/)[0]!, name)));
-};
+  const names = things.map((e) => [e.name, ...e.names].map((name) => ({ name, own: words(name) })).filter((n) => n.own.length));
+  const whole = names.map((all) => all.filter((n) => n.own.every((w) => asked.includes(w))));
+  const taken = new Set(whole.flat().filter((n) => n.own.length > 1).flatMap((n) => n.own));
+  return things.filter((_, i) => whole[i]!.length || names[i]!.some(({ name, own }) => asked.includes(own[0]!) && !taken.has(own[0]!) && namesAgree(name.split(/\s+/)[0]!, name)));
+}
 
 function pick<H extends Hit<string>>(hits: H[], limit: number, always: (h: H) => boolean = () => false): H['id'][] {
   const out: H['id'][] = [];
