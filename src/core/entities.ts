@@ -19,6 +19,10 @@ export function nameKey(name: string): string {
   for (let before = ''; before !== key;) { before = key; key = key.replace(LEGAL, ''); }
   return key.replace(HONORIFIC, '') || key;
 }
+/** Words that say what someone is in one text, not who: "the Company", "Customer B", "us". In the next text they are somebody else. */
+const PART = new Set(('company group firm business organisation organization corporation entity parent subsidiary borrower lender bank fund issuer seller buyer purchaser vendor supplier customer client '
+  + 'investor shareholder founder owner partner manager management board team target expert analyst adviser advisor consultant contact party clinic hospital school agency department office we us our they them you i me it a an the').split(' '));
+const isPart = (key: string): boolean => key.split(' ').every((w) => PART.has(w) || w.length === 1 || /^\d+$/.test(w));
 export const mailNameKey = (address: string): string => `@${address.trim().toLowerCase()}`;
 export const mailOf = (who: string): string | null => /<\s*([^\s<>@]+@[^\s<>@]+)\s*>\s*$/.exec(who)?.[1]?.toLowerCase() ?? (/^\s*([^\s<>@]+@[^\s<>@]+)\s*$/.exec(who)?.[1]?.toLowerCase() ?? null);
 
@@ -85,8 +89,8 @@ export interface Seen { type: string; name: string; also: string[]; mail: string
  * give a known entity a name nothing like the ones it has.
  */
 export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, mayRename: (id: EntityId) => Promise<boolean>): Promise<EntityId> {
-  const keys = [...new Set([seen.name, ...seen.also].map(nameKey).filter(Boolean))];
-  const own = [seen.name, ...seen.also];
+  const own = [seen.name, ...seen.also.filter((n) => !isPart(nameKey(n)))];
+  const keys = [...new Set(own.map(nameKey).filter((k) => k && !isPart(k)))];
   const agree = (k: Known) => own.some((n) => [k.name, ...k.names].some((m) => namesAgree(n, m)));
   const mail = seen.mail && !DESK.test(seen.mail) ? seen.mail : null;
   const doubts: { id: EntityId; reason: string }[] = [];
@@ -113,7 +117,7 @@ export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, may
     for (const k of same.filter(strangers)) doubts.push({ id: k.id, reason: `Same name, different address: ${k.mails.join(', ')} and ${seen.mail}.` });
     // One match by exact full name. A first name alone, or two candidates, is not enough to go on.
     if (open.length === 1 && !doubts.length && (seen.type !== 'person' || keys.some((k) => k.includes(' ')))) id = open[0]!.id;
-    else for (const k of open) doubts.push({ id: k.id, reason: `Both are called "${seen.name}".` });
+    else for (const k of open) doubts.push({ id: k.id, reason: `Both are called "${own.find((n) => [k.name, ...k.names].some((m) => nameKey(m) === nameKey(n))) ?? seen.name}".` });
   }
   if (!id) {
     id = newId('entity');

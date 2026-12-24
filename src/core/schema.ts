@@ -257,6 +257,8 @@ insert into source_words (brain_id, source_id, words, counts)
 update sources set terms = strip(terms) where terms is not null;
 ${matchingByList('sources')}
 ${matchingByList('claims')}
+`, `
+insert into terms (brain_id, kind, name, about, origin) select id, 'relation', 'code_name_for', 'project -> organisation: a code name, and what it really stands for.', 'seed' from brains on conflict do nothing;
 `];
 
 /** Where every brain starts. Small on purpose: what does not fit is proposed, with examples, not invented. */
@@ -283,5 +285,6 @@ export const SEED_TERMS: { of: 'entity' | 'relation'; name: string; about: strin
   { of: 'relation', name: 'measured', about: 'a number or amount: size, budget, score, price, result.' },
   { of: 'relation', name: 'scheduled', about: 'a date or deadline: a start, an end, a milestone.' },
   { of: 'relation', name: 'risk', about: 'a problem, dependency or concern.' },
+  { of: 'relation', name: 'code_name_for', about: 'project -> organisation: a code name, and what it really stands for.' },
   { of: 'relation', name: 'related_to', about: 'any other statement or link.' },
 ];

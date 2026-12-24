@@ -18,7 +18,7 @@ async function code(folder: string): Promise<{ file: string; text: string }[]> {
 const having = async (folder: string, pattern: RegExp) => (await code(folder)).filter((f) => pattern.test(f.text)).map((f) => f.file).sort();
 
 it('never changes a migration that has been released: databases that ran it would not get the change', () => {
-  const released = ['5879696cfac7e6f0', '3756f45ba43303d3', 'ec5d5c0a96fa1c56'];
+  const released = ['5879696cfac7e6f0', '3756f45ba43303d3', 'ec5d5c0a96fa1c56', '39b0882d8822e5b1'];
   expect(MIGRATIONS.slice(0, released.length).map((m) => sha(m).slice(0, 16)), 'Add a new migration at the end instead. Once it is released, add its hash here.').toEqual(released);
 });
 

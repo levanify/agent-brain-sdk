@@ -176,6 +176,21 @@ describe('who is who', () => {
     expect(await brain.review()).toEqual([]);
   });
 
+  it('does not take "the Company" for a name, nor "Customer B" for the same customer everywhere', async () => {
+    const model = new Scripted();
+    const { brain } = await newBrain(db, { organiser: model });
+    for (const [n, name] of ['Veridane Diagnostics', 'Tallowmere Ledger'].entries()) {
+      await brain.feed(mail(n + 1, PAT, `${name} (the "Company") is for sale. Customer B is a large customer.`));
+      model.say(answer([{ ref: 'E1', name, also: ['the Company'] }, { ref: 'E2', name: 'Customer B' }], [
+        { ref: 'C1', subject: 'E1', text: `${name} is for sale.`, quote: 'is for sale' }, { ref: 'C2', subject: 'E2', object: 'E1', relation: 'customer_of', text: `Customer B is a large customer of ${name}.`, quote: 'is a large customer' }]));
+      await brain.tend();
+    }
+    expect((await brain.review()).filter((r) => r.kind === 'merge')).toEqual([]);
+    const all = await brain.entities();
+    expect(all.filter((e) => e.name === 'Customer B')).toHaveLength(2);
+    expect(all.filter((e) => /Veridane|Tallowmere/.test(e.name))).toHaveLength(2);
+  });
+
   it('lets a company rename itself, but not a stranger rename it', async () => {
     for (const [author, review] of [[PAT, 0], ['Eve <eve@evil.example>', 1]] as const) {
       const model = new Scripted().say(answer([{ ref: 'E1', name: 'Kestrel Robotics' }, { ref: 'E2', name: 'Pat Lim', type: 'person', email: 'pat@kestrel.example' }],

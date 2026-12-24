@@ -11,7 +11,7 @@ import type { z } from 'zod';
 import { TRUST, trustName, type Claim, type ClaimId, type ClaimStatus, type EntityId, type SearchInput, type SearchResult, type SourceId, type SourceKind, type Trust } from '../types.js';
 import { changes, loadClaims } from './claims.js';
 import type { BrainSql } from './db.js';
-import { describe, groups, mentioned, namesAgree } from './entities.js';
+import { describe, groups, mentioned, namesAgree, type Known } from './entities.js';
 import { toEntities } from './graph.js';
 import { estimateTokens, oneLine, snippet, wordNumber, wordPrefix, words } from './text.js';
 
@@ -48,7 +48,7 @@ export async function search(sql: BrainSql, q: Query, vector: number[] | null, e
   const entities = (await mentioned(sql, q.query, [], 8)).filter((e) => [e.name, ...e.names].some((n) => named(q.query, n)));
   const asked = words(q.query).slice(0, 200);
   // The other names of what was asked about count as if they had been typed too, but not towards "was this answered".
-  const extra = words(entities.flatMap((e) => [e.name, ...e.names]).join(' ')).filter((w) => !asked.includes(w));
+  const extra = words([...entities, ...await behind(sql, entities.map((e) => e.id))].flatMap((e) => [e.name, ...e.names]).join(' ')).filter((w) => !asked.includes(w));
   const statuses: ClaimStatus[] = q.history ? ['current', 'disputed', 'past'] : ['current', 'disputed'];
 
   const claims = await rankClaims(sql, asked, extra, statuses, vector, embedModel);
@@ -84,6 +84,17 @@ export async function search(sql: BrainSql, q: Query, vector: number[] | null, e
   const names = new Set(entities.flatMap((e) => words([e.name, ...e.names].join(' '))));
   const answered = chosen.some((c) => (subjects.has(c.subject.id) || (c.object && subjects.has(c.object.id))) && words(c.text).some((w) => asked.includes(w) && !names.has(w)));
   return { entities: await toEntities(sql, await describe(sql, linked.map(root))), claims: chosen, passages: found, more, weak: asked.length > 0 && best < ENOUGH && !answered };
+}
+
+/** What these are a code name for, or are hidden behind. A deal's papers use one name and people ask by the other. */
+async function behind(sql: BrainSql, ids: EntityId[]): Promise<Known[]> {
+  if (!ids.length) return [];
+  const { members } = await groups(sql);
+  const all = ids.flatMap(members);
+  const { rows } = await sql.query<{ id: EntityId }>(
+    `select case when subject = any($2::text[]) then object else subject end as id from claims
+      where brain_id = $1 and relation = 'code_name_for' and status = 'current' and object is not null and (subject = any($2::text[]) or object = any($2::text[]))`, [sql.brainId, all]);
+  return describe(sql, rows.map((r) => r.id).filter((id) => !all.includes(id)));
 }
 
 /** Is this name really in the question, whole or as its first word ("Kestrel" for "Kestrel Robotics")? */

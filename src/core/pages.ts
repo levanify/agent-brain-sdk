@@ -10,7 +10,7 @@ import { day } from './text.js';
 
 const HEADINGS: Record<string, string> = {
   works_at: 'People and places of work', has_role: 'Roles', knows: 'People', part_of: 'Structure', owns: 'Ownership', invested_in: 'Investment', supplies: 'Suppliers and partners',
-  customer_of: 'Customers', makes: 'Products', uses: 'Uses', located_in: 'Places', decided: 'Decisions', measured: 'Numbers', scheduled: 'Dates', risk: 'Risks', related_to: 'Also known',
+  customer_of: 'Customers', makes: 'Products', uses: 'Uses', located_in: 'Places', decided: 'Decisions', measured: 'Numbers', scheduled: 'Dates', risk: 'Risks', code_name_for: 'Code names', related_to: 'Also known',
 };
 const heading = (relation: string) => HEADINGS[relation] ?? relation.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
 

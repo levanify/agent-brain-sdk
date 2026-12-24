@@ -88,3 +88,15 @@ it('chooses the same documents whether or not the database already knows which w
   const { ids, counts } = await choose('weekly', 'report', 'status');
   expect({ ids: ids.length, counts }).toEqual({ ids: 30, counts: [30, 30, 30] });
 });
+it('finds what was filed under a code name, when asked for the real one', async () => {
+  const model = new Scripted().say(answer(
+    [{ ref: 'E1', name: 'Project Falcon', type: 'project' }, { ref: 'E2', name: 'Veridane Diagnostics' }],
+    [{ ref: 'C1', subject: 'E1', object: 'E2', relation: 'code_name_for', text: 'Project Falcon is the code name for Veridane Diagnostics.', quote: 'Falcon is Veridane Diagnostics' }]));
+  const { brain: deals } = await newBrain(db, { organiser: model });
+  const mail = (n: number, title: string, text: string) => deals.feed({ key: `mail:${n}`, kind: 'email', title, author: 'Mei <mei@acme.example>', at: `2026-01-0${n}`, text });
+  await mail(1, 'Register', 'Project Falcon is Veridane Diagnostics.');
+  await deals.tend();
+  await mail(2, 'Project Falcon: call', 'They answer within a day and we would sign again.');
+  for (let n = 3; n < 9; n++) await mail(n, `Lunch ${n}`, 'The canteen closes early on Friday.');
+  expect((await deals.search({ query: 'Veridane Diagnostics' })).passages.map((p) => p.title)).toContain('Project Falcon: call');
+});
