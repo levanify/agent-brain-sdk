@@ -2,19 +2,23 @@
 
 [OrgMemBench](https://github.com/JackCGardner/OrgMemBench) asks about decisions in one made-up company's papers: who made them, when, why, and what replaced them.
 
-## Result so far
+## Result
 
-Only its small set, 11 questions, on 24 December 2026. Claude Sonnet answered and marked.
+24 December 2026. Claude Sonnet answered and marked, one run each.
 
-| | Score, of 1 |
-|---|---|
-| agent-brain, search only | 0.741 |
-| agent-brain, organised | 0.720 |
-| GBrain, as the benchmark published it | 0.394 |
+| Score, of 1 | Small set, 11 questions | Medium set, 73 questions |
+|---|---|---|
+| agent-brain, search only | 0.741 | 0.646 |
+| agent-brain, organised | 0.720 | 0.634 |
+| GBrain, as the benchmark published it | 0.394 | 0.428 |
+| Mem0, as the benchmark published it | 0.221 | 0.303 |
+| Zep, as the benchmark published it | 0.252 | 0.213 |
 
-**This does not show that we beat GBrain.** Eleven questions are too few, and ours used a newer model to answer.
+**The published scores are not a fair race.** The questions and documents are the same, but we answered and marked with a newer model, and our agent may search as often as it likes. Part of the gap is the model.
 
-It does show that **organising did not help here**. The difference of 0.02 is noise, so on a set this small, search alone was as good. The medium set, 73 questions over 443 documents, has not been run.
+**Organising did not help here.** On the medium set the difference is -0.012, and chance alone could make it anything from -0.042 to +0.020. The documents are short and each says plainly who decided what, so search finds them as they are.
+
+By kind of question on the medium set, search only: what replaced what 0.71, who decided 0.68, what was true when 0.79, what was known when 0.71, evidence for a conclusion 0.35, contradictions 0.82. The weak one asks which of three documents were "direct testimony" and which "inference". Our answers often name the right documents and label them differently.
 
 ## Run it again
 

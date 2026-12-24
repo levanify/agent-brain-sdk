@@ -9,11 +9,11 @@ const run = promisify(execFile);
 const cwd = await mkdtemp(join(tmpdir(), 'brain-bench-'));
 interface Usage { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number }
 interface Out { type: 'result'; result: string; num_turns: number; duration_ms: number; total_cost_usd: number; is_error?: boolean; usage: Usage; structured_output?: unknown }
-type Event = { type: 'assistant'; message: { content: { type: string; name: string; input: Record<string, string> }[] } } | Out;
+type Event = { type: 'system'; subtype: string; tools?: string[] } | { type: 'assistant'; message: { content: { type: string; name: string; input: Record<string, string> }[] } } | Out;
 export interface Answer { answer: string; turns: number; seconds: number; tokens: number; cost: number; calls: string[] }
 
 async function claude(args: string[], prompt: string, timeout: number): Promise<string> {
-  const p = run('claude', ['-p', '--no-session-persistence', '--strict-mcp-config', '--setting-sources', '', ...args], { cwd, maxBuffer: 1e8, timeout });
+  const p = run('claude', ['-p', '--no-session-persistence', '--strict-mcp-config', '--setting-sources', '', ...args], { cwd, maxBuffer: 1e8, timeout, env: { ...process.env, MCP_TIMEOUT: '120000' } });
   p.child.stdin!.end(prompt);
   return (await p).stdout;
 }
@@ -24,6 +24,8 @@ export async function ask(brain: { url: string; key: string }, question: string,
   await writeFile(config, JSON.stringify({ mcpServers: { brain: { type: 'http', url: `${brain.url}/mcp`, headers: { Authorization: `Bearer ${brain.key}` } } } }), { mode: 0o600 });
   const events = (await claude(['--output-format', 'stream-json', '--verbose', '--mcp-config', config, '--model', options.model, ...(options.effort ? ['--effort', options.effort] : []), '--system-prompt', options.system,
     '--tools', '', '--allowedTools', 'mcp__brain__search,mcp__brain__open,mcp__brain__related', '--max-turns', '60'], question, 900_000)).trim().split('\n').map((l) => JSON.parse(l) as Event);
+  // Claude starts without a server that is too slow to greet it, and then answers with nothing to go on. That is no answer of the brain's.
+  if (!events.some((e) => e.type === 'system' && e.subtype === 'init' && e.tools?.includes('mcp__brain__search'))) throw new Error('The brain was not connected. Run this again to ask what is missing.');
   const r = events.find((e) => e.type === 'result') as Out;
   if (r.is_error || !r.result) throw new Error(r.result);
   const calls = events.flatMap((e) => (e.type === 'assistant' ? e.message.content : [])).flatMap((c) => (c.type === 'tool_use' ? [`${c.name.replace('mcp__brain__', '')} ${c.input.query ?? c.input.id ?? c.input.from ?? ''}`] : []));
