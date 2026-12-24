@@ -72,10 +72,10 @@ export async function search(sql: BrainSql, q: Query, vector: number[] | null, e
   const found: SearchResult['passages'] = [];
   const more: SearchResult['more'] = [];
   for (const p of await loadPassages(sql, pick(passages, full + MORE))) {
-    const { sourceId, title, kind, at, trust } = p;
+    const { sourceId, n, title, kind, at, trust } = p;
     const text = snippet(p.text, weight, PASSAGE_CHARS);
     if (found.length < full && (left -= estimateTokens(text) + 40) >= (found.length ? 0 : -Infinity)) found.push({ ...p, text, score: Math.round(passages.find((h) => h.id === p.id)!.score * 1e4) / 1e4 });
-    else if (more.length < MORE) more.push({ sourceId, title, kind, at, trust, text: oneLine(snippet(p.text, weight, MORE_CHARS)) });
+    else if (more.length < MORE) more.push({ sourceId, n, title, kind, at, trust, text: oneLine(snippet(p.text, weight, MORE_CHARS)) });
   }
   // Things the best claims lead to are worth offering, after the ones that were named.
   const linked = [...new Set([...entities.map((e) => e.id), ...chosen.slice(0, 5).flatMap((c) => [c.subject.id, ...(c.object ? [c.object.id] : [])])])].slice(0, 8);
@@ -197,7 +197,8 @@ async function loadPassages(sql: BrainSql, ids: PassageId[]) {
   const changed = await changes(sql, rows.map((r) => r.source_id));
   return ids.flatMap((id) => rows.filter((r) => r.id === id).map((r) => ({
     id, sourceId: r.source_id, n: r.n, title: r.title, kind: r.kind, at: r.at.toISOString(), trust: trustName(r.trust), heading: r.heading, text: r.text,
-    changed: changed.filter((c) => c.source_id === r.source_id && squash(r.text).includes(squash(c.quote))).map((c) => c.now),
+    ...split(changed.filter((c) => c.source_id === r.source_id && squash(r.text).includes(squash(c.quote)))),
   })));
 }
+const split = (found: { now: string; disputed: boolean }[]) => ({ changed: found.filter((c) => !c.disputed).map((c) => c.now), disputed: found.filter((c) => c.disputed).map((c) => c.now) });
 const squash = (s: string) => s.replace(/\s+/g, ' ').toLowerCase();

@@ -204,6 +204,14 @@ export function passages(text: string, max = PASSAGE_CHARS): Passage[] {
   return out;
 }
 
+/** The passages around one of them, as many as fit. A little of what comes before says what is being talked about. */
+export function stretch(all: Passage[], n: number, maxChars: number): { text: string; first: number; last: number } {
+  const first = Math.max(0, Math.min(n, all.length - 1) - 2);
+  let [last, size] = [first, all[first]!.text.length];
+  while (last + 1 < all.length && size + all[last + 1]!.text.length + 2 <= maxChars) size += all[++last]!.text.length + 2;
+  return { text: all.slice(first, last + 1).map((p) => p.text).join('\n\n'), first, last };
+}
+
 /** A block longer than a passage, cut at line ends, then sentence ends, then wherever it must be. */
 function pieces(block: string, max: number): string[] {
   if (block.length <= max) return [block];

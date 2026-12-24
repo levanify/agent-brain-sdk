@@ -33,7 +33,9 @@ import { LimitReached, metered } from './usage.js';
 export interface Models { organiser: Organiser | null; embedder: Embedder | null; monthlyTokenLimit?: number | null }
 export interface TendResult { organised: OrganiseResult | null; embedded: number; skillsProposed: number; skillsSuspended: number }
 export type Opened =
-  | { kind: 'source'; source: Source; text: string; claims: Claim[]; changed: { quote: string; now: string }[] }
+  | { kind: 'source'; source: Source; text: string; claims: Claim[]; changed: { quote: string; now: string }[]; disputed: { quote: string; now: string }[];
+    /** The passage asked for, with `s_...#3`. */
+    passage: number | null }
   | { kind: 'entity'; entity: Entity; page: string; claims: Claim[] }
   | { kind: 'claim'; claim: Claim; history: Claim[] }
   | { kind: 'skill'; skill: Skill }
@@ -77,9 +79,9 @@ export class Brain {
 
   open(idOrName: string): Promise<Opened> {
     // A passage, `s_...#3`, opens the source it is from.
-    const id = idOrName.trim().replace(/#\d+$/, '');
+    const [, id = '', passage] = /^(.*?)(?:#(\d{1,6}))?$/s.exec(idOrName.trim()) ?? [];
     return this.in((sql) => {
-      if (isId('source', id)) return openSource(sql, id);
+      if (isId('source', id)) return openSource(sql, id, passage ? Number(passage) : null);
       if (isId('claim', id)) return openClaim(sql, id);
       if (isId('skill', id)) return openSkill(sql, id, this.may('owner') ? ['approved', 'proposed', 'suspended'] : ['approved']);
       return openEntity(sql, id);
@@ -238,10 +240,12 @@ export class Brain {
 
 // Opening one thing, by what kind of thing it is
 
-async function openSource(sql: BrainSql, id: SourceId): Promise<Opened> {
+async function openSource(sql: BrainSql, id: SourceId, passage: number | null): Promise<Opened> {
   const found = await readSource(sql, id);
   if (!found) throw new BrainError('not_found', `There is no source ${id}.`);
-  return { kind: 'source', ...found, claims: await claimsFrom(sql, id), changed: await changes(sql, [id]) };
+  const now = await changes(sql, [id]);
+  const say = (disputed: boolean) => now.filter((c) => c.disputed === disputed).map((c) => ({ quote: c.quote, now: c.now }));
+  return { kind: 'source', ...found, claims: await claimsFrom(sql, id), changed: say(false), disputed: say(true), passage };
 }
 async function openClaim(sql: BrainSql, id: ClaimId): Promise<Opened> {
   const [claim] = await loadClaims(sql, [id]);

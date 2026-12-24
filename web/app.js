@@ -46,7 +46,7 @@ const PAGES = {
     return [form, r.weak && h('p.soft', 'Only loose matches. The brain may not know this.'), h('div.two',
       h('div', r.claims.length > 0 && [h('h2', 'What the brain knows'), h('ul.claims', r.claims.map((c) => claim(c, { subject: true })))]),
       r.entities.length > 0 && h('div', h('h2', 'About'), h('ul.list', r.entities.map((e) => h('li', thing(e), h('div.soft.small', e.also.slice(0, 3).join(', '))))))),
-    r.passages.length > 0 && h('section', h('h2', 'In the originals'), h('ul.list', r.passages.map((p) => h('li', h('div', sourceLink(p.sourceId, p.title), h('span.soft', `, ${day(p.at)}${p.trust === 'external' ? ', from outside' : ''}`)), h('blockquote', p.text), p.changed.map((now) => h('p.changed', 'Since then: ', now)))))),
+    r.passages.length > 0 && h('section', h('h2', 'In the originals'), h('ul.list', r.passages.map((p) => h('li', h('div', sourceLink(p.sourceId, p.title), h('span.soft', `, ${day(p.at)}${p.trust === 'external' ? ', from outside' : ''}`)), h('blockquote', p.text), p.changed.map((now) => h('p.changed', 'Since then: ', now)), p.disputed.map((now) => h('p.changed', 'A better source says: ', now)))))),
     r.more.length > 0 && h('section', h('h2', 'Also mentioned in'), h('ul.list', r.more.map((p) => h('li', sourceLink(p.sourceId, p.title), h('span.soft', `, ${day(p.at)}${p.trust === 'external' ? ', from outside' : ''}`)))))];
   },
 
@@ -87,7 +87,7 @@ const PAGES = {
   },
 
   async source(_q, id) {
-    const { source: s, text, claims, changed } = await api('GET', `/open/${encodeURIComponent(id)}`);
+    const { source: s, text, claims, changed, disputed } = await api('GET', `/open/${encodeURIComponent(id)}`);
     const erase = h('button.bad', { onclick: doing(async () => {
       if (!confirm(`Erase “${s.title}”? Everything only it supports goes too, and it will not be taken back if someone feeds it again. This cannot be undone.`)) return;
       await api('DELETE', `/sources/${id}`); toast('Erased.'); go('#/sources');
@@ -95,6 +95,7 @@ const PAGES = {
     return [top(s.title, [s.author, spaced(s.kind), day(s.at), s.trust === 'external' && 'from outside'].filter(Boolean).join(', '), may('editor') && erase),
       s.replacedBy && h('p.changed', 'There is a newer version: ', sourceLink(s.replacedBy, 'open it'), '.'),
       changed.length > 0 && h('div', changed.map((c) => h('p.changed', `“${c.quote}” Since then: ${c.now}`))),
+      disputed.length > 0 && h('div', disputed.map((c) => h('p.changed', `“${c.quote}” A better source says: ${c.now}`))),
       h('div.two', h('div.sheet.original', marked(text, claims.flatMap((c) => c.evidence.filter((e) => e.sourceId === id).map((e) => e.quote)))),
         h('div', h('h2', 'What the brain took from it'), claims.length ? h('ul.claims', claims.map((c) => claim(c, { subject: true }))) : h('p.soft', s.organised ? 'Nothing lasting.' : 'Not organised yet.')))];
   },

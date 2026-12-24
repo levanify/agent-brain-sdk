@@ -26,6 +26,22 @@ describe('claims', () => {
     await expect(brain.open('Ghost')).rejects.toThrow(/Nothing here/);
   });
 
+  it('that speak of the same thing are shown to the organiser, however old and however many came after', async () => {
+    const model = new Scripted();
+    const { brain } = await newBrain(db, { organiser: model });
+    const facts = ['The Lantern budget is S$12m.', ...Array.from({ length: 249 }, (_, i) => `Lantern site ${i} was inspected.`)];
+    for (let i = 0; i < facts.length; i += 50) {
+      const some = facts.slice(i, i + 50);
+      await brain.feed({ ...mail(1, MEI, some.join('\n')), key: `mail:f${i}`, at: `2026-01-${10 + i / 50}` });
+      model.say(answer([{ ref: 'E1', name: 'Lantern', type: 'project' }], some.map((text, n) => ({ ref: `C${n}`, subject: 'E1', text, quote: text }))));
+      await brain.tend({ skills: false });
+    }
+    await brain.feed({ ...mail(1, MEI, 'The Lantern budget is now S$15m.'), key: 'mail:new', at: '2026-02-01' });
+    model.next = [(p) => answer([{ ref: 'E1', name: 'Lantern', type: 'project', known: refOf(p, 'K', 'Lantern') }], [{ ref: 'C1', subject: 'E1', text: 'The Lantern budget is S$15m.', quote: 'budget is now S$15m', replaces: [refOf(p, 'O', '12m')] }])];
+    await brain.tend({ skills: false });
+    expect((await claims(brain, 'Lantern') as { text: string; status: string }[]).filter((c) => c.text.includes('budget'))).toEqual([{ text: 'The Lantern budget is S$15m.', status: 'current' }, { text: 'The Lantern budget is S$12m.', status: 'past' }]);
+  });
+
   it('close the ones they replace, whichever order they are fed in', async () => {
     const model = new Scripted();
     const { brain } = await newBrain(db, { organiser: model });
@@ -78,6 +94,11 @@ describe('claims', () => {
     model.next = [(p) => answer([{ ref: 'E1', name: 'Kestrel', known: refOf(p, 'K', 'Kestrel') }], [{ ref: 'C1', subject: 'E1', text: 'Pat says Kestrel scored 5 out of 5.', quote: '5 out of 5', replaces: [refOf(p, 'O', '2 out')] }])];
     await brain.tend();
     expect(model.asked[1]!.user).toContain('OUTSIDE');
+    // Whoever reads the outsider's own words is told that the team says otherwise.
+    const passages = (await brain.search({ query: 'Kestrel scored' })).passages;
+    expect(passages.map((p) => [p.trust, p.disputed])).toEqual(expect.arrayContaining([['external', ['Kestrel scored 2 out of 5.']], ['internal', []]]));
+    const opened = await brain.open(passages.find((p) => p.trust === 'external')!.sourceId);
+    expect(opened.kind === 'source' && opened.disputed).toEqual([{ quote: '5 out of 5', now: 'Kestrel scored 2 out of 5.' }]);
     expect((await claims(brain, 'Kestrel') as { status: string }[]).map((c) => c.status).sort()).toEqual(['current', 'disputed']);
     const [item] = await brain.review();
     expect(item).toMatchObject({ kind: 'conflict' });
@@ -129,6 +150,29 @@ describe('who is who', () => {
     const [item] = await brain.review();
     expect(item!.detail).toContain('different address');
     await brain.decide({ id: item!.id, approve: false });
+    expect(await brain.review()).toEqual([]);
+  });
+
+  it('does not take two people for one because they share an address', async () => {
+    for (const [address, asked] of [['info@kestrel.example', 0], ['cruztan@home.example', 1]] as const) {
+      const say = (name: string) => answer([{ ref: 'E1', name, type: 'person', email: address }], [{ ref: 'C1', subject: 'E1', text: `${name} was here.`, quote: `${name} was here` }]);
+      const { brain } = await newBrain(db, { organiser: new Scripted().say(say('Ana Cruz')).say(say('Bo Tan')).say(say('Bo Tan')) });
+      for (const [i, name] of ['Ana Cruz', 'Bo Tan', 'Bo Tan'].entries()) {
+        await brain.feed(mail(i + 1, `${name} <${address}>`, `${name} was here, ${i}.`));
+        await brain.tend({ skills: false });
+      }
+      expect((await brain.entities()).map((e) => e.name).sort()).toEqual(['Ana Cruz', 'Bo Tan']);
+      expect((await brain.review()).map((r) => r.detail)).toHaveLength(asked);
+    }
+  });
+  it('still knows someone by their address under a shorter name, or one the organiser vouches for', async () => {
+    const say = (name: string, known: string | null = null) => answer([{ ref: 'E1', name, type: 'person', email: 'bob@kestrel.example', known }], [{ ref: 'C1', subject: 'E1', text: `${name} was here.`, quote: `${name} was here` }]);
+    const { brain } = await newBrain(db, { organiser: new Scripted().say(say('Robert Tan')).say(say('R. Tan')).say((p: string) => say('Bob', refOf(p, 'K', 'Robert Tan'))) });
+    for (const [i, name] of ['Robert Tan', 'R. Tan', 'Bob'].entries()) {
+      await brain.feed(mail(i + 1, `${name} <bob@kestrel.example>`, `${name} was here.`));
+      await brain.tend({ skills: false });
+    }
+    expect((await brain.entities()).map((e) => e.name)).toEqual(['Robert Tan']);
     expect(await brain.review()).toEqual([]);
   });
 

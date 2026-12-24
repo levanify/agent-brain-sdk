@@ -11,7 +11,7 @@ import { memorySkillFiles, SkillsExtension } from '@modelcontextprotocol/server/
 import { z } from 'zod';
 import type { Brain, Opened } from '../core/brain.js';
 import { skillFile } from '../core/skills.js';
-import { clip, day, wrap } from '../core/text.js';
+import { clip, day, passages, stretch, wrap } from '../core/text.js';
 import { BrainError, SourceKind, type Claim, type Entity } from '../types.js';
 import { VERSION } from '../version.js';
 
@@ -66,9 +66,9 @@ export async function mcpServer(brain: Brain): Promise<McpServer> {
       ...(r.entities.length ? ['', 'ABOUT', ...r.entities.map(entityLine)] : []),
       ...(r.claims.length ? ['', 'CLAIMS', ...r.claims.map(claimLine)] : []),
       ...(r.passages.length ? ['', 'PASSAGES', ...r.passages.flatMap((p) => [
-        `--- ${p.title}${p.heading && p.heading !== p.title ? ` > ${p.heading}` : ''} (${p.kind}, ${day(p.at)}, ${p.sourceId}${p.trust === 'external' ? ', from outside' : ''})`, p.text,
-        ...p.changed.map((now) => `[Changed since this was written: ${now}]`)])] : []),
-      ...(r.more.length ? ['', 'MORE THAT MATCHES, IN PART', ...r.more.map((p) => `- ${p.sourceId} ${p.title} (${p.kind}, ${day(p.at)}${p.trust === 'external' ? ', from outside' : ''}): ${p.text}`)] : []),
+        `--- ${p.title}${p.heading && p.heading !== p.title ? ` > ${p.heading}` : ''} (${p.kind}, ${day(p.at)}, ${p.sourceId}#${p.n}${p.trust === 'external' ? ', from outside' : ''})`, p.text,
+        ...p.changed.map((now) => `[Changed since this was written: ${now}]`), ...p.disputed.map((now) => `[Contradicted by a better source: ${now} That holds until an owner decides otherwise.]`)])] : []),
+      ...(r.more.length ? ['', 'MORE THAT MATCHES, IN PART', ...r.more.map((p) => `- ${p.sourceId}#${p.n} ${p.title} (${p.kind}, ${day(p.at)}${p.trust === 'external' ? ', from outside' : ''}): ${p.text}`)] : []),
     ];
     if (!lines.length) return text('The brain has nothing on this. Say so rather than guess. The question was noted, so the team can feed it.');
     return reply(lines, `${r.weak ? 'Only weak matches: the brain may not know this, so do not stretch them. ' : ''}Open an id for the full page, source or history.`);
@@ -76,7 +76,7 @@ export async function mcpServer(brain: Brain): Promise<McpServer> {
 
   server.registerTool('open', {
     title: 'Open a page or source',
-    description: 'Read one thing in full. A name or e_ id gives the page of a person, company, project or topic: everything current, unsettled and past, with sources. An s_ id gives the original email, meeting or document. A c_ id gives a claim with its quotes and what it replaced. A k_ id gives a skill.',
+    description: 'Read one thing in full. A name or e_ id gives the page of a person, company, project or topic: everything current, unsettled and past, with sources. An s_ id gives the original email, meeting or document; with #n, the part of a long one around that passage. A c_ id gives a claim with its quotes and what it replaced. A k_ id gives a skill.',
     inputSchema: z.object({ id: z.string().min(1).max(300).describe('A name, or an id from a result.') }),
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, ({ id }) => safely(async () => {
@@ -177,6 +177,15 @@ async function overview(brain: Brain, reply: (lines: string[], intro: string) =>
   ], 'What this brain holds.');
 }
 
+/** All of a source, or of one too long to show at once the part asked for and how to get the others. */
+function inParts(id: string, whole: string, passage: number | null): string[] {
+  if (whole.length <= MAX_SOURCE) return [whole];
+  const all = passages(whole);
+  if (passage === null) return [`[Too long to show at once: this is the beginning and the end. Open ${id}#n for what is around passage n, from 0 to ${all.length - 1}.]`, clip(whole, MAX_SOURCE)];
+  const { text: part, first, last } = stretch(all, passage, MAX_SOURCE);
+  return [`[Passages ${first} to ${last}, of 0 to ${all.length - 1}.]`, part, ...(last < all.length - 1 ? [`The next part: ${id}#${last + 1}`] : [])];
+}
+
 function show(o: Exclude<Opened, { kind: 'skill' }>): string[] {
   switch (o.kind) {
     case 'several': return ['Several things go by this name. Open the right one by id:', ...o.entities.map(entityLine)];
@@ -184,7 +193,8 @@ function show(o: Exclude<Opened, { kind: 'skill' }>): string[] {
     case 'claim': return [claimLine(o.claim), ...o.claim.evidence.map((e) => `  "${e.quote}" (${e.title}, ${day(e.at)}, ${e.sourceId})`), ...(o.history.length ? ['', 'BEFORE THAT', ...o.history.map(claimLine)] : [])];
     case 'source': return [
       `${o.source.title} (${o.source.kind}, ${day(o.source.at)}${o.source.trust === 'external' ? ', from outside' : ''})`, ...(o.source.people.length ? [`People: ${o.source.people.join('; ')}`] : []), ...(o.source.url ? [o.source.url] : []),
-      ...(o.source.replacedBy ? [`A newer version exists: ${o.source.replacedBy}`] : []), ...o.changed.map((c) => `[Changed since: "${c.quote}" -> ${c.now}]`), '', clip(o.text, MAX_SOURCE),
+      ...(o.source.replacedBy ? [`A newer version exists: ${o.source.replacedBy}`] : []), ...o.changed.map((c) => `[Changed since: "${c.quote}" -> ${c.now}]`),
+      ...o.disputed.map((c) => `[Contradicted by a better source: "${c.quote}" -> ${c.now} That holds until an owner decides otherwise.]`), '', ...inParts(o.source.id, o.text, o.passage),
     ];
   }
 }

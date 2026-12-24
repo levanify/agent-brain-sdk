@@ -1,6 +1,6 @@
 /**
- * Who is who. Rules decide what rules can: an address identifies a person, an exact name identifies a
- * thing. A model's opinion is taken only where the names agree with it. Two people who share a name are
+ * Who is who. Rules decide what rules can: an address and a name that agree identify a person, an exact name
+ * identifies a thing. A model's opinion is taken only where the names agree with it. Two people who share a name are
  * never joined on that alone. Anything doubtful becomes a question for an owner, and every merge can be undone.
  */
 import { newId } from '../ids.js';
@@ -9,6 +9,9 @@ import type { BrainSql } from './db.js';
 
 const LEGAL = /\s+(?:pte|pty|sdn|bhd|ltd|limited|inc|incorporated|llc|llp|corp|corporation|gmbh|plc|sa|ag|bv|co)$/;
 const HONORIFIC = /^(?:mr|mrs|ms|miss|dr|prof|professor|sir|the)\s+/;
+
+/** An address that belongs to a desk, not to a person. */
+const DESK = /^(?:info|contact|enquir(?:y|ies)|inquir(?:y|ies)|sales|marketing|support|help|helpdesk|service|admin|office|reception|hello|team|accounts?|billing|finance|legal|compliance|hr|jobs|careers|press|media|pr|ir|investors?|investor[._-]?relations|research|events?|news(?:letter)?|notifications?|alerts?|(?:no|do[._-]?not)[._-]?reply|mail|postmaster|webmaster)@/i;
 
 /** The form names are compared in: no case, accents, punctuation, titles or legal endings. */
 export function nameKey(name: string): string {
@@ -84,16 +87,20 @@ export interface Seen { type: string; name: string; also: string[]; mail: string
 export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, mayRename: (id: EntityId) => Promise<boolean>): Promise<EntityId> {
   const keys = [...new Set([seen.name, ...seen.also].map(nameKey).filter(Boolean))];
   const own = [seen.name, ...seen.also];
+  const agree = (k: Known) => own.some((n) => [k.name, ...k.names].some((m) => namesAgree(n, m)));
+  const mail = seen.mail && !DESK.test(seen.mail) ? seen.mail : null;
   const doubts: { id: EntityId; reason: string }[] = [];
-  let id: EntityId | null = null;
 
-  if (seen.mail) id = (await byKeys(sql, [mailNameKey(seen.mail)]))[0]?.id ?? null;
-  const strangers = (k: Known) => seen.type === 'person' && !!seen.mail && k.mails.length > 0 && !k.mails.includes(seen.mail);
+  // An address and a name together identify. An address alone may be shared, by a couple or by someone's assistant.
+  const at = mail ? await byKeys(sql, [mailNameKey(mail)]) : [];
+  let id: EntityId | null = at.find((k) => agree(k) || k.id === seen.known?.id)?.id ?? null;
+  const sharing = id ? [] : at.filter((k) => k.type === seen.type);
+  const strangers = (k: Known) => seen.type === 'person' && !!mail && k.mails.length > 0 && !k.mails.includes(mail);
 
   if (!id && seen.known) {
     const k = seen.known;
     if (strangers(k)) doubts.push({ id: k.id, reason: `Same name, different address: ${k.mails.join(', ')} and ${seen.mail}.` });
-    else if (own.some((n) => [k.name, ...k.names].some((m) => namesAgree(n, m)))) {
+    else if (agree(k)) {
       const fresh = keys.filter((key) => ![k.name, ...k.names].some((m) => namesAgree(key, m)));
       if (!fresh.length || await mayRename(k.id)) id = k.id;
       else doubts.push({ id: k.id, reason: `A source from outside says "${k.name}" is also called "${seen.name}".` });
@@ -113,7 +120,8 @@ export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, may
     await sql.query('insert into entities (brain_id, id, type, name) values ($1, $2, $3, $4)', [sql.brainId, id, seen.type, seen.name]);
   } else if (seen.renamed) await sql.query('update entities set name = $3 where brain_id = $1 and id = $2', [sql.brainId, id, seen.name]);
 
-  const names = [...own.map((n) => [nameKey(n), n]), ...(seen.mail ? [[mailNameKey(seen.mail), seen.mail]] : [])].filter(([k]) => k);
+  for (const k of sharing) doubts.push({ id: k.id, reason: `Different names, one address: ${mail}.` });
+  const names = [...own.map((n) => [nameKey(n), n]), ...(mail ? [[mailNameKey(mail), mail]] : [])].filter(([k]) => k);
   for (const [key, name] of names) await sql.query('insert into names (brain_id, entity_id, key, name, source_id) values ($1, $2, $3, $4, $5) on conflict do nothing', [sql.brainId, id, key, name, sourceId]);
   for (const d of doubts) if (d.id !== id) await suggestMerge(sql, id, d.id, d.reason);
   return id;

@@ -151,9 +151,11 @@ export interface SearchResult {
   claims: Claim[];
   passages: { sourceId: SourceId; n: number; title: string; kind: SourceKind; at: string; trust: TrustName; heading: string; text: string; score: number;
     /** What this text says that has since changed, as it stands now. */
-    changed: string[] }[];
+    changed: string[];
+    /** What better-trusted sources say instead of what this text says, while an owner has yet to decide. */
+    disputed: string[] }[];
   /** The next best originals, a line each, so a reader can see more ground for little. */
-  more: { sourceId: SourceId; title: string; kind: SourceKind; at: string; trust: TrustName; text: string }[];
+  more: { sourceId: SourceId; n: number; title: string; kind: SourceKind; at: string; trust: TrustName; text: string }[];
   /** Nothing matched well. Counted as something the brain should be fed. */
   weak: boolean;
 }

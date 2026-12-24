@@ -80,12 +80,12 @@ export async function claimsBefore(sql: BrainSql, claim: ClaimId): Promise<Claim
   return loadClaims(sql, rows.map((r) => r.id));
 }
 
-/** Old text goes on saying what was true when it was written. These are the parts that no longer are. */
-export async function changes(sql: BrainSql, sourceIds: SourceId[]): Promise<{ source_id: SourceId; quote: string; now: string }[]> {
+/** Old text goes on saying what was true when it was written. These are the parts that no longer are, and the parts that better sources contradict. */
+export async function changes(sql: BrainSql, sourceIds: SourceId[]): Promise<{ source_id: SourceId; quote: string; now: string; disputed: boolean }[]> {
   if (!sourceIds.length) return [];
-  return (await sql.query<{ source_id: SourceId; quote: string; now: string }>(
-    `select e.source_id, e.quote, n.text as now from evidence e join claims c on c.brain_id = e.brain_id and c.id = e.claim_id join claims n on n.brain_id = c.brain_id and n.id = c.replaced_by
-      where e.brain_id = $1 and e.source_id = any($2::text[]) and c.status = 'past'`, [sql.brainId, [...new Set(sourceIds)]])).rows;
+  return (await sql.query<{ source_id: SourceId; quote: string; now: string; disputed: boolean }>(
+    `select e.source_id, e.quote, n.text as now, c.status = 'disputed' as disputed from evidence e join claims c on c.brain_id = e.brain_id and c.id = e.claim_id join claims n on n.brain_id = c.brain_id and n.id = case c.status when 'past' then c.replaced_by when 'disputed' then c.disputes end
+      where e.brain_id = $1 and e.source_id = any($2::text[])`, [sql.brainId, [...new Set(sourceIds)]])).rows;
 }
 
 interface Dated { id: ClaimId; trust: Trust; from: Date }

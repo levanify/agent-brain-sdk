@@ -81,8 +81,9 @@ One model call reads a batch of sources next to what the brain already knows, an
 | A replacement starts on its own date | "from December, Sofia leads" is not true in November |
 | Lower trust never replaces higher; an owner decides | a stranger's email cannot rewrite the team's facts |
 | Trust comes from the sender's real address | the text cannot promote itself |
+| Quoted and forwarded words are worth what their own writer is, from the day they were written | a colleague's reply must not turn a vendor's claim into the team's |
 | An outsider can rename only their own organisation | same |
-| Merge only on the same address or same full name; different addresses stay apart | a wrong merge is worse than a duplicate |
+| Merge only on the same full name, or the same address when the names agree; different addresses stay apart | a wrong merge is worse than a duplicate |
 | Merges are links and can be undone | same |
 
 ### One audience per brain

@@ -15,5 +15,7 @@ description: Use when a question may depend on what the team knows, such as peop
    - Name the source and its date for each important fact.
    - Say when something is no longer true, not settled, or only claimed by an outsider.
    - If an old passage and a newer claim disagree, the newer claim holds. Mention the change if it matters.
+   - If an outsider's words contradict a claim of the team's, the team's claim holds, even if the outsider
+     wrote later. Say that the outsider says otherwise.
    - If the brain does not know, say so. Do not fill the gap from general knowledge without saying it is that.
 5. If the user says something the brain claims is wrong, use `correct` with the claim's id.

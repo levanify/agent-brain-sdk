@@ -16,13 +16,16 @@ import { addClaim, contradict, dropUnsupported, expire, retireUnrepeated, suppor
 import type { BrainSql, Db } from './db.js';
 import { groups, mailOf, mentioned, nameKey, resolve, type Known } from './entities.js';
 import { UnusableAnswer, type Organiser } from './models.js';
-import { asSource, day, oneLine, passages, quotes } from './text.js';
+import { partsOf, saidIn, type Part } from './mail.js';
+import { asSource, day, oneLine, passages, quotes, words } from './text.js';
 
 const BATCH_CHARS = 9_000;
 const BATCH_SOURCES = 8;
 const WINDOW_CHARS = 16_000;
 const KNOWN_ENTITIES = 60;
 const KNOWN_CLAIMS = 80;
+/** The claims shown are the closest of this many, the latest first. */
+const CLAIMS_COMPARED = 5000;
 const LEASE_SECONDS = 600;
 const MAX_CLAIM_CHARS = 400;
 
@@ -58,6 +61,7 @@ CLAIMS
 - quote: the exact words in that source that show it, copied character for character, 5 to 40 words, one unbroken stretch.
 - from: the date it became or becomes true, YYYY-MM-DD, worked out from the date of the source if it says "next Friday". null if the source gives none. until: the date it stops being true, if stated.
 - A plan is a plan ("is planned to start"), an opinion is that person's opinion.
+- An email may carry an older one it answers or passes on. What stands there was said by its own writer, on the day it was written, not by the sender.
 - A source marked OUTSIDE is reported, not believed: write "X says that ...", naming who says it. An offer or a demand is only that.
 - replaces: refs of claims (known ones, "O3", or yours, "C2") that this one makes out of date, because both cannot be true at once. A new budget replaces the old budget. Someone taking over a job replaces the claim that another person has it. A second customer does not replace the first. If a source says something is unconfirmed, it replaces nothing.
 - same_as: the known claim (O number) that already says exactly this, or null.
@@ -71,6 +75,8 @@ interface SourceRow { id: SourceId; key: string; version: number; kind: string; 
 interface Piece { source: SourceRow; text: string; last: boolean }
 interface OldClaim { id: ClaimId; subject: EntityId; object: EntityId | null; relation: string; text: string; trust: Trust; valid_from: Date | null; at: Date }
 
+/** One worker's hold on one brain. */
+interface Turn { brainId: string; lease: string; domains: string[] }
 export interface OrganiseResult { sources: number; claims: number; entities: number; calls: number }
 
 export class OrganiseWorker {
@@ -79,13 +85,14 @@ export class OrganiseWorker {
   /** Work through everything a brain has pending. Returns null if another worker has it. */
   async run(brainId: string): Promise<OrganiseResult | null> {
     const lease = randomUUID();
-    const taken = await this.db.admin.query(
-      `update brains set lease = $2, lease_until = now() + make_interval(secs => $3) where id = $1 and (lease_until is null or lease_until < now()) returning id`, [brainId, lease, LEASE_SECONDS]);
-    if (!taken.count) return null;
+    const taken = await this.db.admin.query<{ domains: string[] }>(
+      `update brains set lease = $2, lease_until = now() + make_interval(secs => $3) where id = $1 and (lease_until is null or lease_until < now()) returning domains`, [brainId, lease, LEASE_SECONDS]);
+    if (!taken.rows[0]) return null;
+    const turn: Turn = { brainId, lease, domains: taken.rows[0].domains };
     const done: OrganiseResult = { sources: 0, claims: 0, entities: 0, calls: 0 };
     try {
       for (let batch = await this.next(brainId); batch.length; batch = await this.next(brainId)) {
-        for (const pieces of split(batch)) await this.read(brainId, lease, pieces, done);
+        for (const pieces of split(batch)) await this.read(turn, pieces, done);
       }
       await this.db.admin.query('update brains set lease_until = null, failures = 0, retry_at = null, last_error = null where id = $1 and lease = $2', [brainId, lease]);
     } catch (e) {
@@ -113,8 +120,9 @@ export class OrganiseWorker {
     return batch;
   }
 
-  private async read(brainId: string, lease: string, pieces: Piece[], done: OrganiseResult): Promise<void> {
-    const context = await this.db.inBrain(brainId, (sql) => this.context(sql, pieces));
+  private async read(turn: Turn, pieces: Piece[], done: OrganiseResult): Promise<void> {
+    const { brainId, lease } = turn;
+    const context = await this.db.inBrain(brainId, (sql) => this.context(sql, pieces, turn.domains));
     let answer: Answer;
     try {
       const c = await this.model.complete({ system: SYSTEM, user: prompt(context, pieces), schema: SCHEMA });
@@ -127,8 +135,8 @@ export class OrganiseWorker {
       // Usually one source is the cause. Halve until it is alone, then let it go: it stays searchable.
       if (pieces.length > 1) {
         const half = Math.ceil(pieces.length / 2);
-        await this.read(brainId, lease, pieces.slice(0, half), done);
-        return this.read(brainId, lease, pieces.slice(half), done);
+        await this.read(turn, pieces.slice(0, half), done);
+        return this.read(turn, pieces.slice(half), done);
       }
       answer = { entities: [], claims: [], new_terms: [] };
     }
@@ -140,24 +148,36 @@ export class OrganiseWorker {
     done.entities += saved.entities;
   }
 
-  private async context(sql: BrainSql, pieces: Piece[]): Promise<Context> {
+  private async context(sql: BrainSql, pieces: Piece[], domains: string[]): Promise<Context> {
     const brain = (await sql.query<{ kind: string; name: string; about: string }>(`select kind, name, about from terms where brain_id = $1 and status = 'active' order by created_at, name`, [sql.brainId])).rows;
     const text = pieces.map((p) => `${p.source.title}\n${p.source.people.join('\n')}\n${p.text}`).join('\n');
     const entities = await mentioned(sql, text, pieces.flatMap((p) => p.source.people), KNOWN_ENTITIES);
     const { members } = await groups(sql);
     const ids = entities.flatMap((e) => members(e.id));
-    // What the earlier version of a changed document said comes first: the new version keeps it or drops it.
-    const { rows } = await sql.query<OldClaim>(
+    const { rows } = await sql.query<OldClaim & { earlier: boolean; near: number }>(
       `select c.id, c.subject, c.object, c.relation, c.text, c.trust, c.valid_from, max(s.at) as at,
               bool_or(s.key = any($3::text[])) as earlier, (c.subject = any($2::text[]))::int + (c.object is not null and c.object = any($2::text[]))::int as near
          from claims c join evidence e on e.brain_id = c.brain_id and e.claim_id = c.id join sources s on s.brain_id = e.brain_id and s.id = e.source_id
         where c.brain_id = $1 and c.status = 'current' and (c.subject = any($2::text[]) or c.object = any($2::text[]) or s.key = any($3::text[]))
-        group by c.brain_id, c.id order by earlier desc, near desc, at desc limit ${KNOWN_CLAIMS}`, [sql.brainId, ids, pieces.map((p) => p.source.key)]);
-    return { terms: brain, entities, claims: rows.reverse() };
+        group by c.brain_id, c.id order by earlier desc, near desc, at desc limit ${CLAIMS_COMPARED}`, [sql.brainId, ids, pieces.map((p) => p.source.key)]);
+    // What the earlier version of a changed document said comes first: the new version keeps it or drops it.
+    // Then what speaks of the same thing, however old: the claim a source makes out of date is often the oldest.
+    const alike = likeness(text, rows.map((r) => r.text));
+    const claims = rows.map((r, i) => ({ ...r, alike: alike[i]! })).sort((a, b) => Number(b.earlier) - Number(a.earlier) || b.alike - a.alike).slice(0, KNOWN_CLAIMS);
+    return { terms: brain, entities, claims: claims.sort((a, b) => a.at.getTime() - b.at.getTime()), domains };
   }
 }
 
-interface Context { terms: { kind: string; name: string; about: string }[]; entities: Known[]; claims: OldClaim[] }
+interface Context { terms: { kind: string; name: string; about: string }[]; entities: Known[]; claims: OldClaim[]; domains: string[] }
+
+/** How much each text shares with what is being read, a word counting for more the fewer of them hold it. */
+function likeness(read: string, texts: string[]): number[] {
+  const asked = new Set(words(read));
+  const shared = texts.map((t) => { const own = new Set(words(t)); return { size: own.size, words: [...own].filter((w) => asked.has(w)) }; });
+  const holding = new Map<string, number>();
+  for (const s of shared) for (const w of s.words) holding.set(w, (holding.get(w) ?? 0) + 1);
+  return shared.map((s) => s.words.reduce((sum, w) => sum + Math.log(1 + texts.length / holding.get(w)!), 0) / Math.sqrt(s.size || 1));
+}
 
 /** Small sources travel together; a long one is read a stretch at a time, on its own. */
 function split(batch: SourceRow[]): Piece[][] {
@@ -205,7 +225,9 @@ async function save(sql: BrainSql, context: Context, pieces: Piece[], answer: An
     const p = sourceOf(c.source);
     return p && c.text.trim() && c.text.length <= MAX_CLAIM_CHARS && quotes(p.text, c.quote, 3);
   });
-  const entityOf = await resolver(sql, context, pieces, answer, claims, sourceOf);
+  const parts = new Map(pieces.map((p) => [p.source.id, partsOf(p.source, context.domains)]));
+  const saidOf = (c: Answer['claims'][number]): Part => saidIn(parts.get(sourceOf(c.source)!.source.id)!, c.quote);
+  const entityOf = await resolver(sql, context, pieces, answer, (ref) => claims.filter((c) => c.subject === ref || c.object === ref).map(saidOf));
 
   const types = new Set(context.terms.filter((t) => t.kind === 'relation').map((t) => t.name));
   const saved = new Map<string, { id: ClaimId; subject: EntityId; object: EntityId | null; trust: Trust; from: Date }>();
@@ -217,20 +239,23 @@ async function save(sql: BrainSql, context: Context, pieces: Piece[], answer: An
     if (!subject) continue;
     const object = c.object ? await entityOf(c.object, source) : null;
     const quote = oneLine(c.quote, 400);
-    const from = date(c.from);
+    const said = saidOf(c);
+    const from = date(c.from) ?? (said.own ? null : said.at);
     const old = oldOf(c.same_as);
     if (old) {
-      await supportClaim(sql, old.id, { source: source.id, quote, trust: source.trust });
+      await supportClaim(sql, old.id, { source: source.id, quote, trust: said.trust });
       continue;
     }
-    const id = await addClaim(sql, { subject, relation: types.has(c.relation) ? c.relation : 'related_to', object: object === subject ? null : object, text: oneLine(c.text), from, until: date(c.until), trust: source.trust, source: source.id, quote });
-    const made = { id, subject, object, trust: source.trust, from: from ?? source.at };
+    const id = await addClaim(sql, { subject, relation: types.has(c.relation) ? c.relation : 'related_to', object: object === subject ? null : object, text: oneLine(c.text), from, until: date(c.until), trust: said.trust, source: source.id, quote });
+    const made = { id, subject, object, trust: said.trust, from: from ?? source.at };
     saved.set(c.ref, made);
 
     for (const ref of c.replaces) {
       const known = oldOf(ref);
       const target = known ? { ...known, from: known.valid_from ?? known.at } : saved.get(ref);
       if (!target || target.id === id) continue;
+      // Older than the mail that quotes it, but by how much nobody knows: it may lose to what is trusted more, and beats nothing.
+      if (!from && !said.own && made.trust >= target.trust) continue;
       const theirs = [target.subject, target.object].flatMap((e) => (e ? [root(e)] : []));
       if (![subject, object].some((e) => e && theirs.includes(root(e)))) continue;
       await contradict(sql, made, target);
@@ -248,7 +273,7 @@ async function save(sql: BrainSql, context: Context, pieces: Piece[], answer: An
 }
 
 /** Refs in the answer to entities in the brain, made only when a claim that survived needs them. */
-async function resolver(sql: BrainSql, context: Context, pieces: Piece[], answer: Answer, claims: Answer['claims'], sourceOf: (ref: string) => Piece | undefined) {
+async function resolver(sql: BrainSql, context: Context, pieces: Piece[], answer: Answer, saidAbout: (ref: string) => Part[]) {
   const types = new Set(context.terms.filter((t) => t.kind === 'entity').map((t) => t.name));
   const byRef = new Map(answer.entities.map((e) => [e.ref, e]));
   const made = new Map<string, EntityId | null>();
@@ -259,7 +284,7 @@ async function resolver(sql: BrainSql, context: Context, pieces: Piece[], answer
     const e = byRef.get(ref);
     if (!e || !nameKey(e.name)) { made.set(ref, null); return null; }
     const known = context.entities[Number(/^K(\d+)$/.exec(e.known ?? '')?.[1]) - 1] ?? null;
-    const from = claims.filter((c) => c.subject === ref || c.object === ref).flatMap((c) => sourceOf(c.source)?.source ?? []);
+    const from = saidAbout(ref);
     const id = await resolve(sql, { type: types.has(e.type) ? e.type : 'topic', name: oneLine(e.name, 200), also: e.also.map((n) => oneLine(n, 200)).filter(Boolean), mail: real(e.email), known, renamed: e.renamed }, source.id,
       // A colleague may rename anything. Someone outside may only rename what they belong to.
       async (entity) => from.some((s) => s.trust > TRUST.external) || (await Promise.all(from.map((s) => belongs(sql, s.author, entity)))).some(Boolean));

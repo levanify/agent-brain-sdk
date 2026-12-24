@@ -57,6 +57,24 @@ describe('an agent', () => {
     expect(found).toMatch(/Kestrel Robotics makes inspection drones\. .*Kestrel intro, 5 Jan 2026, s_/);
     expect((await call('open', { id: 'Kestrel Robotics' })).text).toContain('## Products');
   });
+  it('can read every part of a source too long to show at once', async () => {
+    const { call } = await agent(keys.editor);
+    const long = Array.from({ length: 3000 }, (_, i) => (i === 2500 ? 'The mooring password is on the zebra card.' : `Line ${i} says nothing of note here at all.`)).join('\n\n');
+    await call('feed', { items: [{ key: 'doc:long', kind: 'document', title: 'Harbour manual', text: long }] });
+    const at = /s_[a-z0-9]+#\d+/i.exec((await call('search', { query: 'mooring zebra card' })).text)![0];
+    const part = (await call('open', { id: at })).text;
+    expect(part).toContain('zebra card');
+    expect(part.length).toBeLessThan(61_000);
+    // Following the pointers from the start reaches every line.
+    const seen = new Set<string>();
+    for (let next: string | undefined = `${at.split('#')[0]}#0`; next;) {
+      const page: string = (await call('open', { id: next })).text;
+      for (const [line] of page.matchAll(/Line \d+ says/g)) seen.add(line);
+      next = /The next part: (\S+?)\.?$/m.exec(page)?.[1];
+    }
+    expect(seen.size).toBe(2999);
+    expect((await call('open', { id: at.split('#')[0]! })).text).toMatch(/#n for what is around passage n, from 0 to \d+/);
+  });
   it('is told what to feed by its own person only', async () => {
     await send('POST', '/v1/rules', keys.owner, { name: 'Owner rule', instructions: 'Everything from Mei' });
     const { id } = await (await send('POST', '/v1/rules', keys.editor, { name: 'Vendors', instructions: 'Mail about vendors' })).json() as { id: string };
