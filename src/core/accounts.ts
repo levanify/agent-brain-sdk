@@ -4,7 +4,7 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { BrainError, BrainInput, type Brain, type Role } from '../types.js';
-import type { Db } from './db.js';
+import type { Db, Sql } from './db.js';
 import { sha } from './text.js';
 import { SEED_TERMS } from './schema.js';
 
@@ -16,32 +16,37 @@ interface BrainRow { id: string; slug: string; name: string; purpose: string; do
 const toBrain = (r: BrainRow): Brain => ({ id: r.id, slug: r.slug, name: r.name, purpose: r.purpose, domains: r.domains, createdAt: r.created_at.toISOString() });
 const BRAIN = 'b.id, b.slug, b.name, b.purpose, b.domains, b.created_at';
 
+/** The brain, its first words and its owner are made together, or not at all: a brain without an owner could never be opened. */
 export async function createBrain(db: Db, raw: BrainInput, ownerName: string): Promise<{ brain: Brain; member: Member; key: string }> {
   const input = BrainInput.parse(raw);
-  const id = randomUUID();
-  const { rows } = await db.admin.query<BrainRow>(
-    `insert into brains as b (id, slug, name, purpose, domains) values ($1, $2, $3, $4, $5) on conflict (slug) do nothing returning ${BRAIN}`,
-    [id, input.slug, input.name, input.purpose, input.domains]);
-  if (!rows[0]) throw new BrainError('conflict', `There is already a brain called "${input.slug}".`);
-  await db.admin.query(
-    `insert into terms (brain_id, kind, name, about, origin) select $1, * , 'seed' from unnest($2::text[], $3::text[], $4::text[])`,
-    [id, SEED_TERMS.map((t) => t.of), SEED_TERMS.map((t) => t.name), SEED_TERMS.map((t) => t.about)]);
-  const { member, key } = await addMember(db, id, ownerName, 'owner');
-  return { brain: toBrain(rows[0]), member, key };
+  return db.adminTx(async (sql) => {
+    const { rows } = await sql.query<BrainRow>(
+      `insert into brains as b (id, slug, name, purpose, domains) values ($1, $2, $3, $4, $5) on conflict (slug) do nothing returning ${BRAIN}`,
+      [randomUUID(), input.slug, input.name, input.purpose, input.domains]);
+    if (!rows[0]) throw new BrainError('conflict', `There is already a brain called "${input.slug}".`);
+    const brain = toBrain(rows[0]);
+    await sql.query(
+      `insert into terms (brain_id, kind, name, about, origin) select $1, * , 'seed' from unnest($2::text[], $3::text[], $4::text[])`,
+      [brain.id, SEED_TERMS.map((t) => t.of), SEED_TERMS.map((t) => t.name), SEED_TERMS.map((t) => t.about)]);
+    return { brain, ...await insertMember(sql, brain.id, ownerName, 'owner') };
+  });
 }
 
-export async function addMember(db: Db, brainId: string, name: string, role: Role): Promise<{ member: Member; key: string }> {
-  const clean = name.trim().slice(0, 100);
-  if (!clean) throw new BrainError('invalid', 'A member needs a name.');
-  const member: Member = { id: randomUUID(), name: clean, role };
-  await db.admin.query('insert into members (id, brain_id, name, role) values ($1, $2, $3, $4)', [member.id, brainId, clean, role]);
-  return { member, key: await addKey(db, member.id, 'first key') };
+export const addMember = (db: Db, brainId: string, name: string, role: Role): Promise<{ member: Member; key: string }> => db.adminTx((sql) => insertMember(sql, brainId, name, role));
+
+async function insertMember(sql: Sql, brainId: string, name: string, role: Role): Promise<{ member: Member; key: string }> {
+  const member: Member = { id: randomUUID(), name: name.trim().slice(0, 100), role };
+  if (!member.name) throw new BrainError('invalid', 'A member needs a name.');
+  await sql.query('insert into members (id, brain_id, name, role) values ($1, $2, $3, $4)', [member.id, brainId, member.name, role]);
+  return { member, key: await insertKey(sql, member.id, 'first key') };
 }
+
+export const addKey = (db: Db, memberId: string, label: string): Promise<string> => insertKey(db.admin, memberId, label);
 
 /** The key is shown once and cannot be read back. */
-export async function addKey(db: Db, memberId: string, label: string): Promise<string> {
+async function insertKey(sql: Sql, memberId: string, label: string): Promise<string> {
   const key = `ab_${randomBytes(32).toString('base64url')}`;
-  await db.admin.query('insert into keys (hash, member_id, label) values ($1, $2, $3)', [sha(key), memberId, label.trim().slice(0, 100) || 'key']);
+  await sql.query('insert into keys (hash, member_id, label) values ($1, $2, $3)', [sha(key), memberId, label.trim().slice(0, 100) || 'key']);
   return key;
 }
 

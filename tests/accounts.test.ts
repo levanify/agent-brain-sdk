@@ -26,3 +26,7 @@ it('does not store keys', async () => {
   const { key } = await createBrain(db, { slug: 'secret', name: 'S' }, 'Ann');
   expect(JSON.stringify((await db.admin.query('select * from keys')).rows)).not.toContain(key);
 });
+it('makes a brain whole or not at all', async () => {
+  await expect(createBrain(db, { slug: 'half', name: 'Half' }, '  ')).rejects.toThrow(/needs a name/);
+  expect((await createBrain(db, { slug: 'half', name: 'Half' }, 'Ann')).member.name).toBe('Ann');
+});
