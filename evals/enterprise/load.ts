@@ -19,6 +19,19 @@ import { clean, oneLine, passages, toVector } from '../../src/core/text.js';
 const [step, url = '', file = ''] = process.argv.slice(2);
 const state = new URL('brain.local.json', import.meta.url);
 const KIND: Record<string, string> = { slack: 'chat', gmail: 'email', fireflies: 'meeting' };
+/** Most emails and some other documents were published as program text, some of it twice over: a quoted list, with \\n for a new line. */
+const unescape = (t: string) => t.replace(/\\([ntr'"\\])/g, (_, c: string) => ({ n: '\n', t: '\t', r: '' })[c] ?? c);
+const readable = (t: string) => {
+  if (/^\[['"][^]*['"]\]$/.test(t.trim())) t = [...t.matchAll(/'((?:[^'\\]|\\[^])*)'|"((?:[^"\\]|\\[^])*)"/g)].map((m) => unescape(m[1] ?? m[2]!)).join('\n\n');
+  return t.split('\\n').length > t.split('\n').length ? unescape(t) : t;
+};
+/** Emails and meetings say when they happened. The rest do not, so they get the day they were loaded. */
+const said = (text: string) => {
+  const m = /^\W*date\s*:\s*(.{8,40})/im.exec(text.slice(0, 3000))?.[1];
+  const iso = m && /\d{4}-\d\d-\d\d(T[\d:]+(Z|[+-]\d\d:\d\d))?/.exec(m)?.[0];
+  const t = Date.parse(iso ?? m?.replace(/^\w+,\s*/, '').replace(/([+-]\d{4}).*$/, '$1') ?? '');
+  return Number.isNaN(t) || t < Date.UTC(2015) || t > Date.UTC(2035) ? null : new Date(t).toISOString();
+};
 const db = await openDb(url);
 
 if (step === 'init') {
@@ -30,7 +43,7 @@ if (step === 'init') {
   const brain = (JSON.parse(await readFile(state, 'utf8')) as { brain: { id: string } }).brain.id;
   const prefix = wordPrefix(brain);
   const copy = (into: string) => {
-    const p = spawn('docker', ['exec', '-i', 'agent-brain-bench', 'psql', '-qU', 'postgres', '-c', `copy ${into} from stdin`], { stdio: ['pipe', 'inherit', 'inherit'] });
+    const p = spawn('docker', ['exec', '-i', 'agent-brain-bench', 'psql', '-q', url.replace(/@[^/]*/, '@localhost'), '-c', `copy ${into} from stdin`], { stdio: ['pipe', 'inherit', 'inherit'] });
     return { in: p.stdin, done: once(p, 'close').then(([code]) => { if (code) throw new Error(`Copying into ${into} failed. Nothing from this file was loaded.`); }) };
   };
   const sources = copy('sources (brain_id, id, key, kind, title, at, text, text_hash, trust, organised_at, terms, length)');
@@ -41,7 +54,7 @@ if (step === 'init') {
   const seen = new Set<string>(); // the dataset repeats four ids
   for await (const line of createInterface({ input: createReadStream(file) })) {
     const d = JSON.parse(line) as { doc_id: string; source_type: string; title: string; content: string };
-    const text = clean(d.content ?? '', 400_000);
+    const text = clean(readable(d.content ?? ''), 400_000);
     if (!text || seen.has(d.doc_id)) continue;
     seen.add(d.doc_id);
     const id = `s_${d.doc_id.slice(5)}`;
@@ -53,7 +66,7 @@ if (step === 'init') {
       await put(parts.in, [brain, id, p.n, `${id}#${p.n}`, p.heading, p.text, vector, length]);
     }
     const whole = toVector(prefix, searched.join('\n'), Infinity);
-    await put(sources.in, [brain, id, `bench:${d.doc_id}`, KIND[d.source_type] ?? 'document', title, now, text, sha(text), 2, now, whole.vector, whole.length]);
+    await put(sources.in, [brain, id, `bench:${d.doc_id}`, KIND[d.source_type] ?? 'document', title, (KIND[d.source_type] && said(text)) || now, text, sha(text), 2, now, whole.vector, whole.length]);
   }
   sources.in.end(); parts.in.end();
   await Promise.all([sources.done, parts.done]);
