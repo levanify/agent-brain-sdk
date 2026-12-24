@@ -27,6 +27,29 @@ revoke all on function ${table}_frequency(text[], int), ${table}_matching(tsquer
 grant execute on function ${table}_frequency(text[], int), ${table}_matching(tsquery, int) to agent_brain_app;
 `;
 
+/**
+ * The rows that hold the most of what was asked, each word weighed by how rare it is, and how many rows
+ * hold each word. A word in more than `cap` rows does not choose rows unless it is one of the two rarest.
+ */
+const matching = (table: 'sources' | 'claims') => `
+create function ${table}_matching(words text[], cap int, keep int) returns table (id text, counts int[])
+language sql stable security definer set search_path from current as $$
+  -- Read once here. Asked again for every row, this check costs more than the search.
+  with me as materialized (select nullif(current_setting('app.brain_id', true), '')::uuid as brain),
+  -- Rows are counted by where they are, and only the ones kept are looked up.
+  hits as materialized (
+    select w.i, h.at from unnest(words) with ordinality w(word, i)
+      cross join lateral (select t.ctid as at from ${table} t where t.terms @@ quote_literal(w.word)::tsquery and t.brain_id = (select brain from me) limit cap) h),
+  found as materialized (select i, count(*)::int as n, row_number() over (order by count(*)) as place from hits group by i),
+  size as materialized (select count(*)::float8 as n from ${table} t where t.brain_id = (select brain from me) and t.terms is not null),
+  weights as materialized (select i, ln(1 + greatest(0, (select n from size) - n + 0.5) / (n + 0.5)) as weight from found where n < cap or place <= 2),
+  best as materialized (select h.at from hits h join weights using (i) group by h.at order by sum(weight) desc limit keep)
+  select t.id, (select array_agg(coalesce(f.n, 0) order by w.i) from unnest(words) with ordinality w(word, i) left join found f on f.i = w.i)
+    from ${table} t where t.ctid = any(array(select at from best)) $$;
+revoke all on function ${table}_matching(text[], int, int) from public;
+grant execute on function ${table}_matching(text[], int, int) to agent_brain_app;
+`;
+
 const BRAIN_TABLES = ['sources', 'passages', 'terms', 'entities', 'names', 'claims', 'evidence', 'merges', 'skills', 'rules', 'gaps', 'tombstones', 'audit', 'model_usage'];
 
 export const MIGRATIONS: string[] = [`
@@ -164,6 +187,23 @@ create policy own_brain on ${t} to agent_brain_app using (${mine}) with check ($
 grant select, insert, update, delete on ${t} to agent_brain_app;`).join('')}
 ${searchFunctions('passages')}
 ${searchFunctions('claims')}
+`, `
+-- Documents are ranked whole, then by their best passage, so a question whose words are spread over a
+-- document still finds it. One index entry per document instead of one per passage.
+drop function passages_frequency(text[], int), passages_matching(tsquery, int), claims_frequency(text[], int), claims_matching(tsquery, int);
+drop index passages_terms;
+alter table sources add column terms tsvector, add column length int;
+-- Long values live outside the row, which keeps counting quick. What every search reads stays in it.
+alter table sources set (toast_tuple_target = 128);
+alter table sources alter column id set storage plain, alter column key set storage plain, alter column title set storage plain;
+create aggregate terms_sum(tsvector) (sfunc = tsvector_concat, stype = tsvector, initcond = '');
+update sources s set terms = p.terms, length = p.length
+  from (select brain_id, source_id, terms_sum(terms) as terms, sum(length)::int as length from passages where n < 200 group by 1, 2) p
+  where p.brain_id = s.brain_id and p.source_id = s.id and s.replaced_by is null;
+drop aggregate terms_sum(tsvector);
+create index sources_terms on sources using gin (terms);
+${matching('sources')}
+${matching('claims')}
 `];
 
 /** Where every brain starts. Small on purpose: what does not fit is proposed, with examples, not invented. */

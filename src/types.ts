@@ -148,6 +148,8 @@ export interface SearchResult {
   passages: { sourceId: string; n: number; title: string; kind: SourceKind; at: string; trust: TrustName; heading: string; text: string; score: number;
     /** What this text says that has since changed, as it stands now. */
     changed: string[] }[];
+  /** The next best originals, a line each, so a reader can see more ground for little. */
+  more: { sourceId: string; title: string; kind: SourceKind; at: string; trust: TrustName; text: string }[];
   /** Nothing matched well. Counted as something the brain should be fed. */
   weak: boolean;
 }

@@ -45,3 +45,26 @@ it('counts a named thing as answered when a claim about it fits, however many sy
   expect((await brain.search({ query: 'Skylark Systems sales chief contact telephone commercial director' })).weak).toBe(false);
   expect((await brain.search({ query: 'Skylark Systems annual revenue' })).weak).toBe(true);
 });
+it('finds a document whose parts answer together, ahead of one that repeats a single word', async () => {
+  const own = (await newBrain(db)).brain;
+  await own.feed({ key: 'd:1', kind: 'document', title: 'Site handbook', text: `# Cranes\n\n${'The crane is checked weekly. '.repeat(70)}\n\n# Permits\n\n${'Farah signs every permit. '.repeat(70)}` });
+  for (let i = 0; i < 8; i++) await own.feed({ key: `d:x${i}`, kind: 'document', title: `Crane log ${i}`, text: `crane crane crane ${i}` });
+  const r = await own.search({ query: 'crane permit' });
+  expect(r.passages[0]!.title).toBe('Site handbook');
+  expect(r.passages.filter((p) => p.title === 'Site handbook')).toHaveLength(1);
+});
+it('forgets the words of a version that was replaced', async () => {
+  const own = (await newBrain(db)).brain;
+  await own.feed({ key: 'd:1', kind: 'document', title: 'Plan', text: 'We meet at the lighthouse.' });
+  await own.feed({ key: 'd:1', kind: 'document', title: 'Plan', text: 'We meet at the boathouse.' });
+  expect((await own.search({ query: 'lighthouse' })).passages).toEqual([]);
+  expect((await own.search({ query: 'boathouse' })).passages).toHaveLength(1);
+});
+it('shows the best originals in full and the next ones in a line', async () => {
+  const own = (await newBrain(db)).brain;
+  for (let i = 0; i < 14; i++) await own.feed({ key: `d:${i}`, kind: 'document', title: `Crane ${i}`, text: `The crane at site ${i} was checked.` });
+  const r = await own.search({ query: 'crane checked' });
+  expect(r.passages).toHaveLength(10);
+  expect(r.more).toHaveLength(4);
+  expect(new Set([...r.passages, ...r.more].map((p) => p.sourceId)).size).toBe(14);
+});

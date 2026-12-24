@@ -108,15 +108,21 @@ export const words = (text: string, max?: number): string[] => [...new Set(token
  * A Postgres tsvector literal. Each word carries the brain's prefix, so one shared index holds a
  * separate short posting list per brain and a lookup never touches another brain's rows.
  */
-export function toVector(prefix: string, text: string): { vector: string; length: number } {
+export function toVector(prefix: string, text: string, max?: number): { vector: string; length: number } {
   const positions = new Map<string, number[]>();
-  const tokens = tokenize(text);
+  const tokens = tokenize(text, max);
   tokens.forEach((t, i) => {
     const at = positions.get(t.word) ?? [];
-    if (at.length < 50) at.push(Math.min(i + 1, 16_383));
+    if (at.length < 50) at.push(Math.min(i + 1, 16_383 - 50 + at.length));
     positions.set(t.word, at);
   });
-  return { vector: [...positions].map(([w, at]) => `'${prefix}:${w}':${at.join(',')}`).join(' '), length: tokens.length };
+  let vector = '';
+  for (const [w, at] of positions) {
+    // Postgres takes at most 1 MB. Only a huge document with an endless vocabulary gets there.
+    if (vector.length > 300_000) break;
+    vector += `${vector && ' '}'${prefix}:${w}':${at.join(',')}`;
+  }
+  return { vector, length: tokens.length };
 }
 
 /** The stretch of `text` that holds the most of the words asked for, weighted by how rare each is. */

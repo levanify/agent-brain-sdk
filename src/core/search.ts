@@ -1,6 +1,7 @@
 /**
- * Finding things. Claims and passages are ranked by words (BM25, in plain Postgres) and, with an
- * embedder, by meaning. Names in the question are looked up first, so asking about "Skylark" also finds
+ * Finding things. Claims and documents are ranked by words (BM25, in plain Postgres) and, with an
+ * embedder, by meaning. A document counts as a whole first and then by its best passage, which is what
+ * is shown. Names in the question are looked up first, so asking about "Skylark" also finds
  * what was written while it was still called "Kestrel". No model is called except to embed the question.
  *
  * There is no vector index on purpose: one brain has thousands of rows, an exact scan takes
@@ -11,16 +12,24 @@ import type { z } from 'zod';
 import type { Sql } from './db.js';
 import { describe, groups, mentioned, namesAgree, type Known } from './entities.js';
 import { wordPrefix } from './feed.js';
-import { estimateTokens, snippet, words } from './text.js';
+import { estimateTokens, oneLine, snippet, words } from './text.js';
 
-/** A word in more rows than this says little; it scores, but never selects. */
-const COMMON = 4000;
-const MAX_WORDS = 48;
-const CANDIDATES = 1000;
+/** A word in more rows than this says little; it scores, but does not select. */
+const COMMON = 100_000;
+const MAX_WORDS = 64;
+const CANDIDATES = 2000;
+/** How many of the best documents are looked at passage by passage, and what the best passage adds. */
+const CLOSER = 100;
+const PASSAGE_SHARE = 0.5;
+/** What a place in the ranking by meaning counts, next to one by words. As equals, meaning pushed out good word matches in a large brain. */
+const MEANING = 0.5;
 const K1 = 1.2;
 const B = 0.75;
 const RRF = 60;
 const PASSAGE_CHARS = 1000;
+/** After the passages shown in full, this many more originals get one line each. */
+const MORE = 15;
+const MORE_CHARS = 160;
 /** Outside sources may fill at most this share of an answer, however well they match. */
 const OUTSIDE_SHARE = 0.5;
 /** The best match must cover this much of what was asked, by how telling each word is. */
@@ -36,14 +45,14 @@ export async function search(sql: Sql, brainId: string, q: Query, vector: number
   const extra = words(entities.flatMap((e) => [e.name, ...e.names]).join(' ')).filter((w) => !asked.includes(w));
   const statuses: ClaimStatus[] = q.history ? ['current', 'disputed', 'past'] : ['current', 'disputed'];
 
-  const claims = await rank(sql, brainId, 'claims', asked, extra, statuses, vector, embedModel);
+  const claims = await rankClaims(sql, brainId, asked, extra, statuses, vector, embedModel);
   const { root, members } = await groups(sql, brainId);
   // A claim about something named in the question beats one that only shares its words, and is never too weak to show.
   const subjects = new Set(entities.flatMap((e) => members(e.id)));
   const about = (h: Hit) => Number(subjects.has(h.subject!)) + Number(!!h.object && subjects.has(h.object));
   for (const h of claims) h.score *= 1 + 0.25 * about(h);
   claims.sort((a, b) => b.score - a.score);
-  const passages = await rank(sql, brainId, 'passages', asked, extra, statuses, vector, embedModel);
+  const { passages, weight } = await rankPassages(sql, brainId, asked, extra, vector, embedModel);
 
   let left = q.budget;
   const chosen: Claim[] = [];
@@ -52,13 +61,15 @@ export async function search(sql: Sql, brainId: string, q: Query, vector: number
     if (left < q.budget * 0.5 && chosen.length) break;
     chosen.push(c);
   }
-  const weight = new Map([...asked, ...extra].map((w) => [w, 1]));
+  // Room the claims do not need goes to the originals.
+  const full = Math.max(Math.ceil(q.limit / 2), q.limit - chosen.length);
   const found: SearchResult['passages'] = [];
-  for (const p of await loadPassages(sql, brainId, pick(passages, Math.ceil(q.limit / 2)))) {
+  const more: SearchResult['more'] = [];
+  for (const p of await loadPassages(sql, brainId, pick(passages, full + MORE))) {
+    const { sourceId, title, kind, at, trust } = p;
     const text = snippet(p.text, weight, PASSAGE_CHARS);
-    left -= estimateTokens(text) + 40;
-    if (left < 0 && found.length) break;
-    found.push({ ...p, text, score: Math.round(passages.find((h) => h.id === p.id)!.score * 1e4) / 1e4 });
+    if (found.length < full && (left -= estimateTokens(text) + 40) >= (found.length ? 0 : -Infinity)) found.push({ ...p, text, score: Math.round(passages.find((h) => h.id === p.id)!.score * 1e4) / 1e4 });
+    else if (more.length < MORE) more.push({ sourceId, title, kind, at, trust, text: oneLine(snippet(p.text, weight, MORE_CHARS)) });
   }
   // Things the best claims lead to are worth offering, after the ones that were named.
   const linked = [...new Set([...entities.map((e) => e.id), ...chosen.slice(0, 5).flatMap((c) => [c.subject.id, ...(c.object ? [c.object.id] : [])])])].slice(0, 8);
@@ -66,7 +77,7 @@ export async function search(sql: Sql, brainId: string, q: Query, vector: number
   // Agents pile up synonyms, and words the brain has never seen weigh most. A claim about the very thing asked for that also shares another word is an answer.
   const names = new Set(entities.flatMap((e) => words([e.name, ...e.names].join(' '))));
   const answered = chosen.some((c) => (subjects.has(c.subject.id) || (c.object && subjects.has(c.object.id))) && words(c.text).some((w) => asked.includes(w) && !names.has(w)));
-  return { entities: await toEntities(sql, brainId, await describe(sql, brainId, linked.map(root))), claims: chosen, passages: found, weak: asked.length > 0 && best < ENOUGH && !answered };
+  return { entities: await toEntities(sql, brainId, await describe(sql, brainId, linked.map(root))), claims: chosen, passages: found, more, weak: asked.length > 0 && best < ENOUGH && !answered };
 }
 
 /** Is this name really in the question, whole or as its first word ("Kestrel" for "Kestrel Robotics")? */
@@ -88,56 +99,78 @@ function pick(hits: Hit[], limit: number, always: (h: Hit) => boolean = () => fa
   return out;
 }
 
-async function rank(sql: Sql, brainId: string, table: 'claims' | 'passages', asked: string[], extra: string[], statuses: ClaimStatus[], vector: number[] | null, model: string | null): Promise<Hit[]> {
+interface Row { id: string; length: number; words: string[]; counts: number[] }
+/** How telling each word is, from how many rows of the brain hold it. */
+interface Weights { asked: string[]; keys: string[]; idf: Map<string, number>; wanted: number }
+
+/** BM25. `covered` is how much of what was typed the row holds, by how telling each word is. */
+function score(r: Row, w: Weights, average: number): { score: number; covered: number } {
+  let [score, covered] = [0, 0];
+  r.words.forEach((key, i) => {
+    const typed = w.asked.includes(key);
+    const idf = w.idf.get(key)!;
+    if (typed) covered += idf;
+    score += (typed ? 1 : 0.5) * idf * (r.counts[i]! * (K1 + 1)) / (r.counts[i]! + K1 * (1 - B + B * (r.length / average)));
+  });
+  return { score, covered: w.wanted ? covered / w.wanted : 0 };
+}
+/** The asked words a row holds, and how often. Looked up by key, never joined: embedded Postgres gathers no statistics, and a join planned blind compares every hit with every row. */
+const held = (words: string) => `cross join lateral (select array_agg(lexeme) as words, array_agg(cardinality(positions)) as counts from unnest(t.terms) where lexeme = any(${words})) hit`;
+
+async function rank<T>(sql: Sql, brainId: string, table: 'claims' | 'sources', columns: string, asked: string[], extra: string[]): Promise<{ hits: (Row & T & Hit)[]; weights: Weights }> {
   const prefix = wordPrefix(brainId);
-  const all = [...asked, ...extra];
-  const { rows: [size] } = await sql.query<{ n: number; len: number }>(`select count(*)::int as n, coalesce(avg(length), 1)::float as len from ${table} where brain_id = $1`, [brainId]);
-  if (!size?.n) return [];
-  const frequency = new Map<string, number>();
-  if (all.length) for (const r of (await sql.query<{ word: string; n: number }>(`select word, n from ${table}_frequency($1::text[], ${COMMON})`, [all.map((w) => `${prefix}:${w}`)])).rows) frequency.set(r.word.slice(prefix.length + 1), r.n);
-  const idf = (w: string) => { const n = Math.min(size.n, frequency.get(w) ?? 0); return Math.log(1 + (size.n - n + 0.5) / (n + 0.5)); };
-  const known = all.filter((w) => frequency.get(w)).sort((a, b) => frequency.get(a)! - frequency.get(b)!).slice(0, MAX_WORDS);
-  const wanted = asked.reduce((sum, w) => sum + idf(w), 0);
+  const keys = [...asked, ...extra].slice(0, MAX_WORDS).map((w) => `${prefix}:${w}`);
+  const typed = asked.slice(0, MAX_WORDS).map((w) => `${prefix}:${w}`);
+  const { rows: [size] } = await sql.query<{ n: number; len: number }>(`select count(*)::int as n, coalesce(avg(length), 1)::float as len from ${table} where brain_id = $1 and terms is not null`, [brainId]);
+  const found = keys.length && size?.n ? (await sql.query<{ id: string; counts: number[] }>(`select id, counts from ${table}_matching($1::text[], ${COMMON}, ${CANDIDATES})`, [keys])).rows : [];
+  const idf = new Map(keys.map((k, i) => { const n = found[0]?.counts[i] ?? 0; return [k, Math.log(1 + Math.max(0, size!.n - n + 0.5) / (n + 0.5))]; }));
+  const weights = { asked: typed, keys, idf, wanted: typed.reduce((sum, k) => sum + idf.get(k)!, 0) };
+  if (!found.length) return { hits: [], weights };
+  const { rows } = await sql.query<Row & T & { trust: number }>(`select ${columns}, t.length, hit.words, hit.counts from ${table} t ${held('$2::text[]')} where t.brain_id = $1 and t.id = any($3::text[])`, [brainId, keys, found.map((f) => f.id)]);
+  return { hits: rows.map((r) => ({ ...r, ...score(r, weights, size!.len) })).sort((a, b) => b.score - a.score), weights };
+}
 
-  // Everything below is looked up by key, never joined. Embedded Postgres gathers no statistics, and a join planned blind compares every hit with every row.
-  const columns = table === 'claims' ? 't.id, t.trust, t.subject, t.object' : 't.id, (select s.trust from sources s where s.brain_id = t.brain_id and s.id = t.source_id) as trust';
-  // Passages of replaced versions are deleted when the new version arrives, so only claims have a status.
-  const only = (n: number) => (table === 'claims' ? `t.status = any($${n}::text[])` : `$${n}::text[] is not null`);
-  const lexical: Hit[] = [];
-  if (known.length) {
-    const quote = (w: string) => `'${prefix}:${w}'`;
-    const picking: string[] = [];
-    let reach = 0;
-    for (const w of known) { reach += frequency.get(w)!; if (picking.length && reach > CANDIDATES * 2) break; picking.push(w); }
-    const { rows } = await sql.query<Hit & { words: string[]; counts: number[]; length: number }>(
-      `select ${columns}, t.length, hit.words, hit.counts from ${table} t cross join lateral (
-          select array_agg(lexeme) as words, array_agg(cardinality(positions)) as counts from unnest(t.terms) where lexeme = any($3::text[])) hit
-        where t.brain_id = $1 and t.id = any(array(select ${table}_matching($2::tsquery, ${CANDIDATES * 2}))) and ${only(4)}`,
-      [brainId, picking.map(quote).join(' | '), known.map((w) => `${prefix}:${w}`), statuses]);
-    for (const r of rows) {
-      let score = 0;
-      let covered = 0;
-      r.words.forEach((key, i) => {
-        const w = key.slice(prefix.length + 1);
-        const tf = r.counts[i]!;
-        const typed = asked.includes(w);
-        if (typed) covered += idf(w);
-        score += (typed ? 1 : 0.5) * idf(w) * (tf * (K1 + 1)) / (tf + K1 * (1 - B + B * (r.length / size.len)));
-      });
-      lexical.push({ ...r, score, covered: wanted ? covered / wanted : 0 });
-    }
-    lexical.sort((a, b) => b.score - a.score);
-  }
+async function rankClaims(sql: Sql, brainId: string, asked: string[], extra: string[], statuses: ClaimStatus[], vector: number[] | null, model: string | null): Promise<Hit[]> {
+  const columns = 't.id, t.trust, t.subject, t.object, t.status';
+  const { hits } = await rank<{ status: ClaimStatus }>(sql, brainId, 'claims', columns, asked, extra);
+  const lexical: Hit[] = hits.filter((h) => statuses.includes(h.status));
   if (!vector || !model) return lexical;
+  const near = (await sql.query<Hit & { near: number }>(
+    `select ${columns}, 1 - (t.embedding <=> $2::vector) as near from claims t where t.brain_id = $1 and t.embedding_model = $3 and t.status = any($4::text[]) order by t.embedding <=> $2::vector limit 60`,
+    [brainId, `[${vector.join(',')}]`, model, statuses])).rows;
+  return fuse(lexical, near.map((r) => ({ ...r, covered: r.near })), (h) => h.id);
+}
 
-  const { rows } = await sql.query<Hit & { near: number }>(
-    `select ${columns}, 1 - (t.embedding <=> $2::vector) as near from ${table} t where t.brain_id = $1 and t.embedding_model = $3 and ${only(4)} order by t.embedding <=> $2::vector limit 60`,
-    [brainId, `[${vector.join(',')}]`, model, statuses]);
-  const fused = new Map<string, Hit>();
-  for (const list of [lexical.slice(0, 100), rows.map((r) => ({ ...r, covered: r.near >= 0.5 ? r.near : 0 }))]) {
+/** The best passage of each of the best documents. */
+async function rankPassages(sql: Sql, brainId: string, asked: string[], extra: string[], vector: number[] | null, model: string | null): Promise<{ passages: (Hit & { source: string })[]; weight: Map<string, number> }> {
+  const { hits, weights } = await rank(sql, brainId, 'sources', 't.id, t.trust', asked, extra);
+  const weight = new Map(weights.keys.map((k) => [k.slice(k.indexOf(':') + 1), weights.idf.get(k)!]));
+  const documents = new Map(hits.slice(0, CLOSER).map((h) => [h.id, h]));
+  const rows = documents.size ? (await sql.query<Row & { source: string }>(
+    `select t.id, t.source_id as source, t.length, hit.words, hit.counts from passages t ${held('$2::text[]')} where t.brain_id = $1 and t.source_id = any($3::text[]) and hit.words is not null`,
+    [brainId, weights.keys, [...documents.keys()]])).rows : [];
+  const average = rows.reduce((sum, r) => sum + r.length, 0) / (rows.length || 1);
+  const best = new Map<string, Hit & { source: string }>();
+  for (const r of rows) {
+    const s = score(r, weights, average);
+    if (s.score > (best.get(r.source)?.score ?? 0)) best.set(r.source, { id: r.id, source: r.source, trust: documents.get(r.source)!.trust, ...s });
+  }
+  const lexical = [...best.values()].map((p) => ({ ...p, score: documents.get(p.source)!.score + PASSAGE_SHARE * p.score })).sort((a, b) => b.score - a.score);
+  if (!vector || !model) return { passages: lexical, weight };
+  const near = (await sql.query<Hit & { source: string; near: number }>(
+    `select t.id, t.source_id as source, (select s.trust from sources s where s.brain_id = t.brain_id and s.id = t.source_id) as trust, 1 - (t.embedding <=> $2::vector) as near
+       from passages t where t.brain_id = $1 and t.embedding_model = $3 order by t.embedding <=> $2::vector limit 60`, [brainId, `[${vector.join(',')}]`, model])).rows;
+  const nearest = near.filter((r, i) => near.findIndex((o) => o.source === r.source) === i).map((r) => ({ ...r, covered: r.near }));
+  return { passages: fuse(lexical, nearest, (h) => h.source), weight };
+}
+
+/** Two rankings as one, by place. Closeness in meaning counts as an answer only when it is close. */
+function fuse<T extends Hit>(lexical: T[], near: T[], key: (h: T) => string): T[] {
+  const fused = new Map<string, T>();
+  for (const [share, list] of [[1, lexical.slice(0, 100)], [MEANING, near.map((h) => ({ ...h, covered: h.covered >= 0.5 ? h.covered : 0 }))]] as const) {
     list.forEach((h, i) => {
-      const at = fused.get(h.id) ?? { ...h, score: 0 };
-      fused.set(h.id, { ...at, score: at.score + 1 / (RRF + i + 1), covered: Math.max(at.covered, h.covered) });
+      const at = fused.get(key(h)) ?? { ...h, score: 0 };
+      fused.set(key(h), { ...at, score: at.score + share / (RRF + i + 1), covered: Math.max(at.covered, h.covered) });
     });
   }
   return [...fused.values()].sort((a, b) => b.score - a.score);

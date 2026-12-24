@@ -34,11 +34,13 @@ A relationship is a claim between two entities, so the graph is already in the c
 
 ### Vectors are optional
 
-Word search is the default and costs nothing. It also finds "Skylark" in emails that only say "Kestrel", because the brain knows both names. Set an embedding model and results from both are combined.
+Word search is the default and costs nothing. It also finds "Skylark" in emails that only say "Kestrel", because the brain knows both names. Set an embedding model and results from both are combined, with meaning counting half: as equals, a small model pushed good word matches out of the first ten.
+
+Whole documents are ranked first and their best passage is added and shown. Ranking passages alone missed questions whose words are spread over a document. On half a million documents a needed one is in the first ten results 76% of the time, up from 47% ([evals/enterprise](../evals/enterprise)).
 
 There is no vector index: one brain has thousands of rows, and an exact scan is fast and misses nothing.
 
-*Would change it:* a brain past roughly 100,000 passages, or people who search in words the sources never use.
+*Would change it:* embeddings on a brain past roughly 100,000 passages, or people who search in words the sources never use.
 
 ### Claims, not summaries
 
@@ -113,4 +115,4 @@ For a few hundred files that one person holds, you may not need any of this. A g
 - Word search knows English word endings. Chinese and Japanese match on pairs of characters, other languages on whole words.
 - A fact in a picture or a scanned page is not seen.
 - "It could not answer" is a guess from how well the words matched, and is sometimes wrong. Anyone who can feed can dismiss a question.
-- The evaluation is small and made up. The next step is a real team's month of mail.
+- Search has been tested on half a million documents, organising only on small, made-up sets. The next step is a real team's month of mail.

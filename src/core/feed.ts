@@ -57,16 +57,20 @@ export async function feed(sql: Sql, ctx: { brainId: string; memberId: string | 
     [brainId, id, input.key, (old?.version ?? 0) + 1, input.kind, title, input.author ? line(input.author) : null, people, input.at ?? new Date(), input.url ?? null, text, hash, trustOf(input, ctx.domains), clean(input.why, 500), ctx.memberId]);
   if (old) {
     // The old version stays readable as history, but answers come from the new one.
-    await sql.query('update sources set replaced_by = $3 where brain_id = $1 and id = $2', [brainId, old.id, id]);
+    await sql.query('update sources set replaced_by = $3, terms = null, length = null where brain_id = $1 and id = $2', [brainId, old.id, id]);
     await sql.query('delete from passages where brain_id = $1 and source_id = $2', [brainId, old.id]);
   }
   const prefix = wordPrefix(brainId);
+  const searched: string[] = [];
   for (const p of passages(text)) {
     // Title, headings and people are searched along with the words, so "Mei's email about cranes" finds it.
-    const { vector, length } = toVector(prefix, [title, p.heading, people.join(' '), p.text].join('\n'));
+    searched.push([title, p.heading, people.join(' '), p.text].join('\n'));
+    const { vector, length } = toVector(prefix, searched.at(-1)!);
     await sql.query('insert into passages (brain_id, source_id, n, id, heading, text, terms, length) values ($1, $2, $3, $4, $5, $6, $7::tsvector, $8)',
       [brainId, id, p.n, `${id}#${p.n}`, p.heading, p.text, vector, length]);
   }
+  const whole = toVector(prefix, searched.join('\n'), Infinity);
+  await sql.query('update sources set terms = $3::tsvector, length = $4 where brain_id = $1 and id = $2', [brainId, id, whole.vector, whole.length]);
   return { id, status: old ? 'updated' : 'added' };
 }
 

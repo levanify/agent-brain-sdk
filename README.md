@@ -117,7 +117,7 @@ The same agent (Claude Sonnet) answered 20 questions about a made-up team: looku
 |---|---|---|---|---|
 | **20 sources** | | | | |
 | Files | 19 of 20 | 4.4 | 7.0 | 15,600 |
-| Brain, organised by Sonnet | 19 of 20 | 2.6 | 4.4 | 13,100 |
+| Brain, organised by Sonnet | 20 of 20 | 2.6 | 5.1 | 14,200 |
 | Brain, organised by Haiku | 20 of 20 | 2.5 | 4.1 | 11,500 |
 | **2,020 sources** | | | | |
 | Files | 20 of 20 | 5.4 | 8.9 | 23,700 |
@@ -127,6 +127,20 @@ The same agent (Claude Sonnet) answered 20 questions about a made-up team: looku
 Read this with care. A good agent with all the files is just as accurate; the brain gets there in about half the time with about 40% fewer tokens, and works when the files are in other people's mailboxes. It is one run each, one question or two is noise, and a model marked the answers. In the organised 2,020 run, only the 20 real sources were organised and the 2,000 look-alikes were only searchable.
 
 Organising 20 short sources took 2 minutes with Sonnet and 3.5 with Haiku. On a brain of 2,000 sources, 5,000 things and 20,000 claims, every kind of read takes under half a second. To repeat all this, see [evals](evals).
+
+### On half a million documents
+
+[EnterpriseRAG-Bench](https://github.com/onyx-dot-app/EnterpriseRAG-Bench) is a public test: 512,000 documents of a made-up company and 500 questions. We tuned on 150 and scored the other 350 once.
+
+| | Score |
+|---|---|
+| **agent-brain, search only, asked by Claude Sonnet** | **83.3** |
+| OpenClaw | 68.0 |
+| OpenAI File Search | 60.8 |
+| The same Claude Sonnet, given the benchmark's own BM25 results | 59.3 |
+| BM25 + GPT-5.4 | 45.6 |
+
+All marked by the same judge, which was 1 to 4 points stricter than the official marks. At least nine specialised systems publish higher scores, up to 98.8. This tests finding things, not organising. Limits, other systems and how to repeat it: [evals/enterprise](evals/enterprise).
 
 ## Not there yet
 

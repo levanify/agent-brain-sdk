@@ -24,7 +24,7 @@ Every request takes `Authorization: Bearer ab_...`. Errors are `{"error":{"code"
 | Request | What it does | Who |
 |---|---|---|
 | `GET /v1/overview` | numbers, latest sources, skills | reader |
-| `POST /v1/search` `{query, history?, limit?}` | entities, claims, passages | reader |
+| `POST /v1/search` `{query, history?, limit?}` | entities, claims, passages, and `more`: the next best originals in a line each | reader |
 | `GET /v1/open/:id` | an id or a name | reader |
 | `GET /v1/related?from=&to=&hops=` | links, or a path | reader |
 | `GET /v1/entities` `/sources` `/skills` `/graph` `/gaps` `/terms` `/rules` `/review` `/members` `/export` | lists | reader |

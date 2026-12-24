@@ -2,7 +2,14 @@ import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { PGlite } from '@electric-sql/pglite';
+import { vector } from '@electric-sql/pglite-pgvector';
 import { openDb, type Db } from '../src/core/db.js';
+import { wordPrefix } from '../src/core/feed.js';
+import { MIGRATIONS } from '../src/core/schema.js';
+import { search } from '../src/core/search.js';
+import { toVector } from '../src/core/text.js';
+import { SearchInput } from '../src/types.js';
 import { testDb } from './helpers.js';
 
 const A = '00000000-0000-4000-8000-00000000000a';
@@ -35,4 +42,20 @@ it('lets one process open a folder, and recovers a lock left by one that was kil
     await writeFile(join(dir, 'agent-brain.lock'), String(pid));
     await (await openDb(dir)).close();
   }
+}, 90_000);
+it('keeps what an older database holds searchable after an upgrade, but not replaced versions', async () => {
+  const dir = join(await mkdtemp(join(tmpdir(), 'brain-up-')), 'data');
+  const old = await PGlite.create(dir, { extensions: { vector } });
+  await old.exec(`create table brain_schema_version (version int primary key, at timestamptz not null default now()); ${MIGRATIONS[0]!}; insert into brain_schema_version (version) values (1)`);
+  await old.query(`insert into brains (id, slug, name) values ($1, 'a', 'A')`, [A]);
+  for (const [id, text, replacedBy] of [['s_2', 'The crane permit is due in May.', null], ['s_1', 'The crane permit is due in March.', 's_2']] as const) {
+    await old.query(`insert into sources (brain_id, id, key, kind, title, at, text, text_hash, trust, replaced_by, version) values ($1, $2, 'k', 'document', 'Permit', now(), $3, $2, 2, $4, $5)`, [A, id, text, replacedBy, replacedBy ? 1 : 2]);
+    const { vector: terms, length } = toVector(wordPrefix(A), text);
+    if (!replacedBy) await old.query(`insert into passages (brain_id, source_id, n, id, heading, text, terms, length) values ($1, $2, 0, $3, '', $4, $5::tsvector, $6)`, [A, id, `${id}#0`, text, terms, length]);
+  }
+  await old.close();
+  const now = await openDb(dir);
+  const found = await now.inBrain(A, (sql) => search(sql, A, SearchInput.parse({ query: 'crane permit' }), null, null));
+  expect(found.passages.map((p) => p.sourceId)).toEqual(['s_2']);
+  await now.close();
 }, 90_000);

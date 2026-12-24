@@ -46,7 +46,8 @@ const PAGES = {
     return [form, r.weak && h('p.soft', 'Only loose matches. The brain may not know this.'), h('div.two',
       h('div', r.claims.length > 0 && [h('h2', 'What the brain knows'), h('ul.claims', r.claims.map((c) => claim(c, { subject: true })))]),
       r.entities.length > 0 && h('div', h('h2', 'About'), h('ul.list', r.entities.map((e) => h('li', thing(e), h('div.soft.small', e.also.slice(0, 3).join(', '))))))),
-    r.passages.length > 0 && h('section', h('h2', 'In the originals'), h('ul.list', r.passages.map((p) => h('li', h('div', sourceLink(p.sourceId, p.title), h('span.soft', `, ${day(p.at)}${p.trust === 'external' ? ', from outside' : ''}`)), h('blockquote', p.text), p.changed.map((now) => h('p.changed', 'Since then: ', now))))))];
+    r.passages.length > 0 && h('section', h('h2', 'In the originals'), h('ul.list', r.passages.map((p) => h('li', h('div', sourceLink(p.sourceId, p.title), h('span.soft', `, ${day(p.at)}${p.trust === 'external' ? ', from outside' : ''}`)), h('blockquote', p.text), p.changed.map((now) => h('p.changed', 'Since then: ', now)))))),
+    r.more.length > 0 && h('section', h('h2', 'Also mentioned in'), h('ul.list', r.more.map((p) => h('li', sourceLink(p.sourceId, p.title), h('span.soft', `, ${day(p.at)}${p.trust === 'external' ? ', from outside' : ''}`)))))];
   },
 
   async map() {
