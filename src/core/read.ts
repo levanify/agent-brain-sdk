@@ -163,7 +163,7 @@ const ENDINGS: Record<string, string> = { ...Object.fromEntries(Object.entries(T
 async function outlook(bytes: Uint8Array, name: string): Promise<Read> {
   // The package is CommonJS, so its class lands one level deeper when imported from a module.
   const { default: { default: MsgReader } } = await import('@kenjiuno/msgreader');
-  const reader = new MsgReader(bytes.slice().buffer);
+  const reader = new MsgReader(new Uint8Array(bytes).buffer);
   const m = reader.getFileData();
   const sender = { name: m.senderName, address: m.senderSmtpAddress ?? m.senderEmail };
   const at = dated(m.messageDeliveryTime ?? m.clientSubmitTime);
@@ -363,7 +363,7 @@ async function slides(bytes: Uint8Array, name: string): Promise<Read> {
 
 async function pdf(bytes: Uint8Array, name: string): Promise<Read> {
   const { extractText } = await import('unpdf');
-  const { text } = await extractText(bytes.slice(), { mergePages: false });
+  const { text } = await extractText(new Uint8Array(bytes), { mergePages: false });
   const pages = text;
   return { kind: 'document', title: stem(name), text: pages.some((p) => p.trim()) ? pages.map((p, i) => `## Page ${i + 1}\n\n${p.trim()}`).join('\n\n') : '' };
 }

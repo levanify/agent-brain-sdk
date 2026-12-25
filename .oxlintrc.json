@@ -15,6 +15,7 @@
   "ignorePatterns": [
     "dist",
     "evals/enterprise/runs",
+    "evals/data",
     "evals/corpus"
   ],
   "rules": {

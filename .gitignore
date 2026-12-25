@@ -12,3 +12,6 @@ evals/*/runs/
 # Answers drawn from data that is not ours
 evals/results/enron-*
 evals/results/lme-*
+
+# Test data that evals/pull.ts gets
+evals/data/

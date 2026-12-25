@@ -66,6 +66,10 @@ describe('reading files', () => {
     const xref = out.length;
     out += `xref\n0 6\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('')}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
     expect((await readFileAs('r.pdf', bytes(out))).text).toBe('## Page 1\n\nQuay crane report');
+    // What Node reads from disk is a Buffer, whose slice() is no copy: the reader empties what it is given, and the original was gone.
+    const buffer = Buffer.from(Uint8Array.from(bytes(out)).buffer);
+    await readFileAs('r.pdf', buffer);
+    expect(buffer.length).toBe(bytes(out).length);
   });
   it('keeps what it cannot read, and says plainly why it has no text', async () => {
     expect(await readFileAs('a.md', bytes('  '))).toMatchObject({ text: '', unread: 'It holds no text.' });

@@ -1,13 +1,14 @@
 /**
- * A real mailbox: does the brain still answer when the mail was not written for a test, and when there is more of it?
- *   tsx evals/mailbox.ts feed <mails.json> <folder> <organiser or none> [up to how many]     may be run again to feed more
- *   tsx evals/mailbox.ts ask  <mails.json> <folder> <agent model> <label> [only questions about the first so many]
- *   tsx evals/mailbox.ts who  <mails.json> <folder>       people that may be two, and names that may be one
- * The file holds { owner, domains, mails: [{ ids, from, to, cc, subject, date, body }], questions: [{ id, question, answer,
- * message_ids, query_date }] }, mails oldest first. Made from the Enron mail on Hugging Face (corbt/enron-emails and
- * corbt/enron_emails_sample_questions), which is not kept here. Uses the Claude Code sign-in.
+ * Real mail: does the brain still answer when the mail was not written for a test, and when there is more of it?
+ *   tsx evals/pull.ts enron                                             gets the mail and the questions, see there for more of them
+ *   tsx evals/mailbox.ts feed <mail> <db> <organiser or none> [up to how many]     may be run again to feed more
+ *   tsx evals/mailbox.ts ask  <mail> <db> <agent model> <label> [only questions about the first so many]
+ *   tsx evals/mailbox.ts who  <mail> <db>       people that may be two, and names that may be one
+ * <mail> is a folder that pull.ts made, like evals/data/enron/vince.kaminski-1000. <db> is a folder, or a Postgres server.
+ * Uses the Claude Code sign-in. Making facts of 1,000 mails takes Haiku about 7.7 million tokens; "none" takes nothing.
  */
 import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { createBrain } from '../src/core/access.js';
 import { openDb } from '../src/core/db.js';
 import { feed } from '../src/core/feed.js';
@@ -17,17 +18,19 @@ import { bench, idsOf } from './bench.js';
 import { quiz } from './quiz.js';
 
 interface Mail { ids: string[]; from: string; to: string[]; cc: string[]; subject: string; date: string; body: string }
-interface Question { id: number; question: string; answer: string; message_ids: string[]; query_date: string }
-interface Box { owner: string; domains: string[]; mails: Mail[]; questions: Question[] }
-const [act = '', file = '', folder = '', ...rest] = process.argv.slice(2);
-const box = JSON.parse(await readFile(file, 'utf8')) as Box;
-const db = await openDb(folder);
+interface Question { id: number; question: string; answer: string; message_ids: string[]; inbox_address: string; query_date: string }
+const [act = '', mail = '', where = '', ...rest] = process.argv.slice(2);
+const questions = JSON.parse(await readFile(join(mail, 'questions.json'), 'utf8')) as Question[];
+const mails = (await readFile(join(mail, 'mails.jsonl'), 'utf8')).trim().split('\n').map((l) => JSON.parse(l) as Mail);
+const address = questions[0]!.inbox_address;
+const owner = `${address.split('@')[0]!.split('.').map((w) => w[0]!.toUpperCase() + w.slice(1)).join(' ')} <${address}>`;
+const db = await openDb(where);
 const keyOf = (m: Mail) => `mail:${m.ids[0]}`;
 
 if (act === 'feed') {
-  const [spec = '', most = box.mails.length] = rest;
+  const [spec = '', most = mails.length] = rest;
   const known = (await db.admin.query<{ id: string }>('select id from brains')).rows[0];
-  const id = known?.id ?? (await createBrain(db, bench, { name: 'Mailbox', purpose: `The work mail of ${box.owner}.`, domains: box.domains })).brain.id;
+  const id = known?.id ?? (await createBrain(db, bench, { name: 'Mailbox', purpose: `The work mail of ${owner}.`, domains: ['enron.com'] })).brain.id;
   const of = async (sql: string) => (await db.admin.query<Record<string, number>>(sql)).rows[0]!;
   const model = spec === 'none' ? null : organiserFrom(spec)!;
   const used = { calls: 0, tokensIn: 0, tokensOut: 0 };
@@ -37,27 +40,26 @@ if (act === 'feed') {
     return r;
   } };
   const t = Date.now();
-  for (const m of box.mails.slice(0, Number(most))) {
+  for (const m of mails.slice(0, Number(most))) {
     const input = { key: keyOf(m), kind: 'email' as const, title: m.subject || '(no subject)', author: m.from, to: m.to, cc: m.cc, at: new Date(m.date), text: m.body.trim() || '(empty)' };
-    await db.inBrain(id, (sql) => feed(sql, { memberId: null, domains: box.domains }, input));
+    await db.inBrain(id, (sql) => feed(sql, { memberId: null, domains: ['enron.com'] }, input));
   }
   const fed = Date.now();
   if (counted) await new OrganiseWorker(db, counted).run(id);
   console.log(JSON.stringify({
-    mails: Number(most), feedSeconds: (fed - t) / 1000, organiseSeconds: Math.round((Date.now() - fed) / 1000), ...used,
+    mails: Math.min(Number(most), mails.length), feedSeconds: (fed - t) / 1000, organiseSeconds: Math.round((Date.now() - fed) / 1000), ...used,
     ...await of(`select (select count(*)::int from claims) as facts, (select count(*)::int from entities where merged_into is null) as things, (select count(*)::int from entities where merged_into is null and type = 'person') as people,
       (select count(*)::int from claims where status = 'past') as past, (select count(*)::int from claims where status = 'disputed') as disputed, (select count(*)::int from sources where organised_at is null and replaced_by is null) as waiting`),
   }));
 }
 
 if (act === 'ask') {
-  const [model = '', label = '', first = box.mails.length] = rest;
-  const inside = new Set(box.mails.slice(0, Number(first)).flatMap((m) => m.ids));
-  const questions = box.questions.filter((q) => q.message_ids.every((i) => inside.has(i)));
+  const [model = '', label = '', first = mails.length] = rest;
+  const inside = new Set(mails.slice(0, Number(first)).flatMap((m) => m.ids));
   const [brain] = (await idsOf(db)).values();
-  await quiz(db, questions.map((q) => ({
+  await quiz(db, questions.filter((q) => q.message_ids.every((i) => inside.has(i))).map((q) => ({
     id: String(q.id), brain: brain!, ask: q.question, expect: q.answer,
-    system: `You answer the questions of ${box.owner} from their own mail. "I" and "we" in a question are them. Today is ${q.query_date}. Use the brain tools. Answer in one or two sentences. If it is not in there, say so.`,
+    system: `You answer the questions of ${owner} from their own mail. "I" and "we" in a question are them. Today is ${q.query_date}. Use the brain tools. Answer in one or two sentences. If it is not in there, say so.`,
   })), { model, label });
 }
 

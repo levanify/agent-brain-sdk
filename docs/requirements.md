@@ -58,3 +58,5 @@ This is the list to check work against before calling it done.
 - [x] Data from elsewhere, not written by us: Enron mail (`evals/mailbox.ts`), chats in which facts change
       (`evals/longmem.ts`), a help centre (`evals/more`).
 - [x] The earlier benchmarks run again after each larger change.
+- [x] Every test can be repeated: ours are in the repo, the others are fetched by one command, always the same version.
+      ([evals/README.md](../evals/README.md))

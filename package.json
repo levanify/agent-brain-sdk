@@ -41,6 +41,7 @@
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/turndown": "^5.0.6",
+    "hyparquet": "^1.35.3",
     "oxlint": "^1.99.0",
     "oxlint-tsgolint": "^7.1.2000",
     "tsx": "^4.23.16",

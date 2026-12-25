@@ -41,9 +41,10 @@ Runs the same tests on a real server with pgvector. It makes a database per test
 
 `AGENT_BRAIN_TEST_S3=s3://<bucket>/<folder>` with `AGENT_BRAIN_TEST_S3_ENDPOINT` runs `tests/files.test.ts` on a real blob store too.
 
-These spend real model tokens:
+These spend real model tokens. How to run each and what it scored last: [evals/README.md](evals/README.md).
 
 - `evals/ask.ts`: after changing search, the organiser's prompt or the tools.
 - `evals/corners/run.ts`: after changing how files are read, the organiser's prompt or the tools. Hard cases with known answers, asked by a small model through the MCP server. Look at the claims too: an agent that opens the originals hides wrong ones.
 - `evals/mailbox.ts` and `evals/longmem.ts`: after larger changes to the organiser. A real mailbox that grows, and chats in which facts change. Their data is not ours, so neither it nor the answers are kept here.
+- `evals/stress/run.ts <model> [runs]`: after changing how facts are kept, joined or replaced. 72 short stories, checked by code.
 - `evals/people.ts <model> [runs]`: after changing `src/core/entities.ts` or what the prompt says about people. No joined pair may be wrong.

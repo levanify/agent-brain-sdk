@@ -302,6 +302,7 @@ One person's mail at Enron, fed in time order, with questions others wrote about
 ## More
 
 - [docs/design.md](docs/design.md): the decisions, why, and what the research says
+- [evals/README.md](evals/README.md): every test, its last score, and how to run it again
 - [docs/integrate.md](docs/integrate.md): agent platforms, HTTP, using it in your own code
 - [research_notes](research_notes): the research itself, with links
 
