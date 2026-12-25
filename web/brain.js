@@ -1,6 +1,6 @@
 /** The pages of one brain: ask, look around, feed, decide. */
 import { filters, look, removing } from './audit.js';
-import { api as call, day, doing, h, plural, spaced, toast, top } from './dom.js';
+import { api as call, day, doing, h, likely, plural, spaced, toast, top } from './dom.js';
 import { kind, map } from './map.js';
 
 /**
@@ -26,7 +26,7 @@ export function pagesOf(me, show) {
     }) }, h('label', 'What is true', h('input', { name: 'text', required: true, maxlength: 400, value: c.text })), h('label', 'How you know ', h('span.soft', '(optional)'), h('input', { name: 'why', maxlength: 500 })),
     h('div.row', h('button.go', 'Correct'), h('button', { type: 'button', onclick: doing(async () => { await api('POST', `/claims/${c.id}/correct`, { wrong: true }); toast('Struck out.'); show(); }) }, 'Strike it out')));
     const toggle = (el) => (e) => { el.hidden = !el.hidden; e.currentTarget.setAttribute('aria-expanded', String(!el.hidden)); };
-    const dates = [c.from && `from ${day(c.from)}`, c.until && `until ${day(c.until)}`].filter(Boolean).join(' ');
+    const dates = [c.date ? `said ${day(c.date)}` : 'date unknown', c.from && day(c.from) !== day(c.date) && `true from ${day(c.from)}`, c.until && `until ${day(c.until)}`].filter(Boolean).join(', ');
     return h(`li.claim.${c.status}`, h('p.text', c.text), was.map((w) => h('p.was', w.text)), h('div.meta',
       dates && h('span', dates.replace(/^./, (x) => x.toUpperCase())),
       c.status === 'disputed' && h('span.mark', 'Not settled'), c.trust === 'external' && h('span.mark', 'Said by an outsider'), c.trust === 'confirmed' && h('span.mark.good', 'Confirmed'),
@@ -93,7 +93,7 @@ export function pagesOf(me, show) {
       const { source: s, text, claims, changed, disputed, inside, cameWith, conversation } = await api('GET', `/open/${encodeURIComponent(id)}`);
       const erase = h('button.bad', { onclick: doing(async () => { if (await removing(kit, [[id, s.title]])) go('sources'); }) }, 'Remove');
       const others = (title, list) => list?.length > 0 && h('section', h('h2', title), h('ul.list', list.map((x) => h('li', sourceLink(x.id, x.title), h('span.soft', `, ${day(x.at)}`), x.unread && h('div.small.mark', `Not read: ${x.unread}`)))));
-      return [top(s.title, [s.author, spaced(s.kind), day(s.at), s.trust === 'external' && 'from outside', s.fedByName && `brought by ${s.fedByName}`].filter(Boolean).join(', '), s.file && h('a.button', { href: `/v1/brains/${me.brain.id}/sources/${id}/file` }, `Original (${size(s.file.size)})`), may('editor') && erase),
+      return [top(s.title, [s.author, spaced(s.kind), day(s.at) + likely(s.datedBy), s.trust === 'external' && 'from outside', s.fedByName && `brought by ${s.fedByName}`].filter(Boolean).join(', '), s.file && h('a.button', { href: `/v1/brains/${me.brain.id}/sources/${id}/file` }, `Original (${size(s.file.size)})`), may('editor') && erase),
         s.unread && h('p.changed', `Its text could not be read: ${s.unread}. The original is kept.`),
         s.replacedBy && h('p.changed', 'There is a newer version: ', sourceLink(s.replacedBy, 'open it'), '.'),
         changed.length > 0 && h('div', changed.map((c) => h('p.changed', `“${c.quote}” Since then: ${c.now}`))),

@@ -14,6 +14,9 @@ const HEADINGS: Record<string, string> = {
 };
 const heading = (relation: string) => HEADINGS[relation] ?? relation.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
 
+/** How old a claim is, and when it holds if that is something else. */
+export const dates = (c: Claim): string => [c.date ? `said ${day(c.date)}` : 'date unknown', c.from && (!c.date || day(c.from) !== day(c.date)) && `true from ${day(c.from)}`, c.status !== 'past' && c.until && `until ${day(c.until)}`].filter(Boolean).join(', ');
+
 export function entityPage(e: Entity, claims: Claim[]): string {
   const sources: Evidence[] = [];
   const cite = (c: Claim) => c.evidence.map((v) => {
@@ -21,8 +24,8 @@ export function entityPage(e: Entity, claims: Claim[]): string {
     if (i < 0) i = sources.push(v) - 1;
     return `[${i + 1}]`;
   }).join('');
-  const when = (c: Claim) => c.from ?? c.evidence.map((v) => v.at).sort()[0] ?? '';
-  const line = (c: Claim) => `- ${c.text}${c.from || c.until ? ` (${[c.from && `from ${day(c.from)}`, c.until && `until ${day(c.until)}`].filter(Boolean).join(' ')})` : ''} ${cite(c)}${c.trust === 'external' ? ' *said by an outside source*' : ''}`;
+  const when = (c: Claim) => c.from ?? c.date ?? '';
+  const line = (c: Claim) => `- ${c.text} (${dates(c)}) ${cite(c)}${c.trust === 'external' ? ' *said by an outside source*' : ''}`;
   const byRelation = Map.groupBy(claims.filter((c) => c.status === 'current').sort((a, b) => when(b).localeCompare(when(a))), (c) => c.relation);
   const order = [...Object.keys(HEADINGS), ...[...byRelation.keys()].filter((r) => !HEADINGS[r])];
   const disputed = claims.filter((c) => c.status === 'disputed');

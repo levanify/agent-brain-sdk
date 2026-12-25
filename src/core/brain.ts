@@ -311,7 +311,7 @@ export class Brain {
       if (!found) return;
       const { source: s } = found;
       await erase(sql, id, { linked: false, forget: true });
-      await noteLeftOut(sql, { key: s.key, title: s.title, author: s.author, at: new Date(s.at), member: s.fedBy, reason: why });
+      await noteLeftOut(sql, { key: s.key, title: s.title, author: s.author, at: s.at === null ? null : new Date(s.at), member: s.fedBy, reason: why });
     }), signal);
     if (files) await sweep(this.db, this.id, files);
     // A parser that is down keeps its files waiting, and nothing else.

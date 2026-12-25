@@ -44,7 +44,9 @@ export const doing = (run) => async (event) => {
   if (el) el.disabled = true;
   try { await run(event); } catch (e) { toast(e.message, true); } finally { if (el) el.disabled = false; }
 };
-export const day = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
+export const day = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'date unknown');
+/** Where a date comes from that is only likely. */
+export const likely = (by) => ({ name: ' (by its file name)', file: ' (last saved)', mail: ' (the day of its email)' })[by] ?? '';
 export const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
 export const spaced = (s) => s.replaceAll('_', ' ');
 export const top = (title, about, ...actions) => h('header.top', h('div', h('h1', title), about && h('p.soft', about)), actions.length ? h('div.row', actions) : null);

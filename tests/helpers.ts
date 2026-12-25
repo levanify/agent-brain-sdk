@@ -30,8 +30,8 @@ type E = Partial<Answer['entities'][number]> & { ref: string; name: string };
 type C = Partial<Answer['claims'][number]> & { ref: string; subject: string; text: string; quote: string };
 export const answer = (entities: E[], claims: C[], new_terms: Answer['new_terms'] = []): Answer => ({
   entities: entities.map((e) => ({ known: null, type: 'organisation', also: [], email: null, renamed: false, not: [], ...e })),
-  claims: claims.map((c) => ({ source: 'S1', relation: 'measured', object: null, also_about: [], from: null, until: null, replaces: [], same_as: null, ...c })),
-  new_terms,
+  claims: claims.map((c) => ({ source: 'S1', relation: 'measured', object: null, also_about: [], date: null, from: null, until: null, replaces: [], same_as: null, ...c })),
+  new_terms, written: [],
 });
 
 /** A model that says what the test tells it to, given what it was shown. */

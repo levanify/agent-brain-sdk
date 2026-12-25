@@ -67,7 +67,7 @@ describe('claims', () => {
     model.next = [(p) => answer([{ ref: 'E1', name: 'Lantern', type: 'project' }], [{ ref: 'C1', subject: 'E1', text: 'Sofia leads Lantern from 2099.', quote: 'Sofia leads', from: '2099-01-01', replaces: [refOf(p, 'O', 'Arjun')] }])];
     await brain.tend();
     const page = await brain.open('Lantern');
-    expect(page.kind === 'entity' && page.page).toContain('Arjun leads Lantern. (until 1 Jan 2099)');
+    expect(page.kind === 'entity' && page.page).toContain('Arjun leads Lantern. (said 1 Jan 2026, until 1 Jan 2099)');
     expect((await claims(brain, 'Lantern') as { status: string }[]).map((c) => c.status)).toEqual(['current', 'current']);
     await db.admin.query(`update claims set valid_until = now() - interval '1 day' where text = 'Arjun leads Lantern.'`);
     await brain.tend();

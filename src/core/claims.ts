@@ -16,7 +16,7 @@ import { toVector, wordPrefix } from './text.js';
 
 const CLAIMS_ON_PAGE = 300;
 
-export interface NewClaim { subject: EntityId; relation: string; object: EntityId | null; also?: EntityId[]; text: string; from: Date | null; until: Date | null; trust: Trust; source: SourceId; quote: string }
+export interface NewClaim { subject: EntityId; relation: string; object: EntityId | null; also?: EntityId[]; text: string; from: Date | null; until: Date | null; trust: Trust; source: SourceId; quote: string; /** The day the source said it, if that is known. */ said: Date | null }
 
 /** A claim and the words it rests on are written together: there is no claim without evidence. */
 export async function addClaim(sql: BrainSql, c: NewClaim): Promise<ClaimId> {
@@ -31,15 +31,17 @@ export async function addClaim(sql: BrainSql, c: NewClaim): Promise<ClaimId> {
   // Without an object, the others still start at place 2: what stands at place 1 is what the relation points to.
   const place = (e: EntityId, i: number) => (e === c.subject ? 0 : e === c.object ? 1 : i + 2);
   await sql.query('insert into claim_entities (brain_id, claim_id, entity_id, place) select $1, $2, * from unnest($3::text[], $4::int[])', [sql.brainId, id, things, things.map(place)]);
-  await addEvidence(sql, id, c.source, c.quote);
+  await addEvidence(sql, id, c.source, c.quote, c.said);
   return id;
 }
-export const addEvidence = (sql: BrainSql, claim: ClaimId, source: SourceId, quote: string): Promise<unknown> =>
-  sql.query('insert into evidence (brain_id, claim_id, source_id, quote) values ($1, $2, $3, $4) on conflict do nothing', [sql.brainId, claim, source, quote]);
+export const addEvidence = (sql: BrainSql, claim: ClaimId, source: SourceId, quote: string, said: Date | null): Promise<unknown> =>
+  sql.query('insert into evidence (brain_id, claim_id, source_id, quote, said_at) values ($1, $2, $3, $4, $5) on conflict do nothing', [sql.brainId, claim, source, quote, said]);
+/** What a claim is sorted by: when it began to be true, or else when it was last said. Without either it comes last. */
+export const claimTime = (c: string): string => `coalesce(${c}.valid_from, (select max(e.said_at) from evidence e where e.brain_id = ${c}.brain_id and e.claim_id = ${c}.id), '-infinity')`;
 
 /** Said before, by one more source: it may be better trusted now. */
-export async function supportClaim(sql: BrainSql, claim: ClaimId, by: { source: SourceId; quote: string; trust: Trust }): Promise<void> {
-  await addEvidence(sql, claim, by.source, by.quote);
+export async function supportClaim(sql: BrainSql, claim: ClaimId, by: { source: SourceId; quote: string; trust: Trust; said: Date | null }): Promise<void> {
+  await addEvidence(sql, claim, by.source, by.quote, by.said);
   await sql.query('update claims set trust = greatest(trust, $3) where brain_id = $1 and id = $2', [sql.brainId, claim, by.trust]);
 }
 
@@ -49,9 +51,9 @@ interface ClaimRow { id: ClaimId; subject: EntityId; relation: string; object: E
 export async function loadClaims(sql: BrainSql, ids: ClaimId[]): Promise<Claim[]> {
   if (!ids.length) return [];
   const rows = (await sql.query<ClaimRow>('select id, subject, relation, object, text, status, valid_from, valid_until, replaced_by, disputes, trust from claims where brain_id = $1 and id = any($2::text[])', [sql.brainId, ids])).rows;
-  const evidence = (await sql.query<{ claim_id: ClaimId; source_id: SourceId; title: string; kind: SourceKind; at: Date; trust: Trust; quote: string }>(
-    `select e.claim_id, e.source_id, s.title, s.kind, s.at, s.trust, e.quote from evidence e join sources s on s.brain_id = e.brain_id and s.id = e.source_id
-      where e.brain_id = $1 and e.claim_id = any($2::text[]) order by s.trust desc, s.at desc`, [sql.brainId, ids])).rows;
+  const evidence = (await sql.query<{ claim_id: ClaimId; source_id: SourceId; title: string; kind: SourceKind; at: Date | null; trust: Trust; quote: string }>(
+    `select e.claim_id, e.source_id, s.title, s.kind, e.said_at as at, s.trust, e.quote from evidence e join sources s on s.brain_id = e.brain_id and s.id = e.source_id
+      where e.brain_id = $1 and e.claim_id = any($2::text[]) order by s.trust desc, e.said_at desc nulls last, s.at desc`, [sql.brainId, ids])).rows;
   const others = (await sql.query<{ claim_id: ClaimId; entity_id: EntityId }>('select claim_id, entity_id from claim_entities where brain_id = $1 and claim_id = any($2::text[]) and place > 1 order by place', [sql.brainId, ids])).rows;
   const { root } = await groups(sql);
   const refs = new Map((await describe(sql, [...rows.flatMap((r) => [r.subject, ...(r.object ? [r.object] : [])]), ...others.map((o) => o.entity_id)])).map((e) => [e.id, { id: e.id, type: e.type, name: e.name }]));
@@ -59,11 +61,12 @@ export async function loadClaims(sql: BrainSql, ids: ClaimId[]): Promise<Claim[]
   return ids.flatMap((id) => {
     const r = byId.get(id);
     if (!r) return [];
+    const said = evidence.filter((e) => e.claim_id === id).map((e) => ({ sourceId: e.source_id, title: e.title, kind: e.kind, at: e.at?.toISOString() ?? null, trust: trustName(e.trust), quote: e.quote }));
     return [{
-      id, subject: refs.get(root(r.subject))!, relation: r.relation, object: r.object ? refs.get(root(r.object)) ?? null : null, text: r.text, status: r.status,
+      id, date: said.flatMap((e) => e.at ?? []).sort().at(-1) ?? null, subject: refs.get(root(r.subject))!, relation: r.relation, object: r.object ? refs.get(root(r.object)) ?? null : null, text: r.text, status: r.status,
       also: [...new Set(others.filter((o) => o.claim_id === id).map((o) => root(o.entity_id)))].filter((e) => e !== root(r.subject) && (!r.object || e !== root(r.object))).flatMap((e) => refs.get(e) ?? []),
       from: r.valid_from?.toISOString() ?? null, until: r.valid_until?.toISOString() ?? null, replacedBy: r.replaced_by, disputes: r.disputes, trust: trustName(r.trust),
-      evidence: evidence.filter((e) => e.claim_id === id).map((e) => ({ sourceId: e.source_id, title: e.title, kind: e.kind, at: e.at.toISOString(), trust: trustName(e.trust), quote: e.quote })),
+      evidence: said,
     }];
   });
 }
@@ -72,7 +75,7 @@ export async function loadClaims(sql: BrainSql, ids: ClaimId[]): Promise<Claim[]
 export async function claimsAbout(sql: BrainSql, entity: EntityId): Promise<Claim[]> {
   const { members } = await groups(sql);
   const { rows } = await sql.query<{ id: ClaimId }>(
-    `select id from claims where brain_id = $1 and id = any(array(select claim_id from claim_entities where brain_id = $1 and entity_id = any($2::text[]))) order by (status = 'past'), trust desc, coalesce(valid_from, created_at) desc limit ${CLAIMS_ON_PAGE}`, [sql.brainId, members(entity)]);
+    `select id from claims c where brain_id = $1 and id = any(array(select claim_id from claim_entities where brain_id = $1 and entity_id = any($2::text[]))) order by (status = 'past'), trust desc, ${claimTime('c')} desc limit ${CLAIMS_ON_PAGE}`, [sql.brainId, members(entity)]);
   return loadClaims(sql, rows.map((r) => r.id));
 }
 export async function claimsFrom(sql: BrainSql, source: SourceId): Promise<Claim[]> {
@@ -94,11 +97,16 @@ export async function changes(sql: BrainSql, sourceIds: SourceId[]): Promise<{ s
       where e.brain_id = $1 and e.source_id = any($2::text[])`, [sql.brainId, [...new Set(sourceIds)]])).rows;
 }
 
-interface Dated { id: ClaimId; trust: Trust; from: Date }
-/** Two claims that cannot both hold. The later one wins, unless less is known about where it comes from. */
+interface Dated { id: ClaimId; trust: Trust; from: Date | null }
+/**
+ * Two claims that cannot both hold. The later one wins, unless less is known about where it comes from. If nobody knows
+ * when one was said, neither is out of date: both stay, each with what is known of its day, and whoever asks sees that.
+ */
 export async function contradict(sql: BrainSql, a: Dated, b: Dated): Promise<void> {
-  const [newer, older] = a.from >= b.from ? [a, b] : [b, a];
-  if (newer.trust >= older.trust) {
+  const dated = a.from !== null && b.from !== null;
+  if (!dated && a.trust === b.trust) return;
+  const [newer, older] = (dated ? a.from! >= b.from! : a.trust < b.trust) ? [a, b] : [b, a];
+  if (dated && newer.trust >= older.trust) {
     // What starts next month has not replaced anything yet: the old claim holds until that day.
     await sql.query(`update claims set status = case when $3::timestamptz > now() then status else 'past' end, valid_until = $3, replaced_by = $4 where brain_id = $1 and id = $2 and status <> 'past'`, [sql.brainId, older.id, newer.from, newer.id]);
   } else await sql.query(`update claims set status = 'disputed', disputes = $3 where brain_id = $1 and id = $2 and status = 'current'`, [sql.brainId, newer.id, older.id]);
@@ -143,7 +151,7 @@ export async function removeClaim(sql: BrainSql, id: ClaimId): Promise<void> {
 
 /** An owner says which of two contradicting claims to believe. */
 export async function settle(sql: BrainSql, disputed: ClaimId, believeIt: boolean): Promise<void> {
-  const c = (await sql.query<{ disputes: ClaimId; at: Date }>(`select disputes, coalesce(valid_from, created_at) as at from claims where brain_id = $1 and id = $2 and status = 'disputed' for update`, [sql.brainId, disputed])).rows[0];
+  const c = (await sql.query<{ disputes: ClaimId; at: Date }>(`select disputes, coalesce(nullif(${claimTime('c')}, '-infinity'), created_at) as at from claims c where brain_id = $1 and id = $2 and status = 'disputed' for update`, [sql.brainId, disputed])).rows[0];
   if (!c) throw new BrainError('conflict', 'This was already decided.');
   const [keep, close] = believeIt ? [disputed, c.disputes] : [c.disputes, disputed];
   await sql.query(`update claims set status = 'current', disputes = null, trust = $3 where brain_id = $1 and id = $2`, [sql.brainId, keep, TRUST.confirmed]);

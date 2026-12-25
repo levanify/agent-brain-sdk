@@ -85,7 +85,7 @@ export async function takeFile(door: Door, name: string, bytes: Uint8Array, opti
   if (r.status === 'left_out') done = r;
   else {
     if (r.id) await door.files!.put(blob(door.brainId, r.id), bytes, read.type);
-    done = await door.db.inBrain(door.brainId, (sql) => write(sql, door, { toScreen: r.toScreen, unread: read.unread, file: { id: r.id, hash, ...file }, toRead: better && r.id !== null }, input));
+    done = await door.db.inBrain(door.brainId, (sql) => write(sql, door, { toScreen: r.toScreen, unread: read.unread, datedBy: read.datedBy, file: { id: r.id, hash, ...file }, toRead: better && r.id !== null }, input));
     if (r.id && done.id !== r.id) {
       // Here since before originals were kept: now it has one.
       if (done.status === 'unchanged') await keepOriginal(door, done.id, bytes, { ...file, hash });

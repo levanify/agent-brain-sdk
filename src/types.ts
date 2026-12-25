@@ -79,7 +79,7 @@ export const FeedInput = z.object({
   attachedTo: Line(500).optional(),
   /** Message ids of the conversation an email is part of, the first one first. */
   thread: z.array(Line(500)).max(5000).default([]),
-  /** When it was written or held, which may be long before it is fed. */
+  /** When it was written or held, which may be long before it is fed. Leave it out if you do not know: the text may say it. */
   at: z.coerce.date().optional(),
   url: z.url({ protocol: /^https?$/ }).max(2000).optional(),
   /** Lowers trust when the feeder knows the content came from outside. It can never raise it. */
@@ -136,9 +136,16 @@ export type PolicyInput = z.input<typeof PolicyInput>;
 export type Policy = z.output<typeof PolicyInput>;
 export interface LeftOut { key: string; title: string; author: string | null; at: string | null; reason: string; by: string | null; leftAt: string; allowed: boolean }
 
+/**
+ * Where the date of a source comes from. "given": the headers of a mail, or whoever fed it. "text": it says so itself.
+ * Only likely: "name" of the file, "file" for when it was last saved, "mail" for the one it came with.
+ * "added": nothing shows it, so it is not known.
+ */
+export type DatedBy = 'given' | 'text' | 'name' | 'file' | 'mail' | 'added';
 export interface Source {
   id: SourceId; key: string; kind: SourceKind; title: string; author: string | null; people: string[]; to: string[]; cc: string[];
-  at: string; url: string | null; trust: TrustName; why: string; version: number;
+  /** When it was written or held. Null if nothing shows that: the day it was fed is `fedAt`. */
+  at: string | null; datedBy: DatedBy; url: string | null; trust: TrustName; why: string; version: number;
   /** A newer version took its place. */
   replacedBy: SourceId | null;
   fedBy: string | null; fedByName: string | null; fedAt: string; organised: boolean;
@@ -162,7 +169,7 @@ export type LookInput = z.input<typeof LookInput>;
 export interface Look { total: number; sources: (Source & { claims: number; inside: number; cameWith: string | null })[]; claims: Claim[]; leftOut: LeftOut[] }
 
 /** Something that came inside something else, or what it came in. */
-export interface Attached { id: SourceId; name: string; title: string; kind: SourceKind; unread: string | null; at: string }
+export interface Attached { id: SourceId; name: string; title: string; kind: SourceKind; unread: string | null; at: string | null }
 
 /**
  * current     believed now
@@ -172,11 +179,15 @@ export interface Attached { id: SourceId; name: string; title: string; kind: Sou
 export const ClaimStatus = z.enum(['current', 'past', 'disputed']);
 export type ClaimStatus = z.infer<typeof ClaimStatus>;
 
-export interface Evidence { sourceId: SourceId; title: string; kind: SourceKind; at: string; trust: TrustName; quote: string }
+/** `at` is the day this was said there: that of the source, or of the entry it stands in. */
+export interface Evidence { sourceId: SourceId; title: string; kind: SourceKind; at: string | null; trust: TrustName; quote: string }
 export interface Claim {
   id: ClaimId; subject: EntityRef; relation: string; object: EntityRef | null; text: string;
   /** What else it is about, besides subject and object. */
   also: EntityRef[];
+  /** The latest day anybody said it. Null if nothing shows when. */
+  date: string | null;
+  /** When it began and stopped to be true, where that is known. */
   status: ClaimStatus; from: string | null; until: string | null;
   replacedBy: ClaimId | null; disputes: ClaimId | null; trust: TrustName; evidence: Evidence[];
 }
@@ -248,13 +259,13 @@ export type SearchInput = z.input<typeof SearchInput>;
 export interface SearchResult {
   entities: Entity[];
   claims: Claim[];
-  passages: { sourceId: SourceId; n: number; title: string; kind: SourceKind; author: string | null; /** Name of the original file, which can be fetched. */ file: string | null; at: string; trust: TrustName; heading: string; text: string; score: number;
+  passages: { sourceId: SourceId; n: number; title: string; kind: SourceKind; author: string | null; /** Name of the original file, which can be fetched. */ file: string | null; at: string | null; trust: TrustName; heading: string; text: string; score: number;
     /** What this text says that has since changed, as it stands now. */
     changed: string[];
     /** What better-trusted sources say instead of what this text says, while an owner has yet to decide. */
     disputed: string[] }[];
   /** The next best originals, a line each, so a reader can see more ground for little. */
-  more: { sourceId: SourceId; n: number; title: string; kind: SourceKind; author: string | null; file: string | null; at: string; trust: TrustName; text: string }[];
+  more: { sourceId: SourceId; n: number; title: string; kind: SourceKind; author: string | null; file: string | null; at: string | null; trust: TrustName; text: string }[];
   /** Nothing matched well. Counted as something the brain should be fed. */
   weak: boolean;
 }

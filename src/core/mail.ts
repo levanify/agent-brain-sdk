@@ -4,6 +4,7 @@
  * its own writer is worth, and is as old as the day it was written.
  */
 import type { Trust } from '../types.js';
+import { dayIn } from './dates.js';
 import { nameKey } from './entities.js';
 import { trustOf } from './trust.js';
 import { day, quotes } from './text.js';
@@ -122,18 +123,6 @@ function headerAt(lines: Line[], i: number): Header | null {
     const next = lines.slice(i + n + 1).find((l) => l.text.trim());
     if (!wrote && !(address && /\d{4}|\d:\d\d/.test(joined) && next && next.depth > depth)) return null;
     return { author: address ? `<${address}>` : joined.replace(/\s*wrote:$/i, '').replace(/^.*(?:\d(?:\s*[ap]m)?|[ap]m)\b[,\s]*/i, ''), at: dayIn(joined), lines: n + 1 };
-  }
-  return null;
-}
-
-const MONTH = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
-const DAYS = [/\b(?<y>\d{4})-(?<n>\d{2})-(?<d>\d{2})\b/, new RegExp(`\\b(?<d>\\d{1,2})(?:st|nd|rd|th)?\\s+(?<m>${MONTH}),?\\s+(?<y>\\d{4})`, 'i'), new RegExp(`\\b(?<m>${MONTH})\\s+(?<d>\\d{1,2})(?:st|nd|rd|th)?,?\\s+(?<y>\\d{4})`, 'i')];
-/** A date that can be read only one way. "02/03/2026" is two days, so it is none. */
-function dayIn(text: string): Date | null {
-  for (const form of DAYS) {
-    const g = form.exec(text)?.groups;
-    const ms = g ? Date.parse(g.n ? `${g.y}-${g.n}-${g.d}` : `${g.d} ${g.m!.slice(0, 3)} ${g.y} UTC`) : NaN;
-    if (!Number.isNaN(ms)) return new Date(ms);
   }
   return null;
 }

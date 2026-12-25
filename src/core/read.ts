@@ -5,10 +5,11 @@
  */
 import { basename, extname } from 'node:path';
 import type { Address } from 'postal-mime';
-import { MAX_SOURCE_CHARS, type FeedInput } from '../types.js';
+import { MAX_SOURCE_CHARS, type DatedBy, type FeedInput } from '../types.js';
 import { mailKey } from './feed.js';
 import { oneLine, sha } from './text.js';
-import { kindByBytes, messages, oldSlides, oleKind, pixels, rtf, textOf, tnef, unescapeXml, untar, unzip, workbook, xmlText, type Inside } from './formats.js';
+import { dateAtTop, dateInName, soFar } from './dates.js';
+import { kindByBytes, messages, oldSlides, oleKind, pixels, rtf, savedAt, textOf, tnef, unescapeXml, untar, unzip, workbook, xmlText, type Inside } from './formats.js';
 
 type Read = Omit<FeedInput, 'key'> & {
   key?: string;
@@ -17,7 +18,7 @@ type Read = Omit<FeedInput, 'key'> & {
   /** Why there is no text, in a sentence for people. */
   unread?: string;
 };
-export type ReadFile = Read & { key: string; inside: Inside[]; type: string; /** The ending it should have had. */ ending: string };
+export type ReadFile = Read & { key: string; datedBy?: DatedBy; inside: Inside[]; type: string; /** The ending it should have had. */ ending: string };
 type Reader = (bytes: Uint8Array, name: string) => Promise<Read>;
 
 const stem = (name: string) => basename(name, extname(name)).replace(/^\d+[-_ ]+/, '').replace(/[-_]+/g, ' ').trim() || basename(name) || 'File';
@@ -98,8 +99,22 @@ export async function readFileAs(name: string, bytes: Uint8Array): Promise<ReadF
   } catch (e) { read = { ...plain, unread: `It could not be read: ${(e as Error).message.slice(0, 300)}.`.replace(/\.\.$/, '.') }; }
   if (read.text.length > MAX_SOURCE_CHARS) read = { ...read, text: '', unread: `It holds more than ${MAX_SOURCE_CHARS / 1e6} million characters.` };
   if (!read.text.trim()) read = { ...read, text: '', unread: read.unread ?? (ending === '.pdf' ? NEEDS_PARSER : 'It holds no text.') };
-  return { ...read, key: read.key ?? `file:${name.replace(/^(?:\.?\/)+/, '')}`, inside: apart(read.inside ?? []), type: TYPES[ending] ?? 'application/octet-stream', ending };
+  return { ...read, ...(await dating(read, name, bytes, ending)), key: read.key ?? `file:${name.replace(/^(?:\.?\/)+/, '')}`, inside: apart(read.inside ?? []), type: TYPES[ending] ?? 'application/octet-stream', ending };
 }
+
+/** A mail or a meeting says when it was. Of any other file the text is asked first, then its name, then the program that saved it. */
+async function dating(read: Read, name: string, bytes: Uint8Array, ending: string): Promise<{ at?: Date; datedBy?: DatedBy }> {
+  if (read.at) return { datedBy: 'given' };
+  if (read.kind === 'email') return {};
+  // A day alone in a line of a sheet is a value, not when it was written.
+  const text = SHEET.test(ending) ? null : dateAtTop(read.text);
+  if (text) return { at: text, datedBy: 'text' };
+  const named = dateInName(basename(name));
+  if (named) return { at: named, datedBy: 'name' };
+  const saved = await savedAt(bytes, ending).catch(() => null);
+  return saved && soFar(saved) ? { at: saved, datedBy: 'file' } : {};
+}
+const SHEET = /^\.(?:xls\w?|xlt\w|ods|csv|tsv|numbers)$/;
 
 interface Someone { name?: string | undefined; address?: string | undefined }
 /** An address line may hold groups of people. */

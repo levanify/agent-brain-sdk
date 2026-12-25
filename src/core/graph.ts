@@ -1,7 +1,7 @@
 /** The graph. A link is a claim between two entities, so it is read from the claims and never stored twice. */
 import { isId } from '../ids.js';
 import type { Claim, ClaimId, Entity, EntityId } from '../types.js';
-import { loadClaims } from './claims.js';
+import { claimTime, loadClaims } from './claims.js';
 import type { BrainSql } from './db.js';
 import { describe, groups, mentioned, namesAgree, type Known } from './entities.js';
 
@@ -37,7 +37,7 @@ export async function related(sql: BrainSql, from: EntityId, options: { to?: Ent
     const ids = edge.flatMap(members);
     const { rows } = await sql.query<{ id: ClaimId; here: EntityId; there: EntityId }>(
       `select x.id, x.here, o.entity_id as there from (
-         select c.id, h.here, row_number() over (partition by h.here order by c.trust desc, coalesce(c.valid_from, c.created_at) desc) as place
+         select c.id, h.here, row_number() over (partition by h.here order by c.trust desc, ${claimTime('c')} desc) as place
            from unnest($2::text[]) h(here) join claim_entities l on l.brain_id = $1 and l.entity_id = h.here join claims c on c.brain_id = $1 and c.id = l.claim_id and c.status <> 'past'
           where exists (select 1 from claim_entities o where o.brain_id = $1 and o.claim_id = c.id and o.entity_id <> h.here)) x
          join claim_entities o on o.brain_id = $1 and o.claim_id = x.id and o.entity_id <> x.here

@@ -241,6 +241,41 @@ export async function oldSlides(bytes: Uint8Array): Promise<string> {
   walk(0, b.length);
   return [...new Set(out.map((t) => t.replace(/[\r\v]/g, '\n').trim()))].filter((t) => t && !t.startsWith('Click to edit Master') && t !== '*').join('\n\n');
 }
+/** When a file was last saved, as the program that saved it wrote into it. */
+export async function savedAt(bytes: Uint8Array, ending: string): Promise<Date | null> {
+  const saved = await stamp(bytes, ending);
+  // A widely used library puts this one into every document it makes.
+  return !saved || Number.isNaN(saved.getTime()) || saved.toISOString().startsWith('2013-12-23T23:15:00') ? null : saved;
+}
+async function stamp(bytes: Uint8Array, ending: string): Promise<Date | null> {
+  const start = new TextDecoder('latin1').decode(bytes.subarray(0, 4));
+  if (start.startsWith('PK') && ending !== '.zip') {
+    const files = await unzip(bytes, (n) => n === 'docProps/core.xml' || n === 'meta.xml');
+    const said = /<(?:dcterms:modified|dc:date)\b[^>]*>([^<]+)</.exec(Object.values(files).map((f) => new TextDecoder().decode(f)).join('\n'))?.[1]?.trim();
+    return said ? new Date(/(?:Z|[+-]\d\d:\d\d)$/.test(said) || said.length <= 10 ? said : `${said}Z`) : null;
+  }
+  if (ending === '.pdf') {
+    const text = new TextDecoder('latin1').decode(bytes);
+    const at = (['ModDate', 'CreationDate'] as const).flatMap((k) => new RegExp(`/${k}\\s*\\(D:(\\d{4})(\\d\\d)(\\d\\d)`).exec(text) ?? []);
+    return at.length ? new Date(`${at[1]}-${at[2]}-${at[3]}`) : null;
+  }
+  if (/^\.(?:jpe?g|tiff?|heic)$/.test(ending)) {
+    const at = /(\d{4}):(\d\d):(\d\d) \d\d:\d\d:\d\d/.exec(new TextDecoder('latin1').decode(bytes.subarray(0, 131_072)));
+    return at && new Date(`${at[1]}-${at[2]}-${at[3]}`);
+  }
+  if (!start.startsWith('\u00d0\u00cf\u0011\u00e0')) return null;
+  // A table of numbered properties: 13 is when it was last saved, counted from the year 1601.
+  const files = await ole();
+  const stream = files.find(files.read(bytes, { type: 'buffer' }), '\u0005SummaryInformation')?.content;
+  if (!stream || stream.length < 56) return null;
+  const v = new DataView(Uint8Array.from(stream).buffer);
+  const table = v.getUint32(44, true);
+  for (let i = 0; i < Math.min(100, v.getUint32(table + 4, true)); i++) if (v.getUint32(table + 8 + i * 8, true) === 13) {
+    const ms = Number(v.getBigUint64(table + v.getUint32(table + 12 + i * 8, true) + 4, true) / 10_000n) - 11_644_473_600_000;
+    return new Date(ms);
+  }
+  return null;
+}
 /** The names of the streams in a file of the old Office kind say which program wrote it. */
 export async function oleKind(bytes: Uint8Array): Promise<string> {
   const files = await ole();

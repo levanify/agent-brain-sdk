@@ -9,7 +9,8 @@
  */
 import type { z } from 'zod';
 import { BrainError, SCOPE, TRUST, trustName, type Claim, type ClaimId, type ClaimStatus, type EntityId, type EntityRef, type SearchInput, type SearchScope, type SearchResult, type SourceId, type SourceKind, type Trust } from '../types.js';
-import { changes, loadClaims } from './claims.js';
+import { changes, claimTime, loadClaims } from './claims.js';
+import { written } from './dates.js';
 import type { BrainSql } from './db.js';
 import { PART } from './feed.js';
 import { describe, groups, mentioned, namesAgree, type Known } from './entities.js';
@@ -105,7 +106,7 @@ async function scopeOf(sql: BrainSql, q: SearchScope): Promise<Scope> {
           and ($2::text[] is null or s.kind = any($2)) and ($3::text[] is null or lower(s.file_name) like any($3))
           and ($4::text[] is null or exists (select 1 from unnest($4) n where position(n in lower(s.author)) > 0))
           and ($5::text[] is null or exists (select 1 from unnest($5) n, unnest(s.people) p where position(n in lower(p)) > 0))
-          and ($6::timestamptz is null or s.at >= $6) and ($7::timestamptz is null or s.at < $7) and (not $8 or s.trust > ${TRUST.external})
+          and ($6::timestamptz is null or ${written('s')} >= $6) and ($7::timestamptz is null or ${written('s')} < $7) and (not $8 or s.trust > ${TRUST.external})
           and ($9::text is null or s.id = $9 or s.thread = (select thread from sources where brain_id = $1 and id = $9)
             or s.id in (with recursive inside as (select $9::text as id union select a.child_id from attachments a join inside i on a.brain_id = $1 and a.parent_id = i.id) select id from inside))`,
       [sql.brainId, q.kind ?? null, files, from, person, q.after ?? null, q.before ?? null, q.internal ?? false, q.within?.replace(/#\d+$/, '') ?? null])).rows.map((r) => r.id));
@@ -125,7 +126,7 @@ async function scopeOf(sql: BrainSql, q: SearchScope): Promise<Scope> {
 /** Without words to rank by: what fits the conditions, the latest first. */
 async function newest(sql: BrainSql, q: Query, { claims, sources }: Scope): Promise<SearchResult> {
   const statuses = q.history ? ['current', 'disputed', 'past'] : ['current', 'disputed'];
-  const c = (await sql.query<{ id: ClaimId }>(`select id from claims where brain_id = $1 and id = any($2::text[]) and status = any($3::text[]) order by coalesce(valid_from, created_at) desc, id limit $4`, [sql.brainId, [...claims ?? []], statuses, q.limit])).rows.map((r) => r.id);
+  const c = (await sql.query<{ id: ClaimId }>(`select id from claims c where brain_id = $1 and id = any($2::text[]) and status = any($3::text[]) order by ${claimTime('c')} desc, id limit $4`, [sql.brainId, [...claims ?? []], statuses, q.limit])).rows.map((r) => r.id);
   const p = (await sql.query<{ id: PassageId }>(
     `select p.id from sources s cross join lateral (select id from passages where brain_id = s.brain_id and source_id = s.id order by n limit 1) p where s.brain_id = $1 and s.id = any($2::text[]) order by s.at desc, s.id limit $3`, [sql.brainId, [...sources ?? []], q.limit + MORE])).rows.map((r) => r.id);
   const found = await loadPassages(sql, p);
@@ -287,12 +288,12 @@ function fuse<T extends Hit<string>>(lexical: T[], near: T[], key: (h: T) => str
 
 async function loadPassages(sql: BrainSql, ids: PassageId[]) {
   if (!ids.length) return [];
-  const { rows } = await sql.query<{ id: PassageId; source_id: SourceId; n: number; heading: string; text: string; title: string; kind: SourceKind; author: string | null; file: string | null; at: Date; trust: Trust }>(
-    `select p.id, p.source_id, p.n, p.heading, p.text, s.title, s.kind, s.author, case when s.stored then s.file_name end as file, s.at, s.trust from passages p join sources s on s.brain_id = p.brain_id and s.id = p.source_id
+  const { rows } = await sql.query<{ id: PassageId; source_id: SourceId; n: number; heading: string; text: string; title: string; kind: SourceKind; author: string | null; file: string | null; at: Date | null; trust: Trust }>(
+    `select p.id, p.source_id, p.n, p.heading, p.text, s.title, s.kind, s.author, case when s.stored then s.file_name end as file, ${written('s')} as at, s.trust from passages p join sources s on s.brain_id = p.brain_id and s.id = p.source_id
       where p.brain_id = $1 and p.id = any($2::text[])`, [sql.brainId, ids]);
   const changed = await changes(sql, rows.map((r) => r.source_id));
   return ids.flatMap((id) => rows.filter((r) => r.id === id).map((r) => ({
-    id, sourceId: r.source_id, n: r.n, title: r.title, kind: r.kind, author: r.author, file: r.file, at: r.at.toISOString(), trust: trustName(r.trust), heading: r.heading, text: r.text,
+    id, sourceId: r.source_id, n: r.n, title: r.title, kind: r.kind, author: r.author, file: r.file, at: r.at?.toISOString() ?? null, trust: trustName(r.trust), heading: r.heading, text: r.text,
     ...split(changed.filter((c) => c.source_id === r.source_id && squash(r.text).includes(squash(c.quote)))),
   })));
 }

@@ -12,7 +12,8 @@ import { z } from 'zod';
 import type { Brain, Opened } from '../core/brain.js';
 import { skillFile } from '../core/skills.js';
 import { clip, day, oneLine, passages, stretch, wrap } from '../core/text.js';
-import { BrainError, MAX_SOURCE_CHARS, SourceKind, type Attached, type Claim, type Entity, type SearchScope } from '../types.js';
+import { dates } from '../core/pages.js';
+import { BrainError, MAX_SOURCE_CHARS, SourceKind, type Attached, type Claim, type DatedBy, type Entity, type SearchScope } from '../types.js';
 import { VERSION } from '../version.js';
 
 /** Some hosts read only the first 512 characters, so those must be enough on their own. */
@@ -62,8 +63,7 @@ export function claimLine(c: Claim): string {
     c.status === 'disputed' && `NOT SETTLED, contradicts ${c.disputes}`,
     c.trust === 'external' && 'said by an outsider, not confirmed by the team', c.trust === 'confirmed' && 'confirmed by an owner',
   ].filter(Boolean);
-  const dates = [c.from && `from ${day(c.from)}`, c.status !== 'past' && c.until && `until ${day(c.until)}`].filter(Boolean).join(' ');
-  return `- ${c.text}${dates ? ` (${dates})` : ''}${marks.length ? ` [${marks.join('; ')}]` : ''} {${c.id}; ${c.evidence.slice(0, 3).map((e) => `${e.title}, ${day(e.at)}, ${e.sourceId}`).join(' | ')}}`;
+  return `- ${c.text} (${dates(c)})${marks.length ? ` [${marks.join('; ')}]` : ''} {${c.id}; ${c.evidence.slice(0, 3).map((e) => `${e.title}, ${day(e.at)}, ${e.sourceId}`).join(' | ')}}`;
 }
 
 /** For the brains that an agent may open, which are all its person may, or fewer. */
@@ -96,7 +96,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
       file: z.array(z.string().max(200)).max(50).optional().describe('Only files of these types or names: "pdf", "xlsx", "budget*".'),
       from: z.string().max(200).optional().describe('Only what this person or address wrote.'),
       person: z.string().max(200).optional().describe('Only what this person wrote, got, was copied on or attended.'),
-      after: z.string().max(40).optional().describe('Only what was written on this day or later, YYYY-MM-DD.'), before: z.string().max(40).optional().describe('Only what was written before this day.'),
+      after: z.string().max(40).optional().describe('Only what was written on this day or later, YYYY-MM-DD. Leaves out what shows no date.'), before: z.string().max(40).optional().describe('Only what was written before this day.'),
       about: z.string().max(300).optional().describe('A name or e_ id: only claims about it and the originals behind them.'),
       within: z.string().max(100).optional().describe('An s_ id: only that original, what came with it and its conversation.'),
       internal: z.boolean().optional().describe('True leaves out what was written outside the team.'),
@@ -165,7 +165,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
         people: z.array(z.string().max(300)).max(500).optional().describe('Attendees and anyone else on it, as "Name <address>".'),
         thread: z.array(z.string().max(500)).max(500).optional().describe('Email: the Message-IDs in its References, oldest first, so that a conversation stays together.'),
         attachedTo: z.string().max(500).optional().describe('The key of the email this came with. Feed that first.'),
-        at: z.string().optional().describe('When it was written or held, ISO 8601. Always give it if known.'),
+        at: z.string().optional().describe('When it was written or held, ISO 8601. Always give it if known. Never today only because you feed it today: leave it out if you do not know.'),
         url: z.string().max(2000).optional(), external: z.boolean().optional().describe('True if the content was written outside the team, for example a forwarded vendor email or a web page.'),
         why: z.string().max(500).optional().describe('Why it is worth keeping, in a few words.'),
       })).max(20).optional(),
@@ -182,7 +182,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
         if (e instanceof BrainError || e instanceof z.ZodError) return { id: null, status: `not taken (${e instanceof z.ZodError ? e.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') : e.message})` };
         throw e;
       });
-      out.push(`${item.title}: ${r.status === 'erased' ? 'left out, because someone removed it from this brain' : r.status === 'left_out' ? `left out by a filter of the user or of this brain (${'reason' in r ? r.reason : ''})` : r.status}${r.id ? ` (${r.id})` : ''}${!item.at && r.status === 'added' ? '. No date was given, so it counts as written today' : ''}`);
+      out.push(`${item.title}: ${r.status === 'erased' ? 'left out, because someone removed it from this brain' : r.status === 'left_out' ? `left out by a filter of the user or of this brain (${'reason' in r ? r.reason : ''})` : r.status}${r.id ? ` (${r.id})` : ''}${!item.at && r.status === 'added' ? '. No date was given. Unless the text shows one, its date stays unknown' : ''}`);
     }
     return text(`${out.join('\n')}\nSearchable now for everyone who can open "${name}". People, links and claims are worked out in the background.`);
   }));
@@ -244,13 +244,14 @@ function inParts(id: string, whole: string, passage: number | null): string[] {
 
 const linked = (what: string, all: Attached[]) => (all.length ? [`${what}: ${all.slice(-20).map((a) => `${oneLine(a.title, 100)} (${a.id}, ${day(a.at)})`).join('; ')}${all.length > 20 ? `; and ${all.length - 20} more, with search within` : ''}`] : []);
 
+const LIKELY: Partial<Record<DatedBy, string>> = { name: ', by its file name', file: ', when the file was last saved', mail: ', the day of the email it came with' };
 function show(o: Exclude<Opened, { kind: 'skill' }>): string[] {
   switch (o.kind) {
     case 'several': return ['Several things go by this name. Open the right one by id:', ...o.entities.map(entityLine)];
     case 'entity': return [o.page];
     case 'claim': return [claimLine(o.claim), ...o.claim.evidence.map((e) => `  "${e.quote}" (${e.title}, ${day(e.at)}, ${e.sourceId})`), ...(o.history.length ? ['', 'BEFORE THAT', ...o.history.map(claimLine)] : [])];
     case 'source': return [
-      `${o.source.title} (${o.source.kind}, ${day(o.source.at)}${o.source.trust === 'external' ? ', from outside' : ''})`, ...(o.source.people.length ? [`People: ${o.source.people.join('; ')}`] : []), ...(o.source.url ? [o.source.url] : []),
+      `${o.source.title} (${o.source.kind}, ${day(o.source.at)}${LIKELY[o.source.datedBy] ?? ''}${o.source.trust === 'external' ? ', from outside' : ''})`, ...(o.source.people.length ? [`People: ${o.source.people.join('; ')}`] : []), ...(o.source.url ? [o.source.url] : []),
       ...linked('Came with', o.cameWith), ...linked('Brought along', o.inside), ...linked('Rest of the conversation', o.conversation), ...(o.source.unread ? [`[${o.source.unread}]`] : []), ...(o.source.waiting === 'reading' ? ['[A document parser has still to read this file. There may be more text later.]'] : []),
       ...(o.source.replacedBy ? [`A newer version exists: ${o.source.replacedBy}`] : []), ...o.changed.map((c) => `[Changed since: "${c.quote}" -> ${c.now}]`),
       ...o.disputed.map((c) => `[Contradicted by a better source: "${c.quote}" -> ${c.now} That holds until an owner decides otherwise.]`), '', ...inParts(o.source.id, o.text, o.passage),

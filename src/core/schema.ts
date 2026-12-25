@@ -314,7 +314,13 @@ alter table sources add column sent_to text[] not null default '{}', add column 
 alter table sources add column file_name text, add column media_type text, add column file_size bigint, add column file_hash text,
   add column stored boolean not null default false, add column unread text, add column thread text,
   -- A document parser has still to read the file; reading_until is how long whoever took it may take. A filter has still to let it in: until then nobody finds it.
-  add column to_read boolean not null default false, add column to_screen boolean not null default false, add column reading_until timestamptz;
+  add column to_read boolean not null default false, add column to_screen boolean not null default false, add column reading_until timestamptz,
+  -- Where the date comes from. "added": it is only the day it was fed, to sort by, and when it was written is not known.
+  add column dated_by text not null default 'given';
+update sources set dated_by = 'added' where kind <> 'note' and at between fed_at - interval '1 minute' and fed_at + interval '1 minute';
+-- The day a source said it, which in a log or in minutes is not the same for all of it.
+alter table evidence add column said_at timestamptz;
+update evidence e set said_at = s.at from sources s where s.brain_id = e.brain_id and s.id = e.source_id and s.dated_by <> 'added';
 create index on sources (brain_id) where to_read;
 create index on sources (brain_id) where to_screen;
 create index on sources (brain_id, thread) where thread is not null;

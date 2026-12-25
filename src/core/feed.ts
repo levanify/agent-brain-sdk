@@ -1,7 +1,8 @@
 /** Taking things in and letting go of them. No model is involved: what is fed can be found at once. */
-import { BrainError, FeedInput, type ClaimId, type FeedResult, type SkillId, type SourceId, type Trust } from '../types.js';
+import { BrainError, FeedInput, type ClaimId, type DatedBy, type FeedResult, type SkillId, type SourceId, type Trust } from '../types.js';
 import { newId } from '../ids.js';
 import { dropUnsupported } from './claims.js';
+import { dateAtTop, isSure, written } from './dates.js';
 import type { BrainSql } from './db.js';
 import { mailOf, nameKey } from './entities.js';
 import { withoutRepeats, type Kept } from './mail.js';
@@ -17,6 +18,8 @@ export interface Intake {
   memberId: string | null; domains: string[];
   /** The file it was read from. With an id, the original is in the file store under it. */
   file?: { id: SourceId | null; name: string; type: string; size: number; hash: string } | undefined;
+  /** Where the date comes from, if a file was asked for it. */
+  datedBy?: DatedBy | undefined;
   /** Why no text could be taken from the file. */
   unread?: string | undefined;
   /** A document parser will read it better. Until then it is found by what there is, and not organised. */
@@ -38,6 +41,18 @@ async function answered(sql: BrainSql, title: string, people: string[], at: Date
   return rows.find((r) => r.title.replace(REPLY, '').trim().toLowerCase() === subject.toLowerCase() && new Set(r.people.map(who).filter((p) => here.has(p))).size > 1)?.thread ?? null;
 }
 
+function datedBy(at: Date | undefined, by: DatedBy | undefined, kind: string, shown: Date | null, carrier: { at: Date; dated_by: DatedBy } | undefined): { at: Date; by: DatedBy } {
+  if (at) return { at, by: by ?? 'given' };
+  if (shown) return { at: shown, by: 'text' };
+  if (carrier && carrier.dated_by !== 'added') return { at: carrier.at, by: 'mail' };
+  return { at: new Date(), by: kind === 'note' ? 'given' : 'added' };
+}
+/** The text shows when it was written, better than what was known. What was read from it already is of that day too. */
+export async function redate(sql: BrainSql, id: SourceId, at: Date): Promise<void> {
+  await sql.query(`update evidence e set said_at = $3 from sources s where e.brain_id = $1 and e.source_id = $2 and s.brain_id = $1 and s.id = $2 and e.said_at is not distinct from (${written('s')})`, [sql.brainId, id, at]);
+  await sql.query(`update sources set at = $3, dated_by = 'text' where brain_id = $1 and id = $2`, [sql.brainId, id, at]);
+}
+
 export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<FeedResult> {
   const input = FeedInput.parse({ ...raw, text: raw.text || (ctx.unread ? '-' : raw.text) });
   input.key = sameKey(input.key);
@@ -49,8 +64,8 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
   await sql.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`${brainId}:${input.key}`]);
   if ((await sql.query('select 1 from tombstones where brain_id = $1 and key_hash = $2', [sql.brainId, sha(input.key)])).count) return { id: null, status: 'erased' };
 
-  const carrier = input.attachedTo ? (await sql.query<{ id: SourceId; author: string | null; people: string[]; at: Date; trust: Trust; to_screen: boolean }>(
-    'select id, author, people, at, trust, to_screen from sources where brain_id = $1 and key = $2 and replaced_by is null', [sql.brainId, sameKey(input.attachedTo)])).rows[0] : undefined;
+  const carrier = input.attachedTo ? (await sql.query<{ id: SourceId; author: string | null; people: string[]; at: Date; dated_by: DatedBy; trust: Trust; to_screen: boolean }>(
+    'select id, author, people, at, dated_by, trust, to_screen from sources where brain_id = $1 and key = $2 and replaced_by is null', [sql.brainId, sameKey(input.attachedTo)])).rows[0] : undefined;
   if (input.attachedTo && !carrier) throw new BrainError('not_found', `Nothing with the key "${oneLine(input.attachedTo, 80)}" is here to attach this to. Feed that first.`);
   const attach = (child: SourceId, brought: boolean) => carrier && carrier.id !== child ? sql.query(
     'insert into attachments (brain_id, parent_id, child_id, name, brought) values ($1, $2, $3, $4, $5) on conflict do nothing', [sql.brainId, carrier.id, child, ctx.file?.name ?? input.title, brought]) : null;
@@ -78,7 +93,9 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
   const line = (s: string) => oneLine(clean(s, 300));
   const title = line(input.title) || 'Untitled';
   const author = input.author ? line(input.author) : carrier?.author ?? null;
-  const at = input.at ?? carrier?.at ?? new Date();
+  // What someone notes down is of today. Anything else may be years old, so without a date it has none.
+  const day = datedBy(input.at, ctx.datedBy, input.kind, input.at || !text ? null : dateAtTop(text), carrier);
+  const { at } = day;
   const [to, cc] = [input.to.map(line), input.cc.map(line)];
   const people = [...new Set([...(author ? [author] : []), ...to, ...cc, ...input.people.map(line)])];
   // A file is no better known than the mail it came with, whoever its own properties name.
@@ -95,10 +112,10 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
   }
   const toScreen = Boolean(ctx.toScreen || carrier?.to_screen);
   await sql.query(
-    `insert into sources (brain_id, id, key, version, kind, title, author, people, at, url, text, text_hash, trust, why, fed_by, sent_to, copied_to, thread, file_name, media_type, file_size, file_hash, stored, unread, to_read, to_screen, organised_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, case when $27 then now() end)`,
+    `insert into sources (brain_id, id, key, version, kind, title, author, people, at, url, text, text_hash, trust, why, fed_by, sent_to, copied_to, thread, file_name, media_type, file_size, file_hash, stored, unread, to_read, to_screen, dated_by, organised_at)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, case when $28 then now() end)`,
     [sql.brainId, id, input.key, (old?.version ?? 0) + 1, input.kind, title, author, people, at, input.url ?? null, text, hash, trust, clean(input.why, 500), ctx.memberId, to, cc, thread,
-      ctx.file?.name ?? null, ctx.file?.type ?? null, ctx.file?.size ?? null, ctx.file?.hash ?? null, Boolean(ctx.file?.id), unread, Boolean(ctx.toRead), toScreen, !text && !ctx.toRead]);
+      ctx.file?.name ?? null, ctx.file?.type ?? null, ctx.file?.size ?? null, ctx.file?.hash ?? null, Boolean(ctx.file?.id), unread, Boolean(ctx.toRead), toScreen, day.by, !text && !ctx.toRead]);
   if (ctx.file?.id) await sql.query('delete from loose_files where brain_id = $1 and id = $2', [sql.brainId, id]);
   if (old) {
     // The old version stays readable as history, but answers come from the new one.
@@ -153,13 +170,15 @@ async function unindex(sql: BrainSql, id: SourceId): Promise<void> {
 
 /** The text a document parser took from a file, or why it could not. What the simple reader had stays if it is all there is. */
 export async function setText(sql: BrainSql, id: SourceId, read: { text: string } | { unread: string }): Promise<void> {
-  const s = (await sql.query<{ text: string; to_screen: boolean }>('select text, to_screen from sources where brain_id = $1 and id = $2 and replaced_by is null for update', [sql.brainId, id])).rows[0];
+  const s = (await sql.query<{ text: string; to_screen: boolean; dated_by: DatedBy }>('select text, to_screen, dated_by from sources where brain_id = $1 and id = $2 and replaced_by is null for update', [sql.brainId, id])).rows[0];
   if (!s) return;
   const found = 'text' in read ? clean(read.text, Infinity) : '';
   // Half of what the simple reader saw is no better reading.
   const text = found.length >= s.text.length / 2 ? found || s.text : s.text;
   const unread = text ? null : 'unread' in read ? oneLine(read.unread, 300) : 'It holds no text.';
   await sql.query('update sources set text = $3, unread = $4, to_read = false, read_to = 0, organised_at = case when $5 then now() end where brain_id = $1 and id = $2', [sql.brainId, id, text, unread, !text]);
+  const shown = isSure(s.dated_by) ? null : dateAtTop(text);
+  if (shown) await redate(sql, id, shown);
   if (!s.to_screen) await index(sql, id);
 }
 

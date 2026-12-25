@@ -173,7 +173,7 @@ export const oneLine = (text: string, max = Infinity): string => {
 };
 
 const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-export const day = (at: Date | string): string => DAY.format(new Date(at));
+export const day = (at: Date | string | null): string => (at === null ? 'date unknown' : DAY.format(new Date(at)));
 
 export interface Passage { n: number; heading: string; text: string }
 

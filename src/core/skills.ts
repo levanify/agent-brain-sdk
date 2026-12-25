@@ -58,7 +58,7 @@ async function material(sql: BrainSql): Promise<Row[] | null> {
     `select count(*)::int as n from sources s where brain_id = $1 and replaced_by is null and trust >= $2 and fed_at > coalesce((select max(at) from audit where brain_id = $1 and action = 'skills_sought'), '-infinity')`, [sql.brainId, TRUST.internal]);
   if (!fresh.rows[0]!.n) return null;
   const { rows } = await sql.query<Row>(
-    `select id, kind, title, author, people, trust, at, text, fed_by from sources where brain_id = $1 and replaced_by is null and trust >= $2 order by at desc limit ${READ_SOURCES}`, [sql.brainId, TRUST.internal]);
+    `select id, kind, title, author, people, trust, at, text, fed_by from sources where brain_id = $1 and replaced_by is null and trust >= $2 and dated_by <> 'added' order by at desc limit ${READ_SOURCES}`, [sql.brainId, TRUST.internal]);
   return rows.length >= LEAST.sources ? rows.reverse().map((r) => ({ ...r, text: partsOf(r, [])[0]!.text })) : null;
 }
 
