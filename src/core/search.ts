@@ -24,6 +24,14 @@ const CANDIDATES = 2000;
 /** How many of the best documents are looked at passage by passage, and what the best passage adds. */
 const CLOSER = 100;
 const PASSAGE_SHARE = 0.5;
+/**
+ * One line in a thick handbook hardly counts in the score of the whole. So documents that hold most of what was asked are
+ * looked at as well, however long, and a passage can carry its document alone, at this share of its own score.
+ */
+const FULLEST = 30;
+const PASSAGE_ALONE = 0.7;
+/** No passage of so many words is long, also not among chat messages of ten. */
+const NOT_LONG = 100;
 /** What a place in the ranking by meaning counts, next to one by words. As equals, meaning pushed out good word matches in a large brain. */
 const MEANING = 0.5;
 const K1 = 1.2;
@@ -251,18 +259,18 @@ async function rankPassages(sql: BrainSql, asked: string[], extra: string[], vec
     source_parts: 't.id, (select s.trust from sources s where s.brain_id = t.brain_id and s.id = t.source_id) as trust, t.source_id as source, t.n as part',
   }, asked, extra, within, (r) => r.source);
   const weight = new Map(weights.keys.map((k) => [k.slice(k.indexOf(':') + 1), weights.idf.get(k)!]));
-  const units = hits.slice(0, CLOSER);
+  const units = [...hits.slice(0, CLOSER), ...hits.slice(CLOSER).sort((x, y) => y.covered - x.covered || y.score - x.score).slice(0, FULLEST)];
   const unitOf = new Map(units.map((h) => [`${h.source}/${h.part}`, h]));
   const rows = units.length ? (await sql.query<Row<PassageId> & Unit>(
     `select t.id, t.source_id as source, u.part, t.length, hit.words, hit.counts from unnest($3::text[], $4::int[]) u(source, part)
        cross join lateral (select * from passages p where p.brain_id = $1 and p.source_id = u.source and p.n >= u.part * ${PART} and p.n < (u.part + 1) * ${PART} offset 0) t ${HELD} where hit.words is not null`,
     [sql.brainId, weights.keys, units.map((h) => h.source), units.map((h) => h.part)])).rows : [];
-  const average = rows.reduce((sum, r) => sum + r.length, 0) / (rows.length || 1);
+  const average = Math.max(NOT_LONG, rows.reduce((sum, r) => sum + r.length, 0) / (rows.length || 1));
   const best = new Map<SourceId, PassageHit>();
   for (const r of rows) {
     const s = score(r, weights, average);
     const unit = unitOf.get(`${r.source}/${r.part}`)!;
-    const all = unit.score + PASSAGE_SHARE * s.score;
+    const all = Math.max(unit.score, PASSAGE_ALONE * s.score) + PASSAGE_SHARE * s.score;
     if (all > (best.get(r.source)?.score ?? 0)) best.set(r.source, { id: r.id, source: r.source, trust: unit.trust, covered: s.covered, score: all });
   }
   const lexical = [...best.values()].sort((a, b) => b.score - a.score);
@@ -288,12 +296,12 @@ function fuse<T extends Hit<string>>(lexical: T[], near: T[], key: (h: T) => str
 
 async function loadPassages(sql: BrainSql, ids: PassageId[]) {
   if (!ids.length) return [];
-  const { rows } = await sql.query<{ id: PassageId; source_id: SourceId; n: number; heading: string; text: string; title: string; kind: SourceKind; author: string | null; sent_to: string[]; file: string | null; at: Date | null; trust: Trust }>(
-    `select p.id, p.source_id, p.n, p.heading, p.text, s.title, s.kind, s.author, s.sent_to, case when s.stored then s.file_name end as file, ${written('s')} as at, s.trust from passages p join sources s on s.brain_id = p.brain_id and s.id = p.source_id
+  const { rows } = await sql.query<{ id: PassageId; source_id: SourceId; n: number; heading: string; text: string; title: string; kind: SourceKind; author: string | null; sent_to: string[]; copied_to: string[]; file: string | null; at: Date | null; trust: Trust }>(
+    `select p.id, p.source_id, p.n, p.heading, p.text, s.title, s.kind, s.author, s.sent_to, s.copied_to, case when s.stored then s.file_name end as file, ${written('s')} as at, s.trust from passages p join sources s on s.brain_id = p.brain_id and s.id = p.source_id
       where p.brain_id = $1 and p.id = any($2::text[])`, [sql.brainId, ids]);
   const changed = await changes(sql, rows.map((r) => r.source_id));
   return ids.flatMap((id) => rows.filter((r) => r.id === id).map((r) => ({
-    id, sourceId: r.source_id, n: r.n, title: r.title, kind: r.kind, author: r.author, to: r.sent_to, file: r.file, at: r.at?.toISOString() ?? null, trust: trustName(r.trust), heading: r.heading, text: r.text,
+    id, sourceId: r.source_id, n: r.n, title: r.title, kind: r.kind, author: r.author, to: r.sent_to, cc: r.copied_to, file: r.file, at: r.at?.toISOString() ?? null, trust: trustName(r.trust), heading: r.heading, text: r.text,
     ...split(changed.filter((c) => c.source_id === r.source_id && squash(r.text).includes(squash(c.quote)))),
   })));
 }

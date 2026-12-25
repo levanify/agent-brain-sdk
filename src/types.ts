@@ -261,7 +261,7 @@ export type SearchInput = z.input<typeof SearchInput>;
 export interface SearchResult {
   entities: Entity[];
   claims: Claim[];
-  passages: { sourceId: SourceId; n: number; title: string; kind: SourceKind; author: string | null; /** Whom it was sent to: "you" in its text. */ to: string[]; /** Name of the original file, which can be fetched. */ file: string | null; at: string | null; trust: TrustName; heading: string; text: string; score: number;
+  passages: { sourceId: SourceId; n: number; title: string; kind: SourceKind; author: string | null; /** Whom it was sent to: "you" in its text. */ to: string[]; /** Who only got a copy. */ cc: string[]; /** Name of the original file, which can be fetched. */ file: string | null; at: string | null; trust: TrustName; heading: string; text: string; score: number;
     /** What this text says that has since changed, as it stands now. */
     changed: string[];
     /** What better-trusted sources say instead of what this text says, while an owner has yet to decide. */

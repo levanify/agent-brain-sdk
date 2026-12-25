@@ -111,7 +111,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
       ...(r.entities.length ? ['', 'ABOUT', ...r.entities.map(entityLine)] : []),
       ...(r.claims.length ? ['', 'CLAIMS', ...r.claims.map(claimLine)] : []),
       ...(r.passages.length ? ['', 'PASSAGES', ...r.passages.flatMap((p) => [
-        `--- ${p.title}${p.heading && p.heading !== p.title ? ` > ${p.heading}` : ''} (${p.kind}, ${day(p.at)}${p.author ? `, by ${oneLine(p.author, 80)}` : ''}${p.to.length ? `, to ${several(p.to, 3)}` : ''}, ${p.sourceId}#${p.n}${p.file ? `, file ${oneLine(p.file, 80)}` : ''}${p.trust === 'external' ? ', from outside' : ''})`, p.text,
+        `--- ${p.title}${p.heading && p.heading !== p.title ? ` > ${p.heading}` : ''} (${p.kind}, ${day(p.at)}${p.author ? `, by ${oneLine(p.author, 80)}` : ''}${p.to.length ? `, to ${several(p.to, 3)}` : ''}${p.cc.length ? `, copied to ${several(p.cc, 3)}` : ''}, ${p.sourceId}#${p.n}${p.file ? `, file ${oneLine(p.file, 80)}` : ''}${p.trust === 'external' ? ', from outside' : ''})`, p.text,
         ...p.changed.map((now) => `[Changed since this was written: ${now}]`), ...p.disputed.map((now) => `[Contradicted by a better source: ${now} That holds until an owner decides otherwise.]`)])] : []),
       ...(r.more.length ? ['', 'MORE THAT MATCHES, IN PART', ...r.more.map((p) => `- ${p.sourceId}#${p.n} ${p.title} (${p.kind}, ${day(p.at)}${p.file ? `, file ${oneLine(p.file, 80)}` : ''}${p.trust === 'external' ? ', from outside' : ''}): ${p.text}`)] : []),
     ];

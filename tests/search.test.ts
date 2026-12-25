@@ -55,6 +55,16 @@ it('finds a document whose parts answer together, ahead of one that repeats a si
   expect(r.passages[0]!.title).toBe('Site handbook');
   expect(r.passages.filter((p) => p.title === 'Site handbook')).toHaveLength(1);
 });
+it('finds one line in the middle of a thick handbook among many short notes on the same thing', async () => {
+  const { brain: b } = await newBrain(db);
+  const rules = Array.from({ length: 1500 }, (_, i) => `${i + 1}. Gates are shut when nobody is there, and lamps are checked before each trip by team ${i % 9}.`);
+  rules.splice(700, 0, 'The code for the diesel pump is with the manager. Nobody takes more than 300 litres at once.');
+  await b.feed({ key: 'doc:handbook', title: 'Yard handbook', text: rules.join('\n\n') });
+  for (let i = 0; i < 140; i++) await b.feed({ key: `note:${i}`, title: `Note ${i}`, text: `Diesel is dear again, and diesel will stay dear. ${['The limit on the card is the same.', 'The van is back.', 'The pump is fine.'][i % 3]}` });
+  const r = await b.search({ query: 'how many litres of diesel may someone take from the pump at once, limit' });
+  expect(r.passages.slice(0, 3).find((p) => p.title === 'Yard handbook')?.text).toContain('300 litres');
+});
+
 it('forgets the words of a version that was replaced', async () => {
   const own = (await newBrain(db)).brain;
   await own.feed({ key: 'd:1', kind: 'document', title: 'Plan', text: 'We meet at the lighthouse.' });
