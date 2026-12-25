@@ -2,56 +2,74 @@
 
 ## An agent platform of your own
 
-A brain is one more MCP server: `<url>/mcp` over streamable HTTP, with `Authorization: Bearer ab_...`. Use the key of the person the conversation belongs to, so what they feed and correct carries their name.
+The brains are one more MCP server: `<url>/mcp` over streamable HTTP. An agent signs in there by itself, as [MCP describes](https://modelcontextprotocol.io/specification/latest/basic/authorization), and acts for the person who allowed it. Then what it feeds and corrects carries their name, and it opens what they can open.
 
-Give a reader's key where agents should only ask: they are then not offered `feed` or `correct`. With several brains, add one server each and name them for their topic, like `brain_emerging_tech`.
+One address holds all of the person's brains, so there is one sign-in, and a brain that is shared tomorrow is there tomorrow. Every tool takes `brain`, a name or an id, which is needed only when there are several. For an agent that needs one, use `<url>/mcp/<brain id>`: it then never has to say which. That is a shortcut and no limit: the same token opens the other brains at their own addresses.
+
+An agent that was allowed only to read is not offered `feed` or `correct`.
+
+**If your app has its own people**, set `HOST_APP_URL` and `HOST_APP_SECRET`, and they need no second account. The [Agent Access documentation](https://github.com/levanify/agent-access-sdk) says what your app has to answer.
 
 **With [agent-memory-sdk](https://github.com/levanify/agent-memory-sdk):** mount both. Memory is what one person's agents picked up by themselves. The brain is what the team chose to keep. Nothing moves between them by itself.
 
 ## Claude Agent SDK
 
+`token` is what the agent got when its person allowed it, or the agent key that `agent-brain connect` prints.
+
 ```ts
 query({ prompt, options: {
-  mcpServers: { brain: { type: 'http', url: `${url}/mcp`, headers: { Authorization: `Bearer ${key}` } } },
+  mcpServers: { brain: { type: 'http', url: `${url}/mcp`, headers: { Authorization: `Bearer ${token}` } } },
   allowedTools: ['mcp__brain__*'],
 } });
 ```
 
 ## HTTP
 
-Every request takes `Authorization: Bearer ab_...`. Errors are `{"error":{"code","message"}}`.
+Every request takes an agent's `Authorization: Bearer ...`, or the cookie of someone signed in. Errors are `{"error":{"code","message"}}`. A brain that is not shared with them answers 404, like one that does not exist.
+
+| Request | What it does |
+|---|---|
+| `GET /v1/me` | who is asking, and their organisations |
+| `GET /v1/brains` | the brains they can open, with their role |
+| `POST /v1/brains` `{name, purpose?, domains?, organization?}` | create one. Someone in several organisations says for which. People only |
+
+The rest is about one brain, under `/v1/brains/:brain`:
 
 | Request | What it does | Who |
 |---|---|---|
-| `GET /v1/overview` | numbers, latest sources, skills | reader |
-| `POST /v1/search` `{query, history?, limit?}` | entities, claims, passages, and `more`: the next best originals in a line each | reader |
-| `GET /v1/open/:id` | an id or a name | reader |
-| `GET /v1/related?from=&to=&hops=` | links, or a path | reader |
-| `GET /v1/entities` `/sources` `/skills` `/graph` `/gaps` `/terms` `/rules` `/members` `/export` | lists | reader |
-| `POST /v1/feed` `{key, kind, title, text, author?, people?, at?, url?, external?, why?}` | one source | editor |
-| `POST /v1/files?name=&external=` with the file as the body | one file | editor |
-| `POST /v1/claims/:id/correct` `{text}` or `{wrong: true}` | correct a claim | editor |
-| `POST /v1/rules`, `DELETE /v1/rules/:id`, `DELETE /v1/gaps/:id` | feeding | editor |
-| `DELETE /v1/sources/:id` | erase | whoever fed it, or an owner |
-| `POST /v1/tend` | organise now | editor |
-| `GET /v1/review`, `POST /v1/review` `{id, approve}` | what is waiting, and decide | owner |
-| `POST /v1/terms`, `PATCH /v1/brain`, `POST /v1/members`, `DELETE /v1/members/:id`, `POST /v1/entities/:id/separate` | look after it | owner |
-| `POST /v1/keys` `{label}` | another key for yourself | reader |
+| `GET /overview` | numbers, latest sources, skills | viewer |
+| `POST /search` `{query, history?, limit?}` | entities, claims, passages, and `more`: the next best originals in a line each | viewer |
+| `GET /open/:id` | an id or a name | viewer |
+| `GET /related?from=&to=&hops=` | links, or a path | viewer |
+| `GET /entities` `/sources` `/skills` `/graph` `/gaps` `/terms` `/rules` `/export` | lists | viewer |
+| `POST /feed` `{key, kind, title, text, author?, people?, at?, url?, external?, why?}` | one source | editor |
+| `POST /files?name=&external=` with the file as the body | one file | editor |
+| `POST /claims/:id/correct` `{text}` or `{wrong: true}` | correct a claim | editor |
+| `POST /rules`, `DELETE /rules/:id`, `DELETE /gaps/:id` | feeding | editor |
+| `DELETE /sources/:id` | erase | whoever fed it, or an owner. Never an agent |
+| `POST /tend` | organise now | editor |
+| `GET /review`, `POST /review` `{id, approve}` | what is waiting, and decide | owner, never an agent |
+| `POST /terms`, `PATCH /` `{name?, purpose?, domains?}`, `POST /entities/:id/separate` | look after it | owner, never an agent |
+| `DELETE /` | delete the brain and all in it | owner, never an agent |
+| `GET`, `POST`, `DELETE /sharing` | what the `<agent-share>` element of Agent Access asks | to change it: owner, never an agent |
 
-A connector of your own only needs `/v1/feed` with a stable `key`. Feeding the same thing twice does nothing, so it can simply start over after a failure.
+A connector of your own only needs `/feed` with a stable `key`. Feeding the same thing twice does nothing, so it can simply start over after a failure.
 
 ## In your own code
 
 ```ts
-import { Brain, createBrain, openDb, organiserFrom } from 'agent-brain-sdk';
+import { Brain, createBrain, openDb, organiserFrom, projectOf } from 'agent-brain-sdk';
+import { readPeople } from '@agent-access/client';
 
+const people = readPeople(process.env, projectOf('https://brain.example.com'));
+const mei = await people.identity('usr_1');             // or people.who(request)
 const db = await openDb('./data');                      // or postgres://...
-const { brain, member } = await createBrain(db, { slug: 'robotics', name: 'Robotics' }, 'Mei');
-const mine = new Brain(db, { organiser: organiserFrom('claude/haiku'), embedder: null }, { brain, member });
+const caller = await createBrain(db, mei, { name: 'Robotics' });   // later: openBrain(db, mei, id)
+const mine = new Brain(db, { organiser: organiserFrom('claude/haiku'), embedder: null }, caller);
 
 await mine.feed({ key: 'note:1', kind: 'note', title: 'Call with Priya', text: '...' });
 await mine.tend();
 const found = await mine.search({ query: 'What did Priya say?' });
 ```
 
-Only one process can open a folder. Use a Postgres server with the `vector` extension to share one.
+`createApp({ db, models, people, origin, webDir })` is the whole server. Only one process can open a folder. Use a Postgres server with the `vector` extension to share one.

@@ -5,6 +5,9 @@ description: Use when a question may depend on what the team knows, such as peop
 
 # Ask the brain
 
+There may be several brains. Then `search` with no query lists them: name the one that fits the question in
+`brain`, and ask a second one if the first does not know.
+
 1. Call `search` with the names and specific words in the question. Set `history` to true for questions
    about the past, or about what changed.
 2. If the answer is thin, search again with other words, `open` the most promising page or source, or use
