@@ -58,6 +58,8 @@ export type SourceKind = z.infer<typeof SourceKind>;
 
 /** Not a limit on what a brain can understand, but on what one request may hold in memory. Too long is refused, never cut. */
 export const MAX_SOURCE_CHARS = 100_000_000;
+/** Lists out of real mail hold empty entries. One of those is no reason to refuse the mail. */
+const Lines = (max: number) => z.array(z.string().trim().max(max)).max(5000).default([]).transform((all) => all.filter(Boolean));
 export const FeedInput = z.object({
   /**
    * A stable name for the original: a message id, a file's URL, a meeting id. Feeding the same key
@@ -70,15 +72,15 @@ export const FeedInput = z.object({
   /** Who wrote it, ideally with an address: "Mei Lin Tan <mei@example.com>". */
   author: Line(300).optional(),
   /** Everyone present or named on it. Whoever is in `author`, `to` or `cc` need not be repeated. */
-  people: z.array(Line(300)).max(5000).default([]),
+  people: Lines(300),
   /** Whom an email or message was sent to: "you" in its text. */
-  to: z.array(Line(300)).max(5000).default([]),
+  to: Lines(300),
   /** Who only got a copy. */
-  cc: z.array(Line(300)).max(5000).default([]),
+  cc: Lines(300),
   /** The key of the email or archive this came with. Its sender, date and trust hold for this too. */
   attachedTo: Line(500).optional(),
   /** Message ids of the conversation an email is part of, the first one first. */
-  thread: z.array(Line(500)).max(5000).default([]),
+  thread: Lines(500),
   /** When it was written or held, which may be long before it is fed. Leave it out if you do not know: the text may say it. */
   at: z.coerce.date().optional(),
   url: z.url({ protocol: /^https?$/ }).max(2000).optional(),

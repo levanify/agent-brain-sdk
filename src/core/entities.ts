@@ -145,19 +145,22 @@ export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, may
   const whole = !isPerson || own.some(isWhole);
   const wholly = (k: Known) => !isPerson || [k.name, ...k.names].some(isWhole);
 
+  // The number of a known one is easily mistaken for the next in the list. If the name is not its own but that of another, the name counts.
+  const known = seen.known && !agree(seen.known) && !seen.renamed && (await byKeys(sql, [nameKey(seen.name)])).some((k) => k.type === seen.type && k.id !== seen.known!.id) ? null : seen.known;
+
   // An address and a name together identify. An address alone may be shared, by a couple or by someone's assistant.
   const at = mail ? await byKeys(sql, [mailNameKey(mail)]) : [];
-  let id: EntityId | null = at.find((k) => agree(k) || k.id === seen.known?.id)?.id ?? null;
+  let id: EntityId | null = at.find((k) => agree(k) || k.id === known?.id)?.id ?? null;
   const sharing = id ? [] : at.filter((k) => k.type === seen.type);
   const strangers = (k: Known) => isPerson && !!mail && k.mails.length > 0 && !k.mails.includes(mail);
 
-  if (!id && seen.known) {
-    const k = seen.known;
+  if (!id && known) {
+    const k = known;
     if (strangers(k)) doubts.push({ id: k.id, reason: `Same name, different address: ${k.mails.join(', ')} and ${seen.mail}.` });
     // A David who turns out to be David Tan may as well be David Lim.
     else if (whole && !wholly(k)) doubts.push({ id: k.id, reason: `"${k.name}" is all that is known of the one, and it fits "${seen.name}".` });
     else if (agree(k)) {
-      const fresh = keys.filter((key) => ![k.name, ...k.names].some((m) => namesAgree(key, m)));
+      const fresh = nameKeys(own).filter((key) => ![k.name, ...k.names].some((m) => namesAgree(key, m)));
       if (!fresh.length || await mayRename(k.id)) id = k.id;
       else doubts.push({ id: k.id, reason: `A source from outside says "${k.name}" is also called "${seen.name}".` });
     } else if (await mayRename(k.id)) id = k.id;
@@ -179,13 +182,24 @@ export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, may
     const near = [...seen.shown, ...(isPerson ? await mentioned(sql, seen.name, [seen.name], 12) : [])].filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i);
     // It may still be one of those shown, or met a moment ago, under a name that is shorter or has a slip in it. That is for an owner to say.
     const alike = (k: Known) => [k.name, ...k.names].some((m) => nearlySame(m, seen.name) || (isPerson && (maybeSame(m, seen.name) || (whole && isWhole(m) && namesAgree(m, seen.name))))) || (NAMED.has(seen.type) && (isPerson ? !whole || !wholly(k) : true) && startsAlike(k.name, seen.name));
-    for (const k of near.filter((x) => x.type === seen.type && !strangers(x) && !seen.not.includes(x.id) && !doubts.some((d) => d.id === x.id) && alike(x)).slice(0, MOST_ASKED)) doubts.push({ id: k.id, reason: `"${seen.name}" may be "${k.name}".` });
+    // "David", and it is neither David Tan nor David Lim: that means as often that the organiser cannot tell which.
+    const unsure = isPerson && !whole && seen.not.length > 1;
+    for (const k of near.filter((x) => x.type === seen.type && !strangers(x) && (unsure || !seen.not.includes(x.id)) && !doubts.some((d) => d.id === x.id) && alike(x)).slice(0, MOST_ASKED)) doubts.push({ id: k.id, reason: `"${seen.name}" may be "${k.name}".` });
   }
+  // "Team 1" is somebody else in the next document, and one and the same in this one.
+  if (!id && !keys.length) id = (await sql.query<{ id: EntityId }>('select e.id from names n join entities e on e.brain_id = n.brain_id and e.id = n.entity_id where n.brain_id = $1 and n.key = $2 and n.source_id = $3 and e.type = $4 limit 1', [sql.brainId, nameKey(seen.name), sourceId, seen.type])).rows[0]?.id ?? null;
   if (!id) {
     id = newId('entity');
     await sql.query('insert into entities (brain_id, id, type, name) values ($1, $2, $3, $4)', [sql.brainId, id, seen.type, seen.name]);
   } else if (seen.renamed) await sql.query('update entities set name = $3 where brain_id = $1 and id = $2', [sql.brainId, id, seen.name]);
 
+  // "Corvane, also called Orion", where Orion is a company of its own: the organiser is wrong, or they are one. That is for an owner to say.
+  if (!isPerson) for (const n of own.slice(1)) {
+    const others = (await byKeys(sql, nameKeys([n], false))).filter((k) => k.type === seen.type && k.id !== id && joined(nameKey(k.name)) === joined(nameKey(n)) && !agreeWith(seen.name, k));
+    if (!others.length) continue;
+    own.splice(own.indexOf(n), 1);
+    for (const k of others) doubts.push({ id: k.id, reason: `The organiser thinks "${seen.name}" is also called "${n}".` });
+  }
   for (const k of sharing) doubts.push({ id: k.id, reason: `Different names, one address: ${mail}.` });
   const names = [...own.flatMap((n) => [...new Set([nameKey(n), ...nameKeys([n], isPerson)])].map((k) => [k, n])), ...(mail ? [[mailNameKey(mail), mail]] : [])].filter(([k]) => k);
   for (const [key, name] of names) await sql.query('insert into names (brain_id, entity_id, key, name, source_id) values ($1, $2, $3, $4, $5) on conflict do nothing', [sql.brainId, id, key, name, sourceId]);
@@ -210,6 +224,7 @@ export async function alsoAt(sql: BrainSql, id: EntityId, name: string, mail: st
   }
 }
 
+const agreeWith = (name: string, k: Known): boolean => [k.name, ...k.names].some((m) => namesAgree(name, m));
 /** A name with its last word first, or its first word last: "Tan, David" and "David Tan". */
 const turned = (key: string): string[] => { const w = key.split(' '); return [...new Set([key, [...w.slice(1), w[0]!].join(' '), [w.at(-1)!, ...w.slice(0, -1)].join(' ')])]; };
 /** One name is the beginning of the other, as "Kestrel" is of "Kestrel Robotics", or its end after a word that says what it is, as in "Project Lantern". */

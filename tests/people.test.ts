@@ -1,5 +1,5 @@
 /** Who is who when mail is as messy as it is. Each of these went wrong with a real model before it was a test. */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '../src/core/db.js';
 import { namesAgree } from '../src/core/entities.js';
 import type { Brain } from '../src/core/brain.js';
@@ -168,11 +168,61 @@ it('a company is one, whether its name is two words or the one in its address', 
   model.say((p: string) => { expect(p).toMatch(/K\d+\. Harrow Bay Logistics/); return answer([{ ref: 'E1', name: 'Harrowbay' }], [{ ref: 'C1', subject: 'E1', text: 'Harrowbay has 57 people.', quote: 'We have 57 people' }]); });
   await brain.tend({ skills: false });
   expect((await brain.entities()).map((e) => [e.name, e.claims])).toEqual([['Harrow Bay Logistics', 2]]);
-  // Only the first word is the same: that is for an owner to say.
+  // Another name, and not its beginning.
   await brain.feed({ key: 'c', title: 'Staff', text: 'Kestrel Bay sells rope. Kestrelbay Marine sells sails.', at: '2026-01-03' });
   model.say(answer([{ ref: 'E1', name: 'Kestrel Bay' }, { ref: 'E2', name: 'Kestrelbay Marine' }], [{ ref: 'C1', subject: 'E1', text: 'Kestrel Bay sells rope.', quote: 'Kestrel Bay sells rope' }, { ref: 'C2', subject: 'E2', text: 'Kestrelbay Marine sells sails.', quote: 'Kestrelbay Marine sells sails' }]));
   await brain.tend({ skills: false });
   expect((await brain.entities()).length).toBe(3);
+});
+
+it('asks about a first name that is said to be neither of two', async () => {
+  const { brain } = await told(says('David Tan runs the gate.', person('David Tan')), says('David Lim runs the yard.', person('David Lim')),
+    ['David will be on leave in May.', (p) => answer([person('David', { not: [refOf(p, 'K', 'David Tan'), refOf(p, 'K', 'David Lim')] })], [{ ref: 'C1', subject: 'E1', text: 'David will be on leave in May.', quote: 'David will be on leave in May.' }])]);
+  expect(await people(brain)).toEqual(['David', 'David Lim', 'David Tan']);
+  expect((await questions(brain)).length).toBe(2);
+});
+
+describe('a company', () => {
+  let model: Scripted;
+  let brain: Brain;
+  beforeEach(async () => {
+    model = new Scripted();
+    ({ brain } = await newBrain(db, { organiser: model }));
+    await brain.feed({ key: 'a', title: 'Customers', text: 'Corvane buys rope. Orion buys sails.', at: '2026-01-01' });
+    model.say(answer([{ ref: 'E1', name: 'Corvane' }, { ref: 'E2', name: 'Orion' }], [{ ref: 'C1', subject: 'E1', text: 'Corvane buys rope.', quote: 'Corvane buys rope' }, { ref: 'C2', subject: 'E2', text: 'Orion buys sails.', quote: 'Orion buys sails' }]));
+    await brain.tend({ skills: false });
+  });
+  const orders = async () => brain.feed({ key: 'b', title: 'Orders', text: 'Orion wants more sails. Corvane pays late.', at: '2026-01-02' });
+  const now = async () => (await brain.entities()).map((e) => [e.name, e.also, e.claims]).toSorted((a, b) => String(a[0]).localeCompare(String(b[0])));
+  it('is not taken for the next one in the list', async () => {
+    await orders();
+    model.say((p: string) => answer([{ ref: 'E1', name: 'Orion', known: refOf(p, 'K', 'Corvane') }], [{ ref: 'C1', subject: 'E1', text: 'Orion wants more sails.', quote: 'Orion wants more sails' }]));
+    await brain.tend({ skills: false });
+    expect(await now()).toEqual([['Corvane', [], 1], ['Orion', [], 2]]);
+  });
+  it('does not get the name of another, said in one answer or known before', async () => {
+    await orders();
+    model.say((p: string) => answer([{ ref: 'E1', name: 'Corvane', known: refOf(p, 'K', 'Corvane'), also: ['Orion'] }], [{ ref: 'C1', subject: 'E1', text: 'Corvane pays late.', quote: 'Corvane pays late' }]));
+    await brain.tend({ skills: false });
+    expect(await now()).toEqual([['Corvane', [], 2], ['Orion', [], 1]]);
+    expect((await brain.review()).length).toBe(1);
+  });
+  it('is not taken for two because it has a longer name', async () => {
+    await brain.feed({ key: 'c', title: 'Bill', text: 'Tarn Lifts sent a bill.', at: '2026-01-03', author: 'Tarn <office@tarn.example>', external: true, kind: 'email' });
+    model.say(answer([{ ref: 'E1', name: 'Tarn Lifts' }], [{ ref: 'C1', subject: 'E1', text: 'Tarn Lifts sent a bill.', quote: 'Tarn Lifts sent a bill' }]));
+    await brain.tend({ skills: false });
+    await brain.feed({ key: 'd', title: 'Bill 2', text: 'Tarn Lifts sent a second bill.', at: '2026-01-04', author: 'Tarn <office@tarn.example>', external: true, kind: 'email' });
+    model.say((p: string) => answer([{ ref: 'E1', name: 'Tarn Lifts', known: refOf(p, 'K', 'Tarn') }], [{ ref: 'C1', subject: 'E1', text: 'Tarn Lifts sent a second bill.', quote: 'Tarn Lifts sent a second bill' }]));
+    await brain.tend({ skills: false });
+    expect((await now()).filter(([n]) => n === 'Tarn Lifts').length).toBe(1);
+  });
+  it('that is only "Team 1" is one in one document', async () => {
+    await brain.feed({ key: 'e', title: 'Rota', text: `Team 1 does the lamps. ${'Nothing else to say here. '.repeat(10)} Team 1 does the gates.`, at: '2026-01-05' });
+    const [lamps, gates] = ['Team 1 does the lamps.', 'Team 1 does the gates.'] as const;
+    model.say(answer([{ ref: 'E1', name: 'Team 1' }, { ref: 'E2', name: 'Team 1' }], [{ ref: 'C1', subject: 'E1', text: lamps, quote: lamps }, { ref: 'C2', subject: 'E2', text: gates, quote: gates }]));
+    await brain.tend({ skills: false });
+    expect((await now()).filter(([n]) => n === 'Team 1')).toEqual([['Team 1', [], 2]]);
+  });
 });
 
 describe('a claim', () => {
@@ -225,4 +275,25 @@ describe('a claim', () => {
     const o = await brain.open('Lantern');
     expect(o.kind === 'entity' && o.claims.map((c) => c.status)).toEqual(['current']);
   });
+});
+
+it('someone of a customer does not lose their job to whoever looks after that customer here', async () => {
+  const model = new Scripted();
+  const { brain } = await newBrain(db, { organiser: model });
+  const claim = (who: string, mailed: string, text: string, more: object) => answer([person(who, { email: mailed }), { ref: 'E2', name: 'Corvane' }], [{ ref: 'C1', subject: 'E1', object: 'E2', relation: 'has_role', text, quote: text, ...more }]);
+  const all = [
+    [mail('I now buy transport for Corvane.', { author: 'Tomas Vesely <tv@corvane.example>' }), () => claim('Tomas Vesely', 'tv@corvane.example', 'I now buy transport for Corvane.', {})],
+    [mail('Mei looks after Corvane now.', { author: MEI }), (p: string) => claim('Mei Lin', 'mei@acme.example', 'Mei looks after Corvane now.', { replaces: [refOf(p, 'O', 'buy transport')] })],
+    [mail('Raj looks after Corvane now.', { author: 'Raj <raj@acme.example>' }), (p: string) => claim('Raj', 'raj@acme.example', 'Raj looks after Corvane now.', { replaces: [refOf(p, 'O', 'Mei looks')] })],
+  ] as const;
+  for (const [input, reply] of all) { await brain.feed(input); model.next = [reply]; await brain.tend({ skills: false }); }
+  const page = await brain.open('Corvane');
+  const claims = page.kind === 'entity' ? page.claims : [];
+  expect(claims.map((c) => [c.text, c.status]).toSorted((a, b) => a[0]!.localeCompare(b[0]!))).toEqual([['I now buy transport for Corvane.', 'current'], ['Mei looks after Corvane now.', 'past'], ['Raj looks after Corvane now.', 'current']]);
+});
+
+it('a mail with an empty entry among those it went to is still taken', async () => {
+  const { brain } = await newBrain(db);
+  const fed = await brain.feed(mail('The crane test is on 5 May.', { to: ['', 'Tom Berg <tom@acme.example>'], cc: ['  '], people: [''], thread: [''] }));
+  expect(await brain.open(fed.id!)).toMatchObject({ kind: 'source', source: { people: [MEI, 'Tom Berg <tom@acme.example>'], to: ['Tom Berg <tom@acme.example>'], cc: [] } });
 });

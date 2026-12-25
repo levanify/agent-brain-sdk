@@ -8,3 +8,7 @@ dist/
 
 # What a benchmark run leaves behind, keys to its brains included
 evals/*/runs/
+
+# Answers drawn from data that is not ours
+evals/results/enron-*
+evals/results/lme-*

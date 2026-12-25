@@ -178,7 +178,7 @@ Then they ask their own agent to "feed the brain", or schedule that in Claude, C
 
 ## What it does with what you feed
 
-- **Claims, not summaries.** Each one is a dated sentence with the exact words it rests on. A claim whose quote is not in the source is dropped.
+- **Claims, not summaries.** Each one is a sentence with the exact words it rests on and the day it was said, taken from the document itself and not from the day you fed it. A claim whose quote is not in the source is dropped.
 - **Change.** New facts replace old ones by date, and the old ones stay as history. A change that starts next month takes over next month. Old emails are shown with what has changed since.
 - **Trust.** What outsiders write is marked as said by an outsider, and can never overrule what the team wrote. That goes to an owner to settle.
 - **Names.** "Kestrel" and "Skylark" become one company once a source says it was renamed. Two people called Daniel Wong with different addresses stay two, and an owner is asked. [How it decides who is who](docs/design.md#who-is-who).

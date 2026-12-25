@@ -2,7 +2,7 @@
  * LongMemEval (https://github.com/xiaowu0162/LongMemEval, MIT): what someone told an assistant over months, and questions
  * about what holds now and what came first. For whether facts carry the right day and an old one gives way to a new one.
  * Its "oracle" file has only the chats that matter, one brain per question, so finding them is easy: this is not its full test.
- *   tsx evals/longmem.ts feed <longmemeval_oracle.json> <folder> <how many of each kind> [organiser]
+ *   tsx evals/longmem.ts feed <longmemeval_oracle.json> <folder> <how many of each kind> <how many to leave out first> [organiser]
  *   tsx evals/longmem.ts ask <longmemeval_oracle.json> <folder> <agent model> <label>
  */
 import { readFile, rm } from 'node:fs/promises';
@@ -26,9 +26,9 @@ const dayOf = (s: string) => new Date(`${s.replace(/\s*\(\w+\)\s*/, 'T').replace
 if (act === 'feed') {
   await rm(folder, { recursive: true, force: true });
   const db = await openDb(folder);
-  const [many = '20', spec] = rest;
+  const [many = '20', skip = '0', spec] = rest;
   // The last ones of each kind: the first are the ones people look at.
-  const items = KINDS.flatMap((k) => all.filter((x) => x.question_type === k && !x.question_id.endsWith('_abs')).slice(-Number(many)));
+  const items = KINDS.flatMap((k) => all.filter((x) => x.question_type === k && !x.question_id.endsWith('_abs')).toReversed().slice(Number(skip), Number(skip) + Number(many)));
   const t = Date.now();
   const failed = await each(items, 4, async (x) => {
     const { brain } = await createBrain(db, bench, { name: x.question_id, purpose: 'What Sam talks about with an assistant.', domains: ['home.example'] });

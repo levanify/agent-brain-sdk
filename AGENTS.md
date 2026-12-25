@@ -44,4 +44,5 @@ Runs the same tests on a real server with pgvector. It makes a database per test
 These spend real model tokens:
 
 - `evals/ask.ts`: after changing search, the organiser's prompt or the tools.
+- `evals/corners/run.ts`: after changing how files are read, the organiser's prompt or the tools. Hard cases with known answers, asked by a small model through the MCP server. Look at the claims too: an agent that opens the originals hides wrong ones.
 - `evals/people.ts <model> [runs]`: after changing `src/core/entities.ts` or what the prompt says about people. No joined pair may be wrong.

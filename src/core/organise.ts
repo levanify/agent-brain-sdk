@@ -64,7 +64,7 @@ const SCHEMA = schemaFor(Answer);
 const Links = z.object({ links: z.array(z.object({ new: z.string(), old: z.string(), how: z.enum(['replaces', 'same']) })) });
 const LINKS_SCHEMA = schemaFor(Links);
 /** The one rule for both prompts. */
-const REPLACES = 'both cannot be true at once. A new budget replaces the old budget, also if the source does not say that it changed. Someone taking over a job replaces the claim that another person has it. Two people who deal with one company, or who work on the two sides of a deal, have two jobs, and neither replaces the other. A second customer does not replace the first. An amount, date or place for one item does not replace that for another item, period or place: the rent of the vans says nothing about the rent of the office. If one only makes the other more exact, like "in March" and later "on 14 March", it replaces it. If a source says something is unconfirmed, it replaces nothing.';
+const REPLACES = 'both cannot be true at once. A new budget replaces the old budget, also if the source does not say that it changed. Someone taking over a job replaces the claim that another person has it. That Tom buys for Acme and that Ana looks after the Acme account are both true: Tom works at Acme and Ana here, so neither replaces the other. A second customer does not replace the first. An amount, date or place for one item does not replace that for another item, period or place: the rent of the vans says nothing about the rent of the office. If one only makes the other more exact, like "in March" and later "on 14 March", it replaces it. If a source says something is unconfirmed, it replaces nothing.';
 const COMPARE = `You keep the records of a team. Two people read different sources at the same time, and neither saw what the other wrote down. You get the older claims and the newer ones, each with its date. Find the pairs that touch each other.
 - replaces: the newer claim makes the older one out of date, because ${REPLACES}
 - same: the newer claim states the same fact as the older one, in the same or other words, and adds nothing that matters. "The rent is S$40,000 a month" and "Acme pays S$40,000 rent each month" are the same.
@@ -78,6 +78,7 @@ ENTITIES
 - List every person, organisation, project, product, place, event or topic that a claim is about. Use only the entity types given.
 - ref: E1, E2, ... known: the K number of the listed known entity it is, or null. Say it is known only if you are sure. A first name alone is that known person only if something else in the source fits them too: their job, project, team or address.
 - not: the K numbers of known entities whose name fits but who are someone else. Two people with one name but different employers, jobs or addresses are different people: give them separate entries.
+- If a name could be that of several known ones, or of someone new, and nothing tells which, the claim is still recorded: about a new entity with just the name as written, and nobody guessed.
 - name: the fullest name the sources use, and only the name: no job, company or remark in brackets. also: other names and short forms used for it. email: a person's own address if shown.
 - Never make an entity of a word that stands for someone in this text only ("the Supplier", "the client", "my manager", "all staff"). If a source says who that is, use the real name. A mailing list or shared address is not a person.
 - renamed: true only if a source says this known entity now has a new name. Then name is the new one.
@@ -103,7 +104,7 @@ CLAIMS
 - A source marked OUTSIDE is reported, not believed: write "X says that ...", naming who says it. An offer or a demand is only that.
 - replaces: refs of claims (known ones, "O3", or yours, "C2") that cannot be true together with this one, because ${REPLACES} List them even if this source is the older of the two: which one holds is worked out from the dates. If only a part of a known claim no longer holds, replace it too, with a claim that says what still does.
 - same_as: the claim that already states this fact, in whatever words: a known one (O number), or one of yours from another source (C number). null if there is none. Look through the known claims for each of yours before you answer.
-- In a table each line stands alone: "Item: Crane; Price: 500". Record what a colleague would ask for later, such as totals, owners, limits, prices agreed, dates; not every line of a long list. You may see only a part of it: never count or add up its lines yourself, and never say that all or none of them are something.
+- In a table each line stands alone: "Item: Crane; Price: 500". Record what a colleague would ask for later, such as totals, owners, limits, prices agreed, dates. From a long list of lines that are all alike, such as shipments or payments, take only a line that stands out (held, cancelled, overdue, far bigger than the rest), and nothing if none does: never the first ones, the last ones or examples. You may see only a part of it: never count or add up its lines yourself, and never say that all or none of them are something.
 
 WHEN A SOURCE WAS WRITTEN
 - written: for each source whose date is unknown or marked "likely", the day it was written, if its text shows that: the date of a letter, "made on", "as of", a version, a signature. quote: the exact words that show it, with the date in them. If only a month is given, use its first day. Not a deadline, the day of an event, or when something starts or ends. Leave out every source that does not show it, and every one whose date is given.
@@ -497,7 +498,7 @@ async function save(sql: BrainSql, { context, pieces, answer }: Reading, links: 
     for (const target of [...c.replaces.map((ref) => oldOf(ref) ?? saved.get(ref)), ...linked(c.ref, 'replaces')]) {
       if (!target || target.id === id) continue;
       const theirs = target.things.map(root);
-      if (!things.some((e) => theirs.includes(root(e)))) continue;
+      if (!things.some((e) => theirs.includes(root(e))) || await onTwoSides(sql, id, target.id)) continue;
       await contradict(sql, made, target);
     }
   }
@@ -513,6 +514,19 @@ async function save(sql: BrainSql, { context, pieces, answer }: Reading, links: 
   return { claims: saved, added, dropped: answer.claims.length - saved.size, entities: (await sql.query('select 1 from entities where brain_id = $1', [sql.brainId])).count - before };
 }
 
+/**
+ * Are these about two people of two companies? Then the one cannot have taken over the job of the other: whoever buys
+ * for a customer and whoever looks after that customer here both deal with it.
+ */
+async function onTwoSides(sql: BrainSql, a: ClaimId, b: ClaimId): Promise<boolean> {
+  const { rows } = await sql.query<{ who: EntityId; at: string[] }>(
+    `select e.id as who, array_agg(distinct split_part(n.key, '@', 3)) as at from claims c
+       join entities e on e.brain_id = c.brain_id and e.id = c.subject and e.type = 'person'
+       join names n on n.brain_id = e.brain_id and n.entity_id = e.id and n.key like '@%'
+      where c.brain_id = $1 and c.id in ($2, $3) group by e.id`, [sql.brainId, a, b]);
+  return rows.length === 2 && !rows[0]!.at.some((d) => rows[1]!.at.includes(d));
+}
+
 const only = <T>(all: T[]): T | undefined => (all.length === 1 ? all[0] : undefined);
 
 /** Refs in the answer to entities in the brain, made only when a claim that survived needs them. */
@@ -523,6 +537,8 @@ async function resolver(sql: BrainSql, context: Context, pieces: Piece[], parts:
   // An address is taken only if it really appears: in the headers, or in the words.
   const real = (mail: string | null) => (mail && pieces.some((p) => p.source.people.some((x) => mailOf(x) === mail.toLowerCase()) || p.text.toLowerCase().includes(mail.toLowerCase())) ? mail.toLowerCase() : null);
   const byName = (name: string) => only(answer.entities.filter((e) => nameKey(name) && nameKey(e.name) === nameKey(name)));
+  /** In one answer a company cannot be called what the answer calls another. */
+  const ofAnother = (e: Answer['entities'][number], name: string) => e.type !== 'person' && answer.entities.some((o) => o !== e && o.type === e.type && nameKey(o.name) === nameKey(name) && nameKey(e.name) !== nameKey(name));
   const shownAs = (ref: string): Answer['entities'][number] | undefined => {
     const k = context.entities[numbered('K', ref)] ?? only(context.entities.filter((x) => [x.name, ...x.names].some((n) => nameKey(n) === nameKey(ref))));
     return k && { ref, known: `K${context.entities.indexOf(k) + 1}`, type: k.type, name: k.name, also: [], email: null, renamed: false, not: [] };
@@ -559,7 +575,7 @@ async function resolver(sql: BrainSql, context: Context, pieces: Piece[], parts:
     const known = context.entities[numbered('K', e.known)] ?? null;
     const from = saidAbout(ref);
     const id = await resolve(sql, {
-      type, name: tidy(e.name), also: e.also.map(tidy).filter(Boolean), mail, known, renamed: e.renamed,
+      type, name: tidy(e.name), also: e.also.map(tidy).filter((n) => n && !ofAnother(e, n)), mail, known, renamed: e.renamed,
       not: e.not.flatMap((k) => context.entities[numbered('K', k)]?.id ?? []).filter((k) => k !== known?.id), shown: context.entities.filter((k) => k.id !== known?.id),
     }, source.id,
       // A colleague may rename anything. Someone outside may only rename what they belong to.

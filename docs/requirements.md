@@ -16,6 +16,9 @@ This is the list to check work against before calling it done.
       Claude Haiku, 3 to 8 runs of each: 74% of runs were right before, 99% after. In 4 scenarios the right answer is to ask
       an owner. Still wrong at times: a repeat in other words (F05, L01), and an old budget that arrives late (F10).
 
+- [x] Every fact shows the day it was said, so that whoever asks can judge how current it is. The date of a document comes
+      from the document, never from the day it was fed. (`tests/dates.test.ts`, `evals/corners`)
+
 ## What can be fed
 
 - [x] A single email, a reply in a thread, a very long thread, an email with files. (`tests/intake.test.ts`)

@@ -85,6 +85,8 @@ One model call reads a batch of sources next to what the brain already knows, an
 | Rule | Why |
 |---|---|
 | The quote must be in the source | stops made-up facts |
+| An amount in a claim must be in the source too | a model that sees part of a long list counts its lines and gets it wrong |
+| A date the model gives must stand in the text, and not lie after the day it was written | same |
 | The newer date wins, whatever order things are fed in | old mail is often fed late |
 | A replacement starts on its own date | "from December, Sofia leads" is not true in November |
 | Lower trust never replaces higher; an owner decides | a stranger's email cannot rewrite the team's facts |
@@ -94,6 +96,19 @@ One model call reads a batch of sources next to what the brain already knows, an
 | Merge only on the same full name, or the same address when the names agree; different addresses stay apart | a wrong merge is worse than a duplicate |
 | "the Company", "Customer B" and the like are not names | in the next document they are somebody else |
 | Merges are links and can be undone | same |
+
+### How old is it?
+
+Every claim shows the day it was said, and whoever asks can judge by that how current it is. That day comes from the source, never from the day somebody fed it. For a file, the first of these that shows one:
+
+1. **The text**: "12 March 2023" on a line of its own near the top, "Date: ...", or what the organiser finds, such as "made on 12 March 2023". Code checks that the words are there.
+2. **The name of the file**: `Budget 2023-03-12.xlsx`.
+3. **When it was last saved**, as Word, Excel, PDF and photos note it themselves.
+4. **The email it came with.**
+
+If none does, its date is unknown, and every page and answer says so. Then it neither replaces anything nor is replaced: both claims stay. 2 to 4 are likely and not sure, and are shown with where they come from. "02/03/2026" is two days, so on its own it is none.
+
+One document can hold many days. An entry in a log and a part of the minutes have their own, and so do the mails quoted in a mail.
 
 ### Several readers at once
 
@@ -221,7 +236,8 @@ For a few hundred files that one person holds, you may not need any of this. A g
 
 ## Known limits
 
-- Two changes to one fact on the same date are settled by the order they were read.
+- Two changes to one fact at the same moment are settled by the order they were read.
+- A day in the text is found without a model only in English, or written as 2023-03-12. In other languages the organiser finds it.
 - Word search knows English word endings. Chinese and Japanese match on pairs of characters, other languages on whole words.
 - Sound and film are kept and not heard.
 - Without a document parser, scans and pictures have no text. With one, what is read from a poor picture can be wrong.

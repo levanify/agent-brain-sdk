@@ -1,6 +1,6 @@
 /**
  * Mail and files that are easy to get wrong, all in one brain, and questions whose answers are known.
- *   tsx evals/corners/run.ts feed <folder> [organiser]        without one, the brain can only search
+ *   tsx evals/corners/run.ts feed <folder> [organiser] [only cases that start with, ...]        without an organiser, the brain can only search
  *   tsx evals/corners/run.ts ask <folder> <agent model> <label> [only cases that start with, ...]
  */
 import { rm } from 'node:fs/promises';
@@ -13,6 +13,7 @@ import { bench, idsOf } from '../bench.js';
 import { quiz } from '../quiz.js';
 import { CASES, TODAY } from './world.js';
 
+const chosen = (only = '') => Object.entries(CASES).filter(([name]) => !only || only.split(',').some((o) => name.startsWith(o)));
 const [act, folder = '', ...rest] = process.argv.slice(2);
 if (act === 'feed') {
   await rm(folder, { recursive: true, force: true });
@@ -20,7 +21,7 @@ if (act === 'feed') {
   const caller = await createBrain(db, bench, { name: 'Harrow Bay', purpose: 'The mail and papers of Harrow Bay Logistics, a haulage firm.', domains: ['harrowbay.example'] });
   const brain = new Brain(db, { organiser: rest[0] ? organiserFrom(rest[0])! : null, embedder: null }, caller);
   // Mixed, and the same each time: the order in which things are fed must not matter.
-  const files = Object.values(CASES).flatMap((c) => c.files).map((f) => ({ f, by: sha(f.name) })).sort((a, b) => a.by.localeCompare(b.by));
+  const files = chosen(rest[1]).flatMap(([, c]) => c.files).map((f) => ({ f, by: sha(f.name) })).sort((a, b) => a.by.localeCompare(b.by));
   for (const { f } of files) {
     const r = await brain.feedFile(f.name, f.bytes);
     if (r.unread) console.log(`${f.name}: ${r.unread}`);
@@ -33,7 +34,7 @@ if (act === 'ask') {
   const db = await openDb(folder);
   const [brain] = (await idsOf(db)).values();
   const system = `You answer questions for the people of Harrow Bay Logistics, so "we" is that firm. Today is ${TODAY}. Use the brain tools. Answer in one or two sentences. If it is not in there, say so.`;
-  const questions = Object.entries(CASES).filter(([name]) => !only || only.split(',').some((o) => name.startsWith(o))).flatMap(([, c]) => c.questions);
+  const questions = chosen(only).flatMap(([, c]) => c.questions);
   await quiz(db, questions.map((q) => ({ ...q, brain: brain!, system })), { model, label });
   await db.close();
 }
