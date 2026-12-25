@@ -5,10 +5,10 @@
  *   tsx evals/orgmem/run.ts judge <questions.jsonl> <out.jsonl>...
  * The documents come from the benchmark's own loader, so every system gets the same text, date and author.
  */
-import { appendFile, readFile, rm, writeFile } from 'node:fs/promises';
-import { serve } from '@hono/node-server';
-import { authenticate, Brain, createApp, createBrain, openDb, organiserFrom } from '../../src/index.js';
+import { appendFile, readFile, rm } from 'node:fs/promises';
+import { Brain, createBrain, openDb, organiserFrom } from '../../src/index.js';
 import { ask, each, mark } from '../agent.js';
+import { bench, idsOf, serveTo } from '../bench.js';
 
 const [step, ...args] = process.argv.slice(2);
 const jsonl = async <T>(path: string) => (await readFile(path, 'utf8').catch(() => '')).split('\n').filter(Boolean).map((l) => JSON.parse(l) as T);
@@ -18,9 +18,8 @@ if (step === 'feed') {
   const [folder = '', documents = '', spec] = args;
   await rm(folder, { recursive: true, force: true });
   const db = await openDb(folder);
-  const { key } = await createBrain(db, { slug: 'helix', name: 'Helix Logistics', purpose: 'What Helix Logistics, a freight software company, decided, who decided it and why.' }, 'Bench');
-  await writeFile(`${folder}.key`, key, { mode: 0o600 });
-  const brain = new Brain(db, { organiser: organiserFrom(spec), embedder: null }, (await authenticate(db, key)));
+  const caller = await createBrain(db, bench, { name: 'Helix Logistics', purpose: 'What Helix Logistics, a freight software company, decided, who decided it and why.' });
+  const brain = new Brain(db, { organiser: organiserFrom(spec), embedder: null }, caller);
   const KIND: Record<string, string> = { slack_thread: 'chat', email_thread: 'email', meeting_notes: 'meeting', meeting_transcript: 'meeting' };
   for (const d of await jsonl<{ slot_id: string; source_type: string; text: string; timestamp: string | null; author: string | null }>(documents)) {
     await brain.feed({ key: `bench:${d.slot_id}`, kind: (KIND[d.source_type] ?? 'document') as 'document', title: /^#+\s*(.+)/m.exec(d.text)?.[1] ?? d.source_type.replace('_', ' '), text: d.text, author: d.author ?? undefined, at: d.timestamp ? new Date(d.timestamp) : undefined });
@@ -37,13 +36,11 @@ if (step === 'feed') {
 } else if (step === 'ask') {
   const [folder = '', file = '', out = '', model = 'sonnet'] = args;
   const db = await openDb(folder);
-  const port = 4900 + (process.pid % 90);
-  const url = `http://127.0.0.1:${port}`;
-  const server = serve({ fetch: (await createApp({ db, models: { organiser: null, embedder: null }, origin: url, webDir: 'web', log: () => {} })).fetch, hostname: '127.0.0.1', port });
-  const key = await readFile(`${folder}.key`, 'utf8');
+  const server = await serveTo(db);
+  const brain = server.at((await idsOf(db)).get('Helix Logistics')!);
   const done = new Set((await jsonl<{ id: string }>(out)).map((a) => a.id));
   const system = 'You answer questions about Helix Logistics, a freight software company. Use only the brain, which holds its chats, emails, meetings and documents. Answer every part of the question directly, with exact names, dates, decisions and reasons. If the brain does not hold something, say so.';
-  const failed = await each((await jsonl<Q>(file)).filter((q) => !done.has(q.id)), 6, async (q) => { await appendFile(out, `${JSON.stringify({ id: q.id, ...await ask({ url, key }, q.text, { model, system }) })}\n`); });
+  const failed = await each((await jsonl<Q>(file)).filter((q) => !done.has(q.id)), 6, async (q) => { await appendFile(out, `${JSON.stringify({ id: q.id, ...await ask(brain, q.text, { model, system }) })}\n`); });
   console.log(`${out}: ${failed} failed`);
   server.close(); await db.close();
 } else {

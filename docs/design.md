@@ -101,11 +101,31 @@ Measured on 194 documents, four at once took about half the time of one at a tim
 
 ### One audience per brain
 
-Everyone in a brain sees all of it. We considered permissions on every claim. That is the hardest unsolved part of this field: one large vendor documents that when two documents with different permissions describe one thing, the second one's facts are silently dropped. A fact drawn from two emails has no honest audience smaller than both.
+Everyone a brain is shared with sees all of it. We considered permissions on every claim. That is the hardest unsolved part of this field: one large vendor documents that when two documents with different permissions describe one thing, the second one's facts are silently dropped. A fact drawn from two emails has no honest audience smaller than both.
 
 So the choice is made once, in the open, when someone feeds. Rows of different brains are kept apart by the database itself (row-level security), not only by our queries.
 
-*Would change it:* one organisation-wide brain with private corners. Until then, several brains are simpler and safer.
+*Would change it:* one organisation-wide brain with private corners. Until then, several brains are simpler and safer, so making and sharing one takes a moment.
+
+### Somebody else says who people are
+
+Accounts, organisations, groups, passwords and the sign-in of agents belong to [Agent Access](https://github.com/levanify/agent-access-sdk), to the app that hosts the brain, or to nobody when one person uses it with an owner key. The server takes one `People` and does not know which it is.
+
+A brain keeps only its organisation and a list of shares: a principal, such as a person in an organisation, a group or everyone in it, with a role. Principals are compared and never read. One function, `callerOf` in `access.ts`, turns the shares that name someone into what they may do, and both the list of brains and the opening of one go through it. It is asked again on every request, and nothing stays open in between, so someone who is taken off is out at once.
+
+Who fed, corrected or decided something is kept as their id, with their name beside it so that history can still say it after they left.
+
+### An agent is never an owner
+
+An agent reads mail written by strangers. So for an agent, "owner" comes down to "editor", and to "viewer" if its person let it only read. Sharing, deciding, erasing and deleting are for the dashboard, or for the command line on the computer that has the owner key.
+
+### One MCP address for all brains
+
+An agent connects once. The alternative, an address and a sign-in per brain, would mean connecting again for each new one. The price is that with several brains every call must say which, and nothing is guessed: a note fed to the wrong brain is shown to the wrong people. `/mcp/<brain id>` spares an agent that choice when it needs only one brain. With several brains their skills are found by `search` and not listed as MCP skills, because one could not say whose they are.
+
+### Organising by itself costs nobody
+
+Where Agent Access runs credits, "Organise now" holds credits before each call to the model and settles with what it used. The background organiser has nobody to charge, so the monthly limit is what bounds it. If it charged whoever fed the source, a colleague's schedule could empty somebody's allowance unseen.
 
 ### People's agents do the feeding
 
@@ -139,9 +159,10 @@ For a few hundred files that one person holds, you may not need any of this. A g
 
 ## Security
 
-- **Planted instructions.** Everything an agent reads from the brain is wrapped and labelled as data, and cannot close its own wrapper. Agents can feed and correct, but not approve, add people or erase. This lowers the risk; no wording removes it.
-- **Keys** open one brain as one person. Only a hash is stored. Removing someone closes their keys at once.
-- **The dashboard** keeps the key in a cookie that scripts cannot read, refuses requests from other sites, and shows all text as text.
+- **Planted instructions.** Everything an agent reads from the brain is wrapped and labelled as data, and cannot close its own wrapper. Agents can feed and correct, but not approve, share, erase or delete. This lowers the risk; no wording removes it.
+- **Signing in** is not ours, see above. No passwords or keys are stored. The owner key made on your own computer is in a file only you can read.
+- **What is not shared with you** answers like what does not exist.
+- **The dashboard** refuses requests from other sites, and shows all text as text.
 - **Erasing** removes a source, all its versions, and every claim only it supported, and refuses to take it back. Copies in backups, and in agents' past conversations, are not reached.
 - **The organiser** runs with no tools. Fed text goes to the model provider you choose.
 

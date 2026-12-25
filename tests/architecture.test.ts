@@ -26,13 +26,13 @@ it('keeps the rows of one brain from another in every table that has a brain', a
   const { rows } = await db.admin.query<{ name: string }>(
     `select c.relname as name from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'brain_id' join pg_namespace n on n.oid = c.relnamespace
       where c.relkind = 'r' and n.nspname = 'public' and not (c.relrowsecurity and exists (select 1 from pg_policy p where p.polrelid = c.oid))`);
-  // Members are read before it is known which brain is asked, and are out of reach of work inside one.
-  expect(rows.map((r) => r.name), 'Add the table to BRAIN_TABLES in schema.ts, in a new migration.').toEqual(['members']);
-  expect((await db.admin.query<{ may: boolean }>(`select has_table_privilege('agent_brain_app', 'members', 'select') as may`)).rows).toEqual([{ may: false }]);
+  // Shares are read before it is known which brain is asked, and are out of reach of work inside one.
+  expect(rows.map((r) => r.name), 'Add the table to BRAIN_TABLES in schema.ts, in a new migration.').toEqual(['shares']);
+  expect((await db.admin.query<{ may: boolean }>(`select has_table_privilege('agent_brain_app', 'shares', 'select') as may`)).rows).toEqual([{ may: false }]);
 });
 
 it('uses the connection that sees every brain in few places', async () => {
-  expect(await having('src/', /\.admin\b|adminTx/), 'Use db.inBrain: it sees one brain only.').toEqual(['src/core/accounts.ts', 'src/core/brain.ts', 'src/core/db.ts', 'src/core/organise.ts', 'src/server/http.ts', 'src/server/worker.ts']);
+  expect(await having('src/', /\.admin\b|adminTx/), 'Use db.inBrain: it sees one brain only.').toEqual(['src/core/access.ts', 'src/core/brain.ts', 'src/core/db.ts', 'src/core/organise.ts', 'src/server/http.ts', 'src/server/worker.ts']);
 });
 
 it('reads settings in one place', async () => {
@@ -43,7 +43,7 @@ it('never turns text into markup in the dashboard', async () => {
   expect(await having('web/', /\b(?:innerHTML|outerHTML|insertAdjacentHTML|document\.write)\b/), 'Use h() from dom.js: what was fed is always text.').toEqual([]);
 });
 
-it('offers agents no way to approve, erase or add people', async () => {
+it('offers agents no way to approve, erase or share', async () => {
   const tools = [...(await readFile(new URL('src/server/mcp.ts', root), 'utf8')).matchAll(/registerTool\('([^']+)'/g)].map((m) => m[1]);
   expect(tools, 'An agent reads mail written by strangers. Each tool also costs tokens in every conversation. See docs/design.md.').toEqual(['search', 'open', 'related', 'feed', 'feeding_plan', 'correct']);
 });

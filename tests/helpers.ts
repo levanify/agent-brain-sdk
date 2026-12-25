@@ -18,10 +18,13 @@ export async function testDb(): Promise<Db> {
   return openDb(url.href);
 }
 
-import { createBrain, type Caller } from '../src/core/accounts.js';
+import { pretendPeople } from '@agent-access/client/testing';
+import { createBrain, type Caller } from '../src/core/access.js';
 import { Brain, type Models } from '../src/core/brain.js';
 import type { Organiser, Request } from '../src/core/models.js';
 import type { Answer } from '../src/core/organise.js';
+import { projectOf } from '../src/server/http.js';
+import type { Role } from '../src/types.js';
 
 type E = Partial<Answer['entities'][number]> & { ref: string; name: string };
 type C = Partial<Answer['claims'][number]> & { ref: string; subject: string; text: string; quote: string };
@@ -47,10 +50,17 @@ export class Scripted implements Organiser {
 /** The number a known thing was given in the prompt: `K2` for an entity, `O5` for a claim. */
 export const refOf = (prompt: string, kind: 'K' | 'O', text: string): string => new RegExp(`^(${kind}\\d+)\\. .*${text}`, 'm').exec(prompt)?.[1] ?? 'missing';
 
-let n = 0;
-export async function newBrain(db: Db, models: Partial<Models> = {}): Promise<{ brain: Brain; caller: Caller; as: (role: Caller['member']['role'], id?: string) => Brain }> {
-  const { brain, member } = await createBrain(db, { slug: `brain-${++n}`, name: 'Test', domains: ['acme.example'] }, 'Mei');
-  const caller = { brain, member };
+export const ORIGIN = 'http://brain.test';
+/** People, organisations and agents, in memory. Everyone is Mei's colleague unless a test says otherwise. */
+export function crew() {
+  const people = pretendPeople(projectOf(ORIGIN));
+  const acme = people.organization('Acme');
+  return { people, acme, join: (name: string) => people.person(name, acme) };
+}
+
+export async function newBrain(db: Db, models: Partial<Models> = {}): Promise<{ brain: Brain; caller: Caller; as: (role: Role) => Brain }> {
+  const { people, join } = crew();
+  const caller = await createBrain(db, (await people.identity(join('Mei').id))!, { name: 'Test', domains: ['acme.example'] });
   const full: Models = { organiser: null, embedder: null, ...models };
-  return { brain: new Brain(db, full, caller), caller, as: (role, id = member.id) => new Brain(db, full, { brain, member: { ...member, id, role } }) };
+  return { brain: new Brain(db, full, caller), caller, as: (role) => new Brain(db, full, { ...caller, member: { ...caller.member, role } }) };
 }

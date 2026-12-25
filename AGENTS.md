@@ -12,7 +12,7 @@ All three must pass. When one fails, its message says what to do. Do not silence
 
 | To add | Go to |
 |---|---|
-| something a member can do | a method in `src/core/brain.ts`: check the role, call a module, note it. Then a route, tool or command. |
+| something someone can do in a brain | a method in `src/core/brain.ts`: check the role, call a module, note it. Then a route, tool or command. |
 | a table | a new migration at the end of `src/core/schema.ts`, never a change to a released one |
 | a kind of id | `src/ids.ts` |
 | something an owner decides | an entry in `KINDS` in `src/core/review.ts` |
@@ -22,7 +22,8 @@ All three must pass. When one fails, its message says what to do. Do not silence
 
 ## Rules a check cannot see
 
-- `src/types.ts` is the contract. Roles are checked in `src/core/brain.ts` only. `src/server` and `src/cli.ts` hold no rules.
+- `src/types.ts` is the contract. Who may open a brain is decided by `callerOf` in `src/core/access.ts` only, and roles are checked in `src/core/brain.ts` only. `src/server` and `src/cli.ts` hold no rules.
+- A principal is compared, never read or put together, except for the owner of a new brain. Accounts, groups and invitations belong in `@agent-access/client`, which is in `vendor/` until it is published.
 - The model proposes, code decides. A new kind of model output needs a check in code and a test that feeds it something wrong.
 - Everything a model or agent reads from the brain goes through `wrap()`.
 - Never ask a model or an embedding server for anything inside a transaction.

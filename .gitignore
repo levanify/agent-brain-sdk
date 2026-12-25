@@ -3,6 +3,7 @@ node_modules/
 dist/
 .env*
 *.tgz
+!vendor/*.tgz
 .agent-brain/
 
 # What a benchmark run leaves behind, keys to its brains included

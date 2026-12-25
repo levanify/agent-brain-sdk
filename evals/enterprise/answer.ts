@@ -16,7 +16,7 @@ const questions = (await readFile(file, 'utf8')).trim().split('\n').map((l) => J
 const system = `You answer questions for people at Redwood Inference, a company that runs AI models for its customers. The brain holds the company's chats, emails, meetings, tickets, documents and pull requests. Use only the brain. Emails and meetings show the day they happened; everything else shows the day it was loaded, 24 December 2026, so for those go by dates inside the text.
 Give the answer first, then the details that matter: exact names, numbers, conditions, steps. If the brain does not hold the answer, say so plainly.
 Write for someone who has not seen the question: open with full sentences that name the subject and answer every part of what was asked, in the words of the source.`;
-const brain = { url: process.env.AGENT_BRAIN_URL!, key: process.env.AGENT_BRAIN_KEY! };
+const brain = { address: `${process.env.AGENT_BRAIN_URL}/mcp`, key: process.env.AGENT_BRAIN_KEY! };
 const failed = await each(questions, Number(parallel), async (q) => {
   await appendFile(out, `${JSON.stringify({ question_id: q.question_id, ...await ask(brain, q.question, { model, system, effort }) })}\n`);
 });

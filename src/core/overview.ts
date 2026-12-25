@@ -1,5 +1,5 @@
 /** A brain at a glance: how much it holds, what it is mostly about, and whether its models work. */
-import type { Member } from './accounts.js';
+import type { Member } from './access.js';
 import type { Brain, Entity, EntityId, Skill, Source } from '../types.js';
 import type { BrainSql, Sql } from './db.js';
 import { describe } from './entities.js';

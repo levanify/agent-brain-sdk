@@ -259,6 +259,25 @@ ${matchingByList('sources')}
 ${matchingByList('claims')}
 `, `
 insert into terms (brain_id, kind, name, about, origin) select id, 'relation', 'code_name_for', 'project -> organisation: a code name, and what it really stands for.', 'seed' from brains on conflict do nothing;
+`, `
+-- People, organisations, agents and signing in live elsewhere. Here is only whom each brain is shared with:
+-- \`principal\` is compared as text and never read. Like \`brains\`, out of reach of work inside a brain.
+drop table keys, members;
+alter table brains drop column slug, add column organization text;
+create table shares (
+  brain_id uuid not null references brains on delete cascade, principal text not null,
+  role text not null check (role in ('viewer', 'editor', 'owner')), primary key (brain_id, principal));
+create index on shares (principal);
+-- Whoever did something here, by the id they have elsewhere, so that history can name them.
+create table people (
+  brain_id uuid not null references brains on delete cascade, id text not null, name text not null, primary key (brain_id, id));
+${ownBrain('people')}
+alter table sources alter column fed_by type text;
+alter table merges alter column decided_by type text;
+alter table skills alter column decided_by type text;
+alter table rules alter column member_id type text;
+-- \`agent\` is set when one did it for them.
+alter table audit alter column member_id type text, add column agent text;
 `];
 
 /** Where every brain starts. Small on purpose: what does not fit is proposed, with examples, not invented. */

@@ -11,6 +11,7 @@
 import { z } from 'zod';
 import { newId } from '../ids.js';
 import { BrainError, TRUST, type Skill, type SkillId, type SourceId, type Trust } from '../types.js';
+import type { Member } from './access.js';
 import { note } from './audit.js';
 import type { BrainSql, Db } from './db.js';
 import { partsOf } from './mail.js';
@@ -58,7 +59,7 @@ async function material(sql: BrainSql): Promise<Row[] | null> {
     `select count(*)::int as n from sources s where brain_id = $1 and replaced_by is null and trust >= $2 and fed_at > coalesce((select max(at) from audit where brain_id = $1 and action = 'skills_sought'), '-infinity')`, [sql.brainId, TRUST.internal]);
   if (!fresh.rows[0]!.n) return null;
   const { rows } = await sql.query<Row>(
-    `select id, kind, title, author, people, trust, at, text, fed_by::text from sources where brain_id = $1 and replaced_by is null and trust >= $2 order by at desc limit ${READ_SOURCES}`, [sql.brainId, TRUST.internal]);
+    `select id, kind, title, author, people, trust, at, text, fed_by from sources where brain_id = $1 and replaced_by is null and trust >= $2 order by at desc limit ${READ_SOURCES}`, [sql.brainId, TRUST.internal]);
   return rows.length >= LEAST.sources ? rows.reverse().map((r) => ({ ...r, text: partsOf(r, [])[0]!.text })) : null;
 }
 
@@ -112,7 +113,7 @@ async function propose(sql: BrainSql, d: Draft): Promise<boolean> {
 }
 
 /** Look for skills in what is new. The model is asked outside any transaction. Returns how many were proposed. */
-export async function seekSkills(db: Db, brainId: string, model: Organiser, memberId: string): Promise<number> {
+export async function seekSkills(db: Db, brainId: string, model: Organiser, by: Member): Promise<number> {
   const rows = await db.inBrain(brainId, material);
   if (!rows) return 0;
   const have = await db.inBrain(brainId, (sql) => listSkills(sql, ['approved', 'proposed', 'suspended', 'rejected']));
@@ -120,7 +121,7 @@ export async function seekSkills(db: Db, brainId: string, model: Organiser, memb
   return db.inBrain(brainId, async (sql) => {
     let n = 0;
     for (const d of drafts) if (await propose(sql, d)) n++;
-    await note(sql, memberId, 'skills_sought');
+    await note(sql, by, 'skills_sought');
     return n;
   });
 }
@@ -132,7 +133,7 @@ export const suspendStale = async (sql: BrainSql): Promise<SkillId[]> => (await 
 
 interface SkillRow { id: SkillId; name: string; version: number; description: string; body: string; sources: SourceId[]; status: Skill['status']; reason: string | null; created_at: Date; decided_by: string | null }
 export async function listSkills(sql: BrainSql, statuses: Skill['status'][]): Promise<Skill[]> {
-  const { rows } = await sql.query<SkillRow>('select id, name, version, description, body, sources, status, reason, created_at, decided_by::text from skills where brain_id = $1 and status = any($2::text[]) order by name, version desc', [sql.brainId, statuses]);
+  const { rows } = await sql.query<SkillRow>('select id, name, version, description, body, sources, status, reason, created_at, decided_by from skills where brain_id = $1 and status = any($2::text[]) order by name, version desc', [sql.brainId, statuses]);
   return rows.map((r) => ({ id: r.id, name: r.name, version: r.version, description: r.description, body: r.body, sources: r.sources, status: r.status, reason: r.reason, createdAt: r.created_at.toISOString(), approvedBy: r.status === 'approved' ? r.decided_by : null }));
 }
 

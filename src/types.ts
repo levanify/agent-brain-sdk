@@ -33,24 +33,25 @@ export type Trust = (typeof TRUST)[TrustName];
 const TRUST_NAME: Record<Trust, TrustName> = { 1: 'external', 2: 'internal', 3: 'confirmed' };
 export const trustName = (level: Trust): TrustName => TRUST_NAME[level];
 
-/** owner: decides what is reviewed, members, settings. editor: feeds and corrects. reader: asks. */
-export const Role = z.enum(['reader', 'editor', 'owner']);
+/** owner: decides what is reviewed, who it is shared with, settings. editor: feeds and corrects. viewer: asks. */
+export const Role = z.enum(['viewer', 'editor', 'owner']);
 export type Role = z.infer<typeof Role>;
-export const RANK: Record<Role, number> = { reader: 0, editor: 1, owner: 2 };
+export const RANK: Record<Role, number> = { viewer: 0, editor: 1, owner: 2 };
 
 const Line = (max: number) => z.string().trim().min(1).max(max);
-export const Slug = z.string().trim().toLowerCase().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'use lowercase letters, digits and single hyphens').max(63);
 
 export const BrainInput = z.object({
-  slug: Slug,
   name: Line(100),
   /** What this brain is for. The organiser reads it to decide what matters. */
   purpose: z.string().trim().max(2000).default(''),
   /** Email domains of the people it belongs to. Mail from anywhere else counts as external. */
   domains: z.array(z.string().trim().toLowerCase().regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/)).max(50).default([]),
+  /** Which organisation it belongs to. Needed from someone who is in several. */
+  organization: z.string().max(200).optional(),
 });
 export type BrainInput = z.input<typeof BrainInput>;
-export interface Brain { id: string; slug: string; name: string; purpose: string; domains: string[]; createdAt: string }
+/** `organization` is null for a brain that belongs to one person alone, and cannot be shared. */
+export interface Brain { id: string; organization: string | null; name: string; purpose: string; domains: string[]; createdAt: string }
 
 export const SourceKind = z.enum(['email', 'meeting', 'document', 'chat', 'note', 'web']);
 export type SourceKind = z.infer<typeof SourceKind>;
@@ -88,7 +89,7 @@ export interface Source {
   at: string; url: string | null; trust: TrustName; why: string; version: number;
   /** A newer version took its place. */
   replacedBy: SourceId | null;
-  fedBy: string | null; fedAt: string; organised: boolean;
+  fedBy: string | null; fedByName: string | null; fedAt: string; organised: boolean;
 }
 
 /**
@@ -134,7 +135,7 @@ export const RuleInput = z.object({
   schedule: Line(100).default('every weekday morning'),
 });
 export type RuleInput = z.input<typeof RuleInput>;
-export interface Rule { id: Id<'rule'>; name: string; instructions: string; schedule: string; owner: string; lastRunAt: string | null; paused: boolean }
+export interface Rule { id: Id<'rule'>; name: string; instructions: string; schedule: string; owner: string; ownerName: string | null; lastRunAt: string | null; paused: boolean }
 
 export const SearchInput = z.object({
   query: Line(2000),

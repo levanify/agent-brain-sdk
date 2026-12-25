@@ -1,15 +1,23 @@
 /** What a brain spends on its organiser. Every call goes through here, so every call is counted and none passes the limit. */
+import { randomUUID } from 'node:crypto';
+import type { Billing } from '@agent-access/client';
 import type { Db } from './db.js';
-import type { Organiser } from './models.js';
+import type { Organiser, Request } from './models.js';
 
 export class LimitReached extends Error { override name = 'LimitReached'; }
 
-export function metered(db: Db, brainId: string, model: Organiser, monthlyTokenLimit: number | null): Organiser {
+/** Who pays, for work that a person asked for. */
+export interface Payer { credits: Billing; organization: string; person: string; /** Credits for a million tokens. */ price: number }
+
+export function metered(db: Db, brainId: string, model: Organiser, monthlyTokenLimit: number | null, payer: Payer | null = null): Organiser {
   return {
     name: model.name,
     complete: async (input) => {
       if (monthlyTokenLimit !== null && await spent(db, brainId) >= monthlyTokenLimit) throw new LimitReached('The monthly model limit is used up. New sources are kept and searchable, and will be organised next month or when the limit is raised.');
-      const c = await model.complete(input);
+      const settle = payer && await hold(payer, model.name, most(input));
+      // Someone does not pay for an answer that never came.
+      const c = await model.complete(input).catch(async (e: unknown) => { await settle?.(0); throw e; });
+      await settle?.(c.inputTokens + c.outputTokens);
       await db.inBrain(brainId, (sql) => sql.query(
         `insert into model_usage (brain_id, month, calls, input_tokens, output_tokens) values ($1, date_trunc('month', now())::date, 1, $2, $3)
          on conflict (brain_id, month) do update set calls = model_usage.calls + 1, input_tokens = model_usage.input_tokens + excluded.input_tokens, output_tokens = model_usage.output_tokens + excluded.output_tokens`,
@@ -17,6 +25,19 @@ export function metered(db: Db, brainId: string, model: Organiser, monthlyTokenL
       return c;
     },
   };
+}
+
+/** The most tokens a call is likely to take: two letters a token, which is more than English needs, and a long answer. */
+const most = (input: Request): number => Math.ceil((input.system.length + input.user.length) / 2) + 10_000;
+/** Longer than any call may take. After this the credits are free again by themselves. */
+const HOLD_MINUTES = 10;
+
+async function hold({ credits, organization, person, price }: Payer, what: string, tokens: number): Promise<(tokens: number) => Promise<void>> {
+  const cost = (n: number) => Math.ceil(n * price / 1000) / 1000;
+  const { id } = await credits.reserve({ organization, person, reference: randomUUID(), what: `Organising with ${what}`, credits: cost(tokens), minutes: HOLD_MINUTES });
+  const settle = (n: number) => credits.settle({ id, credits: cost(n) });
+  // Sent again once, which never charges twice. After that the work counts for more than its bill.
+  return async (n) => { await settle(n).catch(() => settle(n)).catch(() => {}); };
 }
 
 const spent = (db: Db, brainId: string): Promise<number> => db.inBrain(brainId, async (sql) =>

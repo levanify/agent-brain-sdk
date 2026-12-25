@@ -1,31 +1,34 @@
 #!/usr/bin/env node
-/** The command line. `init` and `serve` open the database; everything else talks to the server, like any other client. */
+/** The command line. `serve` opens the database; everything else talks to the server, like any other client. */
+import { randomBytes } from 'node:crypto';
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { readPeople, type Connecting } from '@agent-access/client';
 import { serve } from '@hono/node-server';
 import { settings } from './config.js';
-import { createBrain } from './core/accounts.js';
 import { openDb } from './core/db.js';
 import { embedderFrom, organiserFrom } from './core/models.js';
 import { READABLE } from './core/read.js';
-import { createApp } from './server/http.js';
+import { createApp, projectOf } from './server/http.js';
 import { startWorker } from './server/worker.js';
-import type { FeedResult, Gap, ReviewItem, Rule } from './types.js';
+import type { Brain, FeedResult, Gap, ReviewItem, Role, Rule } from './types.js';
 import { VERSION } from './version.js';
 
 const set = (() => { try { return settings(); } catch (e) { process.stderr.write(`${(e as Error).message}\n`); process.exit(2); } })();
-const CONFIG = join(set.home, 'config.json');
+const OWNER_KEY = join(set.home, 'owner-key');
 const say = (s: string) => process.stdout.write(`${s}\n`);
 
 const HELP = `agent-brain ${VERSION}: a brain your team feeds, that any AI agent can ask
 
 Set up
-  init <slug> --name <name> --as <your name> [--purpose <text>] [--domain <acme.com> ...]
-                              make a brain and your owner key
   serve [--host 127.0.0.1]    run the server, the dashboard and the background organiser
+  create <name> [--purpose <text>] [--domain <acme.com> ...] [--organization <id>]
+  brains                      the brains you can open
   connect                     how to connect Claude, Codex and others
+
+With several brains, add --brain <name or id> to what follows.
 
 Feed
   feed <file or folder> ...   ${READABLE.join(' ')}   [--external]
@@ -39,46 +42,79 @@ Ask
   gaps                        questions it could not answer
 
 Look after
+  Share a brain, or delete it, in the dashboard.
   review                      what waits for an owner
   approve <id> | reject <id>
   erase <source id>           remove a source and everything only it supports
-  member add <name> --role reader|editor|owner
-  members | member remove <id>
   export <folder>             every page as markdown
 
 Settings (environment)
   AGENT_BRAIN_LLM     anthropic/<model>, openai/<model>, claude/<model> (uses the Claude Code sign-in) or command:<program>
   AGENT_BRAIN_EMBED   openai/<model>, optional: adds search by meaning
   AGENT_BRAIN_DB      a folder (default ${join(set.home, 'data')}) or postgres://...
-  AGENT_BRAIN_URL, AGENT_BRAIN_KEY   which server and key the other commands use
+  AGENT_BRAIN_ORIGIN  the address people open, if it is not http://127.0.0.1:4747
+  AGENT_ACCESS_URL, AGENT_ACCESS_ID, AGENT_ACCESS_SECRET   people sign in with Agent Access, and can share brains
+  HOST_APP_URL, HOST_APP_SECRET                            or they are the people of your own app
+  OWNER_KEY                                                or there is only you. Made for you on your own computer.
+  AGENT_BRAIN_URL, AGENT_BRAIN_KEY   for the other commands: a server elsewhere, and an agent's key to it. An agent cannot
+                                     decide, erase or make a brain. Without them they use the server on this computer.
   AGENT_BRAIN_CALLS_AT_ONCE          model calls at the same time while organising (default 4)
-  AGENT_BRAIN_MONTHLY_TOKENS         stop organising after this many model tokens in a month`;
+  AGENT_BRAIN_MONTHLY_TOKENS         stop organising after this many model tokens in a month
+  AGENT_BRAIN_CREDITS_PER_MILLION_TOKENS   what "organise now" costs whoever asks for it, if Agent Access runs credits`;
 
 const { values: flags, positionals: args } = parseArgs({
   allowPositionals: true,
   options: {
-    name: { type: 'string' }, as: { type: 'string' }, purpose: { type: 'string' }, domain: { type: 'string', multiple: true }, host: { type: 'string' }, external: { type: 'boolean' },
-    do: { type: 'string' }, when: { type: 'string' }, history: { type: 'boolean' }, role: { type: 'string' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean' },
+    name: { type: 'string' }, brain: { type: 'string' }, organization: { type: 'string' }, purpose: { type: 'string' }, domain: { type: 'string', multiple: true }, host: { type: 'string' }, external: { type: 'boolean' },
+    do: { type: 'string' }, when: { type: 'string' }, history: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean' },
   },
 });
+const HOST = flags.host ?? set.host;
+const LOCAL = `http://${HOST === '0.0.0.0' ? '127.0.0.1' : HOST === '::1' ? '[::1]' : HOST}:${set.port}`;
+const ORIGIN = set.origin ?? LOCAL;
 
-interface Config { url?: string; key?: string }
-const config = async (): Promise<Config> => JSON.parse(await readFile(CONFIG, 'utf8').catch(() => '{}')) as Config;
-async function target(): Promise<{ url: string; key: string }> {
-  const c = await config();
-  const key = set.key ?? c.key;
-  if (!key) throw new Error('No key yet. Run `agent-brain init`, or set AGENT_BRAIN_URL and AGENT_BRAIN_KEY.');
-  return { url: (set.url ?? c.url ?? `http://127.0.0.1:${set.port}`).replace(/\/$/, ''), key };
-}
+/**
+ * How to reach the server, and as whom. With a key, as an agent. Without one, as the owner of this computer's brains,
+ * who signs in with the owner key as in a browser.
+ */
+interface Session { url: string; headers: Record<string, string> }
+let session: Promise<Session> | undefined;
+const signIn = (): Promise<Session> => (session ??= (async () => {
+  const url = set.url ?? LOCAL;
+  if (set.key) return { url, headers: { authorization: `Bearer ${set.key}` } };
+  // The owner key opens everything here, so it is never sent to a server elsewhere.
+  const key = set.url ? '' : set.people.OWNER_KEY ?? (await readFile(OWNER_KEY, 'utf8').catch(() => '')).trim();
+  if (!key) throw new Error('No key. Run `agent-brain serve` on this computer first, or set both AGENT_BRAIN_URL and AGENT_BRAIN_KEY to use a server elsewhere.');
+  const res = await reach(url, '/access/signin', { method: 'POST', redirect: 'manual', headers: { origin: ORIGIN }, body: new URLSearchParams({ key }) });
+  const cookie = res.headers.get('set-cookie')?.split(';')[0];
+  if (!cookie) throw new Error(`The server at ${url} does not take the owner key of this computer. If it is not yours alone, set AGENT_BRAIN_KEY to an agent's key.`);
+  return { url, headers: { origin: ORIGIN, cookie } };
+})());
+const reach = (url: string, path: string, init: RequestInit): Promise<Response> =>
+  fetch(`${url}${path}`, init).catch(() => { throw new Error(`No server answers at ${url}. Start it with \`agent-brain serve\`.`); });
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const { url, key } = await target();
+  const { url, headers } = await signIn();
   const bytes = body instanceof Uint8Array;
-  const res = await fetch(`${url}${path}`, { method, headers: { authorization: `Bearer ${key}`, ...(body !== undefined && !bytes ? { 'content-type': 'application/json' } : {}) }, ...(body !== undefined ? { body: bytes ? new Uint8Array(body) : JSON.stringify(body) } : {}) })
-    .catch(() => { throw new Error(`No server answers at ${url}. Start it with \`agent-brain serve\`.`); });
-  const out = await res.json().catch(() => ({})) as T & { error?: { message: string } };
-  if (!res.ok) throw new Error(out.error?.message ?? `The server answered ${res.status}.`);
+  const res = await reach(url, `/v1${path}`, { method, headers: { ...headers, ...(body !== undefined && !bytes ? { 'content-type': 'application/json' } : {}) }, ...(body !== undefined ? { body: bytes ? new Uint8Array(body) : JSON.stringify(body) } : {}) });
+  const out = await res.json().catch(() => ({})) as T & { error?: { message: string } | string };
+  if (!res.ok) throw new Error(typeof out.error === 'object' ? out.error.message : res.status === 401 ? 'This key is not valid. Connect again for a new one.' : `The server answered ${res.status}.`);
   return out;
 }
+type Listed = Brain & { role: Role };
+const brains = async () => (await call<{ brains: Listed[] }>('GET', '/brains')).brains;
+const line = (b: Listed) => `${b.id}  ${b.name}, ${b.role}`;
+let chosen: Promise<string> | undefined;
+/** The brain that is meant. */
+const brain = (): Promise<string> => (chosen ??= (async () => {
+  const all = await brains();
+  const asked = flags.brain?.toLowerCase();
+  const found = asked ? all.filter((b) => b.id === asked || b.name.toLowerCase() === asked) : all;
+  if (found.length === 1) return found[0]!.id;
+  if (!all.length) throw new Error('There is no brain yet. Make one with `agent-brain create "Emerging tech"`.');
+  throw new Error(`Say which brain with --brain:\n${(found.length ? found : all).map(line).join('\n')}`);
+})());
+/** Something in that brain. */
+const ask = async <T>(method: string, path: string, body?: unknown): Promise<T> => call<T>(method, `/brains/${await brain()}${path}`, body);
 const want = (value: string | undefined, what: string): string => { if (!value?.trim()) throw new Error(`Say ${what}. See \`agent-brain --help\`.`); return value; };
 
 async function files(path: string): Promise<{ path: string; name: string }[]> {
@@ -90,27 +126,15 @@ async function files(path: string): Promise<{ path: string; name: string }[]> {
 }
 
 const COMMANDS: Record<string, () => Promise<void>> = {
-  async init() {
-    const slug = want(args[1], 'a short name for the brain, like emerging-tech');
-    const db = await openDb(set.db, { pool: set.dbPool });
-    try {
-      const { brain, key } = await createBrain(db, { slug, name: flags.name ?? slug, purpose: flags.purpose, domains: flags.domain }, want(flags.as, 'who you are with --as "Your Name"'));
-      await mkdir(set.home, { recursive: true, mode: 0o700 });
-      const first = !(await config()).key;
-      if (first) await writeFile(CONFIG, JSON.stringify({ url: `http://127.0.0.1:${set.port}`, key }, null, 2), { mode: 0o600 });
-      say(`Made the brain "${brain.name}".\n\nYour owner key, shown once:\n  ${key}\n${first ? `\nSaved in ${CONFIG} for this command line.` : `\n${CONFIG} still points at your first brain. Set AGENT_BRAIN_KEY to use this one.`}\nNext: agent-brain serve`);
-      if (!flags.domain?.length) say('Tip: with --domain your-company.com, mail from anyone else is marked as coming from outside.');
-    } finally { await db.close(); }
-  },
   async serve() {
-    const host = flags.host ?? set.host;
-    const origin = set.origin ?? `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${set.port}`;
+    const key = await ownerKey();
+    const people = readPeople({ ...set.people, ...(key ? { OWNER_KEY: key } : {}) }, projectOf(ORIGIN));
     const models = { organiser: organiserFrom(set.organiser), embedder: embedderFrom(set.embedder), monthlyTokenLimit: set.monthlyTokenLimit, callsAtOnce: set.callsAtOnce };
     const log = (m: string) => process.stderr.write(`${new Date().toISOString()} ${m}\n`);
     const db = await openDb(set.db, { pool: set.dbPool });
-    const app = await createApp({ db, models, origin, webDir: join(dirname(fileURLToPath(import.meta.url)), '..', 'web'), log });
-    const server = serve({ fetch: app.fetch, hostname: host, port: set.port }, () => {
-      say(`Brain server on ${origin}\n  dashboard  ${origin}/\n  agents     ${origin}/mcp\n  organiser  ${models.organiser?.name ?? 'none: what you feed is searchable, but not organised. Set AGENT_BRAIN_LLM.'}`);
+    const app = await createApp({ db, models, people, creditsPerMillionTokens: set.creditsPerMillionTokens, origin: ORIGIN, webDir: join(dirname(fileURLToPath(import.meta.url)), '..', 'web'), log });
+    const server = serve({ fetch: app.fetch, hostname: HOST, port: set.port }, () => {
+      say(`Brain server on ${ORIGIN}${key ? `\n  owner key  ${key}   (to sign in, kept in ${OWNER_KEY})` : ''}\n  agents     ${ORIGIN}/mcp\n  organiser  ${models.organiser?.name ?? 'none: what you feed is searchable, but not organised. Set AGENT_BRAIN_LLM.'}`);
     });
     const stopWorker = startWorker(db, models, log);
     let stopping = false;
@@ -124,21 +148,29 @@ const COMMANDS: Record<string, () => Promise<void>> = {
     };
     for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => { void stop(); });
   },
+  async brains() { say((await brains()).map(line).join('\n') || 'No brain yet. Make one with `agent-brain create "Emerging tech"`.'); },
+  async create() {
+    const { brain } = await call<{ brain: Brain }>('POST', '/brains', { name: want(args[1], 'what to call the brain, like "Emerging tech"'), purpose: flags.purpose, domains: flags.domain, organization: flags.organization });
+    say(`Made the brain "${brain.name}" (${brain.id}).`);
+    if (!flags.domain?.length) say('Tip: with --domain your-company.com, mail from anyone else is marked as coming from outside.');
+  },
   async connect() {
-    const { url } = await target();
-    say(`Give each person their own key (\`agent-brain member add\`), then in their shell profile:
-  export AGENT_BRAIN_URL=${url}
-  export AGENT_BRAIN_KEY=ab_...
+    const { address, key, page } = set.key ? { address: `${(await signIn()).url}/mcp`, key: set.key, page: null } : await call<Connecting>('GET', '/connecting');
+    say(`${key ? `In your shell profile:
+  export AGENT_BRAIN_URL=${address.replace(/\/mcp$/, '')}
+  export AGENT_BRAIN_KEY=${key}
 
-Claude Code
-  claude mcp add --transport http brain ${url}/mcp --header "Authorization: Bearer $AGENT_BRAIN_KEY"
+` : ''}Claude Code
+  claude mcp add --transport http brain ${address} --header "Authorization: Bearer $AGENT_BRAIN_KEY"
   or, with the feeding and asking skills:  claude --plugin-dir ${resolve(dirname(fileURLToPath(import.meta.url)), '..', 'plugin')}
 Codex
-  codex mcp add brain --url ${url}/mcp --bearer-token-env-var AGENT_BRAIN_KEY
+  codex mcp add brain --url ${address} --bearer-token-env-var AGENT_BRAIN_KEY
 Antigravity
-  agy mcp add -t http --header "Authorization: Bearer $AGENT_BRAIN_KEY" brain ${url}/mcp
+  agy mcp add -t http --header "Authorization: Bearer $AGENT_BRAIN_KEY" brain ${address}
 Claude Agent SDK, or any harness that takes MCP servers
-  mcpServers: { brain: { type: "http", url: "${url}/mcp", headers: { Authorization: \`Bearer \${key}\` } } }`);
+  mcpServers: { brain: { type: "http", url: "${address}", headers: { Authorization: \`Bearer \${key}\` } } }
+
+That is every brain you can open. For one alone, add its id: ${address}/<id>${page ? `\nYour agents: ${page}` : ''}`);
   },
   async feed() {
     if (!args[1]) throw new Error('Say what to feed: files or folders.');
@@ -147,7 +179,7 @@ Claude Agent SDK, or any harness that takes MCP servers
       for (const f of await files(path)) {
         try {
           const q = new URLSearchParams({ name: f.name, ...(flags.external ? { external: 'true' } : {}) });
-          const r = await call<FeedResult & { title: string }>('POST', `/v1/files?${q.toString()}`, await readFile(f.path));
+          const r = await ask<FeedResult & { title: string }>('POST', `/files?${q.toString()}`, await readFile(f.path));
           say(`${r.status.padEnd(9)} ${r.title}${r.id ? `  ${r.id}` : ''}`);
         } catch (e) { failed++; say(`failed    ${f.name}: ${(e as Error).message}`); }
       }
@@ -155,32 +187,27 @@ Claude Agent SDK, or any harness that takes MCP servers
     if (failed) process.exitCode = 1;
   },
   async tend() {
-    const r = await call<{ organised: { sources: number; claims: number; entities: number } | null; skillsProposed: number }>('POST', '/v1/tend');
+    const r = await ask<{ organised: { sources: number; claims: number; entities: number } | null; skillsProposed: number }>('POST', '/tend');
     say(r.organised ? `Organised ${r.organised.sources} sources: ${r.organised.claims} new claims, ${r.organised.entities} new people and things, ${r.skillsProposed} skills proposed.` : 'Nothing was organised: no model is set, or it is already being done.');
   },
   async search() { say(await tool('search', { query: want(args.slice(1).join(' '), 'what to look for'), history: flags.history ?? false })); },
   async open() { say(await tool('open', { id: want(args.slice(1).join(' '), 'a name or an id') })); },
-  async gaps() { for (const g of (await call<{ gaps: Gap[] }>('GET', '/v1/gaps')).gaps) say(`${g.times}x  ${g.question}`); },
-  async rules() { for (const r of (await call<{ rules: Rule[] }>('GET', '/v1/rules')).rules) say(`${r.id}  ${r.name} (${r.schedule})\n    ${r.instructions}`); },
+  async gaps() { for (const g of (await ask<{ gaps: Gap[] }>('GET', '/gaps')).gaps) say(`${g.times}x  ${g.question}`); },
+  async rules() { for (const r of (await ask<{ rules: Rule[] }>('GET', '/rules')).rules) say(`${r.id}  ${r.name} (${r.schedule})\n    ${r.instructions}`); },
   async rule() {
-    if (args[1] === 'add') say((await call<{ id: string }>('POST', '/v1/rules', { name: want(args[2], 'a name for the rule'), instructions: want(flags.do, 'what to look for with --do'), schedule: flags.when })).id);
-    else if (args[1] === 'remove') { await call('DELETE', `/v1/rules/${want(args[2], 'which rule')}`); say('Removed.'); } else throw new Error('Use `rule add` or `rule remove`.');
+    if (args[1] === 'add') say((await ask<{ id: string }>('POST', '/rules', { name: want(args[2], 'a name for the rule'), instructions: want(flags.do, 'what to look for with --do'), schedule: flags.when })).id);
+    else if (args[1] === 'remove') { await ask('DELETE', `/rules/${want(args[2], 'which rule')}`); say('Removed.'); } else throw new Error('Use `rule add` or `rule remove`.');
   },
   async review() {
-    const { items } = await call<{ items: ReviewItem[] }>('GET', '/v1/review');
+    const { items } = await ask<{ items: ReviewItem[] }>('GET', '/review');
     say(items.length ? items.map((i) => `${i.id}  [${i.kind}] ${i.title}\n${i.detail.replace(/^/gm, '    ')}`).join('\n\n') : 'Nothing is waiting.');
   },
-  async approve() { await call('POST', '/v1/review', { id: want(args[1], 'which one'), approve: true }); say('Approved.'); },
-  async reject() { await call('POST', '/v1/review', { id: want(args[1], 'which one'), approve: false }); say('Rejected.'); },
-  async erase() { const r = await call<{ claims: string[]; skills: string[] }>('DELETE', `/v1/sources/${want(args[1], 'which source')}`); say(`Erased, with ${r.claims.length} claims only it supported${r.skills.length ? ` and ${r.skills.length} skills suspended` : ''}. It will not be taken back.`); },
-  async members() { for (const m of (await call<{ members: { id: string; name: string; role: string; lastSeenAt: string | null }[] }>('GET', '/v1/members')).members) say(`${m.id}  ${m.name}, ${m.role}, last seen ${m.lastSeenAt ?? 'never'}`); },
-  async member() {
-    if (args[1] === 'add') { const r = await call<{ key: string }>('POST', '/v1/members', { name: want(args[2], 'their name'), role: flags.role ?? 'reader' }); say(`Their key, shown once:\n  ${r.key}`); }
-    else if (args[1] === 'remove') { await call('DELETE', `/v1/members/${want(args[2], 'which member')}`); say('Removed. Their keys no longer work.'); } else throw new Error('Use `member add` or `member remove`.');
-  },
+  async approve() { await ask('POST', '/review', { id: want(args[1], 'which one'), approve: true }); say('Approved.'); },
+  async reject() { await ask('POST', '/review', { id: want(args[1], 'which one'), approve: false }); say('Rejected.'); },
+  async erase() { const r = await ask<{ claims: string[]; skills: string[] }>('DELETE', `/sources/${want(args[1], 'which source')}`); say(`Erased, with ${r.claims.length} claims only it supported${r.skills.length ? ` and ${r.skills.length} skills suspended` : ''}. It will not be taken back.`); },
   async export() {
     const to = resolve(want(args[1], 'a folder to write to'));
-    const { files: pages } = await call<{ files: { path: string; text: string }[] }>('GET', '/v1/export');
+    const { files: pages } = await ask<{ files: { path: string; text: string }[] }>('GET', '/export');
     for (const p of pages) { const path = join(to, p.path); await mkdir(dirname(path), { recursive: true }); await writeFile(path, p.text); }
     say(`Wrote ${pages.length} pages to ${to}.`);
   },
@@ -188,13 +215,22 @@ Claude Agent SDK, or any harness that takes MCP servers
 
 /** Show exactly what an agent would see. */
 async function tool(name: string, input: object): Promise<string> {
-  const { url, key } = await target();
-  const res = await fetch(`${url}/mcp`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: input } }) })
-    .catch(() => { throw new Error(`No server answers at ${url}. Start it with \`agent-brain serve\`.`); });
+  const { url } = await signIn();
+  const key = set.key ?? (await call<Connecting>('GET', '/connecting')).key;
+  const res = await reach(url, `/mcp/${await brain()}`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: input } }) });
   const raw = await res.text();
   const reply = JSON.parse(raw.startsWith('{') ? raw : /^data: (.+)$/m.exec(raw)?.[1] ?? '{}') as { result?: { content: { text: string }[] }; error?: { message: string } | string };
   if (!reply.result) throw new Error(typeof reply.error === 'object' ? reply.error.message : `The server answered ${res.status}.`);
   return reply.result.content.map((c) => c.text).join('\n').replace(/<\/?agent-brain>\n?/g, '');
+}
+
+/** Alone on this computer it starts without any setting: a key is made once, and kept beside the brains. */
+async function ownerKey(): Promise<string | null> {
+  if (Object.keys(set.people).length || !['127.0.0.1', 'localhost', '::1'].includes(HOST)) return null;
+  await mkdir(set.home, { recursive: true, mode: 0o700 });
+  // Fails if there is one already, which is then used.
+  await writeFile(OWNER_KEY, `${randomBytes(24).toString('base64url')}\n`, { mode: 0o600, flag: 'wx' }).catch((e: NodeJS.ErrnoException) => { if (e.code !== 'EEXIST') throw e; });
+  return (await readFile(OWNER_KEY, 'utf8')).trim();
 }
 
 if (flags.version) say(VERSION);

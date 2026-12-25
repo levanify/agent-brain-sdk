@@ -34,6 +34,6 @@ jobs:
       - run: docker build -t agent-brain .
       - name: Start it and make a brain
         run: |
-          docker run -d --name brain -p 4747:4747 agent-brain
-          for i in $(seq 40); do curl -fs localhost:4747/healthz && exit 0; sleep 1; done
+          docker run -d --name brain -p 4747:4747 -e OWNER_KEY="$(openssl rand -hex 24)" agent-brain
+          for i in $(seq 40); do curl -fs localhost:4747/healthz && docker exec brain agent-brain create Test && exit 0; sleep 1; done
           docker logs brain; exit 1

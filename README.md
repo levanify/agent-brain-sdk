@@ -19,14 +19,14 @@ pnpm install && pnpm build && npm link
 ```
 
 ```bash
-agent-brain init emerging-tech --name "Emerging tech" --as "Your Name" --domain your-company.com
-```
-
-```bash
 AGENT_BRAIN_LLM=claude/haiku agent-brain serve
 ```
 
-`claude/haiku` uses the Claude Code sign-in on this computer. See [Models](#models) for others. Open http://127.0.0.1:4747 with the key `init` printed, or feed it a folder:
+`claude/haiku` uses the Claude Code sign-in on this computer. See [Models](#models) for others. It prints an owner key. Sign in with that at http://127.0.0.1:4747 and create a brain, or do it from another terminal:
+
+```bash
+agent-brain create "Emerging tech" --domain your-company.com
+```
 
 ```bash
 agent-brain feed evals/corpus
@@ -34,26 +34,104 @@ agent-brain feed evals/corpus
 
 A minute after you stop feeding, it starts organising. `agent-brain tend` does it at once.
 
-## Connect an agent
+## Share it
 
-Give each person their own key, so the brain knows who fed and corrected what:
+One server holds as many brains as you like. Whoever creates one owns it, and it is theirs alone until they press Share: with a person, a group, everyone in their organisation, or somebody outside by email.
 
-```bash
-agent-brain member add "Arjun Rao" --role editor
+| They can | Ask | Feed and correct | Decide reviews, share, rename, delete |
+|---|---|---|---|
+| view | yes | | |
+| edit | yes | yes | |
+| own | yes | yes | yes |
+
+Taking someone off works at once, for their agents too.
+
+### Sign in
+
+The brain keeps no accounts or passwords. Set one of these:
+
+| Set | Who can come in |
+|---|---|
+| `AGENT_ACCESS_URL`, `AGENT_ACCESS_ID`, `AGENT_ACCESS_SECRET` | the people of your [Agent Access](https://github.com/levanify/agent-access-sdk), with their organisations and groups. [Set it up](#set-up-agent-access) |
+| `HOST_APP_URL`, `HOST_APP_SECRET` | the people of your own app |
+| `OWNER_KEY` | you alone, so there is nobody to share with |
+
+On your own computer you need none of them: the server makes an owner key once and keeps it in `.agent-brain/owner-key`. Open to a network, it does not start without one.
+
+## Set up Agent Access
+
+[Agent Access](https://github.com/levanify/agent-access-sdk) is a small server of its own. It keeps the accounts, groups and invitations for every Agent Kit product, so people sign in once for all of them. You need it to share a brain with other people. Alone, an owner key is enough.
+
+**1. Start Agent Access**
+
+```sh
+git clone https://github.com/levanify/agent-access-sdk.git
+cd agent-access-sdk
+pnpm install
+pnpm dev
 ```
 
-`agent-brain connect` prints the exact command for Claude Code, Codex, Antigravity and the Claude Agent SDK. The [plugin](plugin) adds two skills, `ask-brain` and `feed-brain`.
+It prints its address, http://localhost:8788, and an owner key. Sign in with the key, and give your name and email address. You now run this server.
+
+**2. Connect Agent Brain**
+
+In Agent Access open **Projects**, and fill in **Connect a project**:
+
+| Field | On your own computer | On a server |
+| --- | --- | --- |
+| Name | Agent Brain | Agent Brain |
+| Address | `http://127.0.0.1:4747` | `https://brain.example.com` |
+| Sign-in address | `http://127.0.0.1:4747/access/callback` | `https://brain.example.com/access/callback` |
+| MCP address | `http://127.0.0.1:4747/mcp` | `https://brain.example.com/mcp` |
+| Agents may be allowed to | `read`, `write` | the same |
+
+Press **Connect**. It shows three settings, and the secret only this once.
+
+**3. Give Agent Brain the three settings**
+
+With the values you got:
+
+```sh
+export AGENT_ACCESS_URL=http://localhost:8788
+export AGENT_ACCESS_ID=project_…
+export AGENT_ACCESS_SECRET=secret_…
+AGENT_BRAIN_LLM=claude/haiku agent-brain serve
+```
+
+Open http://127.0.0.1:4747 and sign in. You go to Agent Access, and come back signed in.
+
+**4. Bring people in**
+
+In Agent Access, make an organisation and invite people to it by email address. Then open a brain here, press **Share**, and choose a person, a group or everyone in the organisation.
+
+**5. Connect an agent**
+
+Open the **Agents** page here. It has the command for Claude Code, Codex and the others. The agent opens a page of Agent Access that asks what it may do. Under **Your agents** there, you can take that back, or make a key for a script that cannot open a browser.
+
+**Good to know**
+
+- Set only one of `AGENT_ACCESS_…`, `HOST_APP_…` and `OWNER_KEY`. With two of them the server does not start.
+- Decide before you begin to work. With another one of the three, people get other IDs, and cannot open what they made before.
+- Outside your own computer both servers need an `https://` address. Set `AGENT_BRAIN_ORIGIN` to the one of the brain. [Run Agent Access](https://github.com/levanify/agent-access-sdk/blob/main/docs/self-hosting.md) has its settings, with sign-in by Google or a company account.
+- With `docker compose`, put the three settings in `.env`. In Docker, `localhost` is the container itself, so give Agent Access an address that the container can reach too.
+- Whoever is removed in Agent Access loses access here within about a minute.
+
+## Connect an agent
+
+The Agents page and `agent-brain connect` give the exact command for Claude Code, Codex, Antigravity and the Claude Agent SDK. With Agent Access the agent opens a page where you sign in and choose what it may do: read only, or feed as well, and for which organisation. With an owner key it gets a key of its own. The [plugin](plugin) adds two skills, `ask-brain` and `feed-brain`.
+
+An agent opens the brains its person can open, and says which one it means when there are several. It never does more than ask, feed and correct, even for an owner.
 
 An agent gets these tools:
 
 | Tool | What it does | Who |
 |---|---|---|
-| `search` | Claims with sources, matching passages, and who or what is involved. With no query, an overview. | everyone |
+| `search` | Claims with sources, matching passages, and who or what is involved. With no query, an overview, or the list of brains. | everyone |
 | `open` | One page, original, claim with its history, or skill, in full | everyone |
 | `related` | What something is linked to, or how two things are connected | everyone |
-| `feed` | Gives the brain originals | editors |
-| `feeding_plan` | The person's own feeding rules, what is already there, and what the brain could not answer | editors |
-| `correct` | Replaces or strikes out a claim, keeping the old one as history | editors |
+| `feed` | Gives the brain originals | who can edit |
+| `feeding_plan` | The person's own feeding rules, what is already there, and what the brain could not answer | who can edit |
+| `correct` | Replaces or strikes out a claim, keeping the old one as history | who can edit |
 
 ## Feed it on a schedule
 
@@ -78,7 +156,9 @@ Owners decide on the Review page. Agents cannot approve anything, so an email ca
 
 ## Who can see what
 
-**Everyone in a brain can read all of it.** The brain does not know who could see the original email. If people should see different things, make another brain.
+**Everyone a brain is shared with can read all of it.** The brain does not know who could see the original email. If people should see different things, make another brain.
+
+A brain belongs to the organisation it was made in, and stays there when its owner leaves. An agent that was allowed for one organisation sees nothing of another.
 
 ## Models
 
@@ -89,7 +169,9 @@ Owners decide on the Review page. Agents cannot approve anything, so an email ca
 | `openai/<model>` | `OPENAI_API_KEY`, and `OPENAI_BASE_URL` for Azure, Ollama, vLLM and others |
 | `command:<program>` | any program that reads a prompt and prints JSON |
 
-Without one, everything is searchable but nothing is organised. `AGENT_BRAIN_EMBED=openai/<model>` adds search by meaning. `AGENT_BRAIN_MONTHLY_TOKENS` sets a limit. `AGENT_BRAIN_CALLS_AT_ONCE` (4) says how many calls to the model run together while organising: more is faster, but above that it more often records one thing twice.
+Without one, everything is searchable but nothing is organised. `AGENT_BRAIN_EMBED=openai/<model>` adds search by meaning. `AGENT_BRAIN_MONTHLY_TOKENS` sets a limit for each brain. `AGENT_BRAIN_CALLS_AT_ONCE` (4) says how many calls to the model run together while organising: more is faster, but above that it more often records one thing twice.
+
+If your Agent Access runs credits, `AGENT_BRAIN_CREDITS_PER_MILLION_TOKENS` charges whoever presses "Organise now". What the brain organises by itself in the background is not charged to anyone.
 
 ## Host it for a team
 
@@ -97,17 +179,13 @@ Without one, everything is searchable but nothing is organised. `AGENT_BRAIN_EMB
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
 ```
 
-Add `AGENT_BRAIN_LLM`, its key and `AGENT_BRAIN_ORIGIN=https://brain.your-company.com` to `.env`. Then:
+Add to `.env`: `AGENT_BRAIN_LLM` and its key, `AGENT_BRAIN_ORIGIN=https://brain.your-company.com`, and one of the three ways to [sign in](#sign-in). Then:
 
 ```bash
 docker compose up -d
 ```
 
-```bash
-docker compose exec server agent-brain init emerging-tech --name "Emerging tech" --as "Your Name" --domain your-company.com
-```
-
-It listens on 127.0.0.1 only. Put a proxy with TLS in front. Back up the `db` volume.
+Then sign in and create the first brain in the dashboard. It listens on 127.0.0.1 only. Put a proxy with TLS in front. Back up the `db` volume.
 
 ## How well does it work
 
@@ -154,7 +232,6 @@ We check changes on three more public tests, of work chats, a help centre and wh
 
 ## Not there yet
 
-- **No sign-in with OAuth**, only keys. So ChatGPT's custom connectors cannot use it, and a connector on Claude Team or Enterprise would share one key and lose who did what. Claude Code, Codex, Antigravity and agent SDKs are fine.
 - **No connectors of its own** to Microsoft 365 or Google. Feeding goes through people's agents.
 - **The original's permissions are not carried over.** See [Who can see what](#who-can-see-what).
 - Pictures, scanned PDFs and spreadsheets are not read.
