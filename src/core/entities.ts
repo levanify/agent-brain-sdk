@@ -161,7 +161,9 @@ export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, may
     else doubts.push({ id: k.id, reason: `The organiser thinks "${seen.name}" is "${k.name}", but the names do not agree.` });
   }
   if (!id && !doubts.length) {
-    const same = (await byKeys(sql, isPerson ? keys.flatMap(turned) : keys)).filter((k) => k.type === seen.type);
+    // Two whose full names differ are two, though both are also called David.
+    const differ = (k: Known) => isPerson && whole && wholly(k) && !own.filter(isWhole).some((n) => [k.name, ...k.names].some((m) => isWhole(m) && (namesAgree(m, n) || nearlySame(m, n) || maybeSame(m, n))));
+    const same = (await byKeys(sql, isPerson ? keys.flatMap(turned) : keys)).filter((k) => k.type === seen.type && !differ(k));
     const open = same.filter((k) => !strangers(k) && !seen.not.includes(k.id));
     for (const k of same.filter(strangers)) doubts.push({ id: k.id, reason: `Same name, different address: ${k.mails.join(', ')} and ${seen.mail}.` });
     for (const k of same.filter((x) => !strangers(x) && seen.not.includes(x.id))) doubts.push({ id: k.id, reason: `Both are called "${seen.name}", but the organiser takes them for two.` });

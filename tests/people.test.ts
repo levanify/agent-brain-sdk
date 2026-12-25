@@ -105,6 +105,13 @@ describe('people', () => {
     expect(await people(brain)).toEqual(['David', 'David Lim']);
     expect(await questions(brain)).toEqual([expect.stringMatching(/"David( Lim)?" and "David( Lim)?"/)]);
   });
+  it('with different full names are not asked about for a first name they share', async () => {
+    const david = (name: string, email: string) => person(name, { also: ['David'], email });
+    const { brain } = await told(says('David Tan (david.tan@acme.example) runs Lantern.', david('David Tan', 'david.tan@acme.example')), says('David Lim (david.lim@acme.example) runs the move.', david('David Lim', 'david.lim@acme.example')),
+      says('David Koh has the keys.', person('David Koh', { also: ['David'] })));
+    expect(await people(brain)).toEqual(['David Koh', 'David Lim', 'David Tan']);
+    expect(await questions(brain)).toEqual([]);
+  });
   it('with the same first name and different surnames stay apart', async () => {
     const { brain } = await told(says('Alice A runs payroll.', person('Alice A', { also: ['Alice'] })), says('Alice B runs the depot.', person('Alice B', { also: ['Alice'] })));
     expect(await people(brain)).toEqual(['Alice A', 'Alice B']);

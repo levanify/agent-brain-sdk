@@ -2,7 +2,7 @@
 
 A brain your team feeds on purpose, and any AI agent can ask.
 
-People bring it emails, meetings, documents and notes. It keeps every original word for word, works out the people, companies, projects and links in them, notices when something changes, and answers with sources. It works with Claude, Codex, Antigravity and anything else that speaks MCP. You host it yourself.
+People bring it emails, meetings, notes and files of any kind. It keeps every original, works out the people, companies, projects and links in them, notices when something changes, and answers with sources. It works with Claude, Codex, Antigravity and anything else that speaks MCP. You host it yourself.
 
 **A brain is not a memory.** [Agent Memory](https://github.com/levanify/agent-memory-sdk) builds itself, for one person, from their conversations. A brain belongs to a team or a topic, and holds only what someone chose to give it.
 
@@ -133,6 +133,39 @@ An agent gets these tools:
 | `feeding_plan` | The person's own feeding rules, what is already there, and what the brain could not answer | who can edit |
 | `correct` | Replaces or strikes out a claim, keeping the old one as history | who can edit |
 
+## Any file, any mail
+
+`agent-brain feed <file or folder>`, the dashboard and agents all take any type, up to 200 MB each:
+
+| | |
+|---|---|
+| Mail | `.eml`, `.msg`, `.mbox`. The files and pictures in it become documents of their own, linked to it, at any depth |
+| Documents | Word, PowerPoint, OpenDocument, RTF, EPUB, HTML, PDF, text in any coding |
+| Sheets | Excel old and new, OpenDocument, CSV. Every tab, with the headings next to each row |
+| Pictures and scans | read by a document parser, see below |
+| Archives | zip, tar, gzip: everything inside |
+| Anything else | kept and found by its name, and it says why it has no text |
+
+Agents search the text and get a link to the original when they need the file itself.
+
+**Where originals go.** A folder next to the database, unless you set `AGENT_BRAIN_FILES=s3://<bucket>/<folder>`. Keys are found as by any AWS tool. For S3 that is not Amazon's, set `AGENT_BRAIN_S3_ENDPOINT`.
+
+**Scans, pictures and PDF layout** need [agent-doc-parser](https://github.com/levanify/agent-doc-parser-sdk), a service of its own around [Docling](https://docling.ai). Start it, then set `AGENT_DOC_PARSER_URL` and `AGENT_DOC_PARSER_KEY`. Pictures that came before it are read once it is there.
+
+## Choose what comes in
+
+On the page **What comes in**:
+
+- **Rules**: take or leave out by sender, receiver, subject, words, file name, kind, age or size. The first that fits decides. "Take from acme.com" and then "leave out everything" makes a list of who may.
+- **A filter in your own words**, such as "Leave out newsletters and anything about pay". A model looks at each mail that the rules let through.
+- **What to look for**, such as "Record every price with its date".
+
+You set them for what you feed. An owner sets them for the whole brain, and can fix rules that nobody may go around.
+
+## Look through it and remove
+
+The page **Sources** lists every mail, file and fact, all of them or only what you brought. Removing a mail also takes the files that came with it, its conversation, and every fact that only they support. You see the list first, and can choose to remove only the one.
+
 ## Feed it on a schedule
 
 Each person writes rules in plain words, on the Feeding page or here:
@@ -148,7 +181,7 @@ Then they ask their own agent to "feed the brain", or schedule that in Claude, C
 - **Claims, not summaries.** Each one is a dated sentence with the exact words it rests on. A claim whose quote is not in the source is dropped.
 - **Change.** New facts replace old ones by date, and the old ones stay as history. A change that starts next month takes over next month. Old emails are shown with what has changed since.
 - **Trust.** What outsiders write is marked as said by an outsider, and can never overrule what the team wrote. That goes to an owner to settle.
-- **Names.** "Kestrel" and "Skylark" become one company once a source says it was renamed. Two people called Daniel Wong with different addresses stay two, and an owner is asked.
+- **Names.** "Kestrel" and "Skylark" become one company once a source says it was renamed. Two people called Daniel Wong with different addresses stay two, and an owner is asked. [How it decides who is who](docs/design.md#who-is-who).
 - **Its own vocabulary.** It starts with common kinds of things and links. When it keeps needing a new one, it asks an owner.
 - **Skills.** When at least three sources by two people over a week show the same way of working, it drafts a skill with every step quoted. Agents get it only after an owner approves.
 
@@ -185,7 +218,7 @@ Add to `.env`: `AGENT_BRAIN_LLM` and its key, `AGENT_BRAIN_ORIGIN=https://brain.
 docker compose up -d
 ```
 
-Then sign in and create the first brain in the dashboard. It listens on 127.0.0.1 only. Put a proxy with TLS in front. Back up the `db` volume.
+Then sign in and create the first brain in the dashboard. It listens on 127.0.0.1 only. Put a proxy with TLS in front. Back up the `db` volume, and the `home` volume, which holds the original files unless they are in S3.
 
 ## How well does it work
 
@@ -234,7 +267,8 @@ We check changes on three more public tests, of work chats, a help centre and wh
 
 - **No connectors of its own** to Microsoft 365 or Google. Feeding goes through people's agents.
 - **The original's permissions are not carried over.** See [Who can see what](#who-can-see-what).
-- Pictures, scanned PDFs and spreadsheets are not read.
+- Sound and film are kept, not heard.
+- At 100,000 facts, search by words and meaning takes 0.5 s on a Postgres server and 1.4 s in the built-in database. Larger brains with vectors were not tried.
 - Outlook `.msg` files have not been tried with a real file. `anthropic/` and `openai/` were tested against a stand-in, not the real services.
 
 ## More

@@ -41,12 +41,18 @@ The rest is about one brain, under `/v1/brains/:brain`:
 | `POST /search` `{query, history?, limit?}` | entities, claims, passages, and `more`: the next best originals in a line each | viewer |
 | `GET /open/:id` | an id or a name | viewer |
 | `GET /related?from=&to=&hops=` | links, or a path | viewer |
+| `GET /look?show=&mine=&words=&offset=&limit=` | page by page through `all`, `emails`, `files`, `facts` or `left_out` | viewer |
+| `GET /sources/:id/file` | the original file, as it was fed | viewer |
+| `GET /sources/:id/linked` | what goes with it when it is removed | viewer |
 | `GET /entities` `/sources` `/skills` `/graph` `/gaps` `/terms` `/rules` `/export` | lists | viewer |
 | `POST /feed` `{key, kind, title, text, author?, people?, at?, url?, external?, why?}` | one source | editor |
-| `POST /files?name=&external=` with the file as the body | one file | editor |
+| `POST /files?name=&external=&attachedTo=` with the file as the body | one file of any type, and everything inside it. `attachedTo` is the key of the mail it came with | editor |
 | `POST /claims/:id/correct` `{text}` or `{wrong: true}` | correct a claim | editor |
 | `POST /rules`, `DELETE /rules/:id`, `DELETE /gaps/:id` | feeding | editor |
-| `DELETE /sources/:id` | erase | whoever fed it, or an owner. Never an agent |
+| `DELETE /sources/:id?linked=` | erase, with what is linked unless `linked=false` | whoever fed it, or an owner. Never an agent |
+| `DELETE /claims/:id` | remove one fact | whoever fed what it rests on, or an owner. Never an agent |
+| `GET /policies`, `PUT /policies/mine`, `POST /allow` `{key}` | rules and prompts for what they feed, and let in one that was left out | editor, never an agent |
+| `PUT /policies/brain` | the same for the whole brain | owner, never an agent |
 | `POST /tend` | organise now | editor |
 | `GET /review`, `POST /review` `{id, approve}` | what is waiting, and decide | owner, never an agent |
 | `POST /terms`, `PATCH /` `{name?, purpose?, domains?}`, `POST /entities/:id/separate` | look after it | owner, never an agent |

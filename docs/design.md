@@ -11,12 +11,13 @@ people's own agents, the dashboard, the command line
    sources ──────► claims ──────► pages, map, skills
    word for word   dated, quoted   written from claims
         └──────── one Postgres ────────┘
+   original files in a folder or S3, read by a document parser of its own
 ```
 
 One Node process and one Postgres, which can run inside the process ([PGlite](https://pglite.dev)) with its files in a folder.
 
 - **Source**: something a person fed. Never changed. A new version replaces it, and the old one stays readable.
-- **Claim**: one dated sentence about one thing, with the exact words it rests on, from one or more sources.
+- **Claim**: one dated sentence with the exact words it rests on, from one or more sources, linked to every person and thing it is about.
 - **Entity**: a person, company, project or other thing. Only an identity and its names.
 - **Skill**: a way of working the sources keep showing.
 
@@ -60,7 +61,14 @@ Whole documents are ranked first and their best passage is added and shown. Rank
 
 How often each word is in a document lives in its own small table, `source_words`. The word index chooses 2,000 documents and that table scores them. Reading the counts from the index's own column meant 5.4 GB scattered over the disk for half a million documents; the table is 760 MB and stays in memory. Results are the same.
 
-There is no vector index: one brain has thousands of rows, and an exact scan is fast and misses nothing.
+There is no vector index: one brain has thousands of rows, and an exact scan is fast and misses nothing. With 100,000 facts and 110,000 vectors of 384 numbers, a search takes 0.5 s on a Postgres 16 server with pgvector 0.6, and 1.4 s in the built-in database, both on 4 shared cores ([evals/speed.ts](../evals/speed.ts)).
+
+What meaning adds, on [SciFact](https://github.com/allenai/scifact) (5,183 abstracts, 300 questions with known answers), with the small open model `bge-small-en-v1.5` ([evals/meaning.ts](../evals/meaning.ts)):
+
+| | Right one in the first 10 | nDCG@10 |
+|---|---|---|
+| Words only | 84.0% | 0.697 |
+| Words and meaning | 87.6% | 0.732 |
 
 *Would change it:* embeddings on a brain past roughly 100,000 passages, or people who search in words the sources never use.
 
@@ -106,6 +114,49 @@ Everyone a brain is shared with sees all of it. We considered permissions on eve
 So the choice is made once, in the open, when someone feeds. Rows of different brains are kept apart by the database itself (row-level security), not only by our queries.
 
 *Would change it:* one organisation-wide brain with private corners. Until then, several brains are simpler and safer, so making and sharing one takes a moment.
+
+### Who is who
+
+This decides how good the graph is. One person split in two loses half of what is known. Two people joined into one is worse, because every answer about either is wrong and nobody sees why.
+
+Three things look at it, in this order:
+
+1. **The headers.** An address in From, To or Cc says who someone is. If the organiser takes two senders with one name for one person, code splits them again, one for each address. So someone outside who writes under a colleague's name is not that colleague.
+2. **The organiser** gets the known people the text may mean, with their addresses and what they are linked to, and says which one it is, or that it is somebody else.
+3. **Code** joins only on the same full name, or on the same address when the names agree. Names that are nearly the same ("Gianluca", "Gian Luca"), short for one another ("Kate", "Katherine") or in another order, a first name alone, and a new name or address become a question to an owner. It never guesses.
+
+A person who writes from the team's own address "reach me at ... from March" gets that address too. Someone outside who writes that does not.
+
+[evals/people.ts](../evals/people.ts) scores it: 84 mentions of 40 people and companies in made-up mail, in 12 kinds of trap. Of all pairs of mentions, with Claude Haiku, 3 runs:
+
+| | Share |
+|---|---|
+| Joined pairs that really are one person | 100% |
+| Pairs of one person that were joined by themselves | 90.7% |
+| The same, or put to an owner as a question | 100% |
+
+The mail and the rules were written by the same hand, so expect less on real mail. The mistake to watch for: in one of the three runs before the last change, a first name alone, said of two people in two mails, became one person. Of the 84 mentions one or two a run were not recorded at all.
+
+### Any file, and the original with it
+
+What people send each other is messy, so nothing is refused. Every file is a source of its own, linked to the mail or archive it came in. What cannot be read is kept, found by its name, and says why it has no text.
+
+- **The original goes to a blob store** (a folder, or S3), byte for byte. The text goes to Postgres. An agent searches the text, and can then get a link to the original that works for 15 minutes without a key. A file is written before its row, and a sweep removes what never got one.
+- **Text is read here at once**: mail, Office files old and new, sheets with every tab, web pages, calendars, archives.
+- **Scans, pictures and PDFs wait for a [document parser](https://github.com/levanify/agent-doc-parser-sdk)**, a service of its own that runs Docling. Reading a page takes a hundred times what the rest takes, so it has to grow apart from the brain. While it is down files wait and everything else goes on.
+- **A long document is read in windows**, and no part of it is left out. A sheet keeps its headings with each row.
+- **A reply is stored without what it quotes**, if that mail is here too. In a thread of forty mails the first would otherwise be read forty times. Whoever needs the mail as it was gets the original.
+- **A reply is read next to what it answers**, or "Yes, I will do it" says nothing. Without the headers that say which, it is the last mail of that subject between the same people in 90 days.
+
+### Removing takes along what is linked
+
+Whoever fed something can remove it, on the Sources page or with `erase`. With it go the files it brought and the facts only they support, and, unless the person says otherwise, the mail it came with and the rest of the conversation. The page shows the list first. A file that somebody also fed by itself stays. A removed source is not taken again.
+
+### What may come in
+
+Rules come first, because code is free and does the same thing each time: by sender, receiver, subject, words, file, kind, age or size. The first that fits decides. An owner sets them for the brain, and can mark some as fixed; each person adds their own for what they feed. What was left out is listed with the reason, and can be let in after all.
+
+Then there are two prompts in plain words, of the brain and of each person. One is for a model that looks at each mail the rules let through. The other tells the organiser what to look for. Neither can switch off a check in code, and mail waits outside search until it was looked at.
 
 ### Somebody else says who people are
 
@@ -161,6 +212,8 @@ For a few hundred files that one person holds, you may not need any of this. A g
 
 - **Planted instructions.** Everything an agent reads from the brain is wrapped and labelled as data, and cannot close its own wrapper. Agents can feed and correct, but not approve, share, erase or delete. This lowers the risk; no wording removes it.
 - **Signing in** is not ours, see above. No passwords or keys are stored. The owner key made on your own computer is in a file only you can read.
+- **Files are untrusted.** Archives have a limit on what they may unpack to. The parser runs apart and cannot reach the internet. An original is always saved and never shown in the browser.
+- **A link to a file** names one file and one person, is signed, and stops after 15 minutes. Until then it works for whoever holds it.
 - **What is not shared with you** answers like what does not exist.
 - **The dashboard** refuses requests from other sites, and shows all text as text.
 - **Erasing** removes a source, all its versions, and every claim only it supported, and refuses to take it back. Copies in backups, and in agents' past conversations, are not reached.
@@ -170,6 +223,9 @@ For a few hundred files that one person holds, you may not need any of this. A g
 
 - Two changes to one fact on the same date are settled by the order they were read.
 - Word search knows English word endings. Chinese and Japanese match on pairs of characters, other languages on whole words.
-- A fact in a picture or a scanned page is not seen.
+- Sound and film are kept and not heard.
+- Without a document parser, scans and pictures have no text. With one, what is read from a poor picture can be wrong.
+- Rows and pages that are hidden in a file are read too.
+- Passwords and keys are blanked in the text, not in the original.
 - "It could not answer" is a guess from how well the words matched, and is sometimes wrong. Anyone who can feed can dismiss a question.
 - Search has been tested on half a million documents, organising only on small, made-up sets. The next step is a real team's month of mail.

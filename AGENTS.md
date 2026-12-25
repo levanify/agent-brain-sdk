@@ -39,4 +39,9 @@ AGENT_BRAIN_TEST_DB=postgres://postgres:check@127.0.0.1:5432/postgres pnpm test
 
 Runs the same tests on a real server with pgvector. It makes a database per test file and leaves it there.
 
-`evals/ask.ts` spends real model tokens. Run it after changing search, the organiser's prompt or the tools.
+`AGENT_BRAIN_TEST_S3=s3://<bucket>/<folder>` with `AGENT_BRAIN_TEST_S3_ENDPOINT` runs `tests/files.test.ts` on a real blob store too.
+
+These spend real model tokens:
+
+- `evals/ask.ts`: after changing search, the organiser's prompt or the tools.
+- `evals/people.ts <model> [runs]`: after changing `src/core/entities.ts` or what the prompt says about people. No joined pair may be wrong.
