@@ -5,15 +5,15 @@
  */
 import type { Trust } from '../types.js';
 import { nameKey } from './entities.js';
-import { trustOf } from './feed.js';
-import { quotes } from './text.js';
+import { trustOf } from './trust.js';
+import { day, quotes } from './text.js';
 
 export interface Mail { kind: string; text: string; author: string | null; people: string[]; at: Date; trust: Trust }
-export interface Part { text: string; author: string | null; trust: Trust; at: Date | null; own: boolean }
+export interface Part { text: string; author: string | null; trust: Trust; at: Date | null; own: boolean; /** Which lines of the mail it is, with those that say who wrote it. */ lines: number[] }
 
 /** The whole text, by who wrote it, the sender first. Anything but an email is all its author's. */
 export function partsOf(mail: Mail, domains: string[]): Part[] {
-  const own: Part = { text: mail.text, author: mail.author, trust: mail.trust, at: mail.at, own: true };
+  const own: Part = { text: mail.text, author: mail.author, trust: mail.trust, at: mail.at, own: true, lines: [] };
   if (mail.kind !== 'email') return [own];
   own.text = '';
   const lines = mail.text.split('\n').map((line): Line => {
@@ -28,7 +28,7 @@ export function partsOf(mail: Mail, domains: string[]): Part[] {
     const around = writers.slice(0, depth + 1).findLast((w) => w !== undefined)!;
     const author = header && (mail.people.find((p) => !header.author.includes('@') && nameKey(p.replace(/<.*/, '')) === nameKey(header.author)) ?? header.author);
     const theirs = trustOf({ kind: 'email', author: author ?? undefined, external: false }, domains);
-    const part: Part = { text: '', author, trust: theirs < around.trust ? theirs : around.trust, at: header?.at && header.at <= mail.at ? header.at : null, own: false };
+    const part: Part = { text: '', author, trust: theirs < around.trust ? theirs : around.trust, at: header?.at && header.at <= mail.at ? header.at : null, own: false, lines: [] };
     parts.push(part);
     return part;
   };
@@ -36,16 +36,57 @@ export function partsOf(mail: Mail, domains: string[]): Part[] {
     const { depth, text } = lines[i]!;
     const header = headerAt(lines, i);
     if (header) {
+      const first = i;
       i += header.lines - 1;
       const below = lines.slice(i + 1).find((l) => l.text.trim())?.depth ?? depth;
       const at = Math.max(depth, below);
       const part = quoted(at, header);
       writers.length = Math.min(writers.length, at);
       writers[at] = part;
-    } else (writers[depth] ??= quoted(depth, null)).text += `${text}\n`;
+      for (let n = first; n <= i; n++) part.lines.push(n);
+    } else {
+      const part = (writers[depth] ??= quoted(depth, null));
+      part.text += `${text}\n`;
+      part.lines.push(i);
+    }
   }
   return parts;
 }
+
+export interface Kept { id: string; author: string | null; at: Date; text: string }
+const RUN = 5;
+const alike = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ');
+const runs = (all: string[]): string[] => (all.length < RUN ? [all.join(' ')] : all.slice(RUN - 1).map((_, i) => all.slice(i, i + RUN).join(' ')));
+
+/**
+ * A mail without the older mails it carries, where the brain has those themselves. In a long conversation every answer
+ * repeats all before it: read again each time, one sentence would be found a hundred times and cost as much. A quote
+ * with an answer between its lines stays, since the answer means nothing without it.
+ */
+export function withoutRepeats(mail: Mail, kept: Kept[], domains: string[]): string {
+  const parts = partsOf(mail, domains);
+  if (parts.length < 2 || !kept.length) return mail.text;
+  const lines = mail.text.split('\n');
+  const said = kept.map((k) => ({ k, runs: new Set(runs(alike(k.text))) }));
+  const lastOwn = Math.max(-1, ...parts[0]!.lines.filter((n) => lines[n]!.trim()));
+  const gone = new Map<number, Kept | null>();
+  for (const p of parts.slice(1)) {
+    const words = alike(p.text);
+    if (!words[0]) { for (const n of p.lines) gone.set(n, null); continue; }
+    if (p.lines[0]! < lastOwn) continue;
+    const mine = runs(words);
+    const held = said.find((s) => mine.filter((r) => s.runs.has(r)).length >= mine.length * 0.85);
+    if (held) for (const n of p.lines) gone.set(n, held.k);
+  }
+  const from = [...new Set([...gone.values()].filter((k) => k !== null))];
+  if (!from.length) return mail.text;
+  const rest = lines.filter((_, n) => !gone.has(n)).join('\n').trimEnd();
+  return `${rest}\n\n[Earlier messages it carries, kept on their own: ${from.slice(0, 3).map((k) => `${k.author?.replace(/\s*<.*/, '') || 'unknown'}, ${day(k.at)} (${k.id})`).join('; ')}${from.length > 3 ? ` and ${from.length - 3} more` : ''}]`.trim();
+}
+
+/** A subject without "Re:", "Fwd:" and what mail systems put before it. */
+export const bareTitle = (title: string): string => title.replace(/^(?:\s*(?:re|fwd?|aw|wg|sv|vs|tr|rv|antw|ref|回复|答复|转发)(?:\s*\[\d+\])?\s*[:：]|\s*\[(?:external|ext|外部)\]\s*:?)+\s*/i, '').trim();
+export const isForward = (title: string): boolean => /^(?:\s*\[(?:external|ext)\]\s*)?(?:fwd?|wg|tr|rv|转发)\s*[:：]/i.test(title);
 
 /** The part a quote is from: the best trusted that holds it, or the least when it runs across several. */
 export function saidIn(parts: Part[], quote: string): Part {

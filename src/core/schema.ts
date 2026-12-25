@@ -311,7 +311,11 @@ alter table sources add column sent_to text[] not null default '{}', add column 
 -- The file as it came. Its bytes are in the file store under the id of the source; \`unread\` says why no text could be taken from it.
 -- \`thread\` is the first message of the conversation an email belongs to.
 alter table sources add column file_name text, add column media_type text, add column file_size bigint, add column file_hash text,
-  add column stored boolean not null default false, add column unread text, add column thread text;
+  add column stored boolean not null default false, add column unread text, add column thread text,
+  -- A document parser has still to read the file; reading_until is how long whoever took it may take. A filter has still to let it in: until then nobody finds it.
+  add column to_read boolean not null default false, add column to_screen boolean not null default false, add column reading_until timestamptz;
+create index on sources (brain_id) where to_read;
+create index on sources (brain_id) where to_screen;
 create index on sources (brain_id, thread) where thread is not null;
 create index on sources (brain_id, file_hash) where file_hash is not null;
 
@@ -331,6 +335,17 @@ ${ownBrain('attachments')}
 create table loose_files (
   brain_id uuid not null, id text not null, at timestamptz not null default now(), primary key (brain_id, id));
 ${ownBrain('loose_files')}
+-- What may come in, and what to look for in it: for the whole brain where member_id is empty, set by an owner, and for what one person feeds.
+create table policies (
+  brain_id uuid not null references brains on delete cascade, member_id text not null,
+  filters jsonb not null default '[]', screen text not null default '', extract text not null default '', primary key (brain_id, member_id));
+${ownBrain('policies')}
+-- What a filter kept out: enough to see whether it was right, and none of what it said.
+create table left_out (
+  brain_id uuid not null references brains on delete cascade, key text not null, title text not null, author text, at timestamptz,
+  reason text not null, member_id text, left_at timestamptz not null default now(), allowed boolean not null default false, primary key (brain_id, key));
+${ownBrain('left_out')}
+
 -- Links that let whoever holds one fetch or send one file for a few minutes. Read before a brain is known.
 create table tickets (
   hash text primary key, brain_id uuid not null references brains on delete cascade, what jsonb not null, expires_at timestamptz not null);

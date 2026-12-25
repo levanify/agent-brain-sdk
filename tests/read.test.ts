@@ -59,9 +59,14 @@ describe('reading files', () => {
     out += `xref\n0 6\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('')}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
     expect((await readFileAs('r.pdf', bytes(out))).text).toBe('## Page 1\n\nQuay crane report');
   });
-  it('says plainly what it cannot read', async () => {
-    await expect(readFileAs('a.xlsx', bytes('x'))).rejects.toThrow(/Cannot read "a.xlsx"/);
-    await expect(readFileAs('a.md', bytes('  '))).rejects.toThrow(/holds no text/);
-    await expect(readFileAs('a.docx', bytes('not a zip'))).rejects.toThrow(/Could not read "a.docx"/);
+  it('keeps what it cannot read, and says plainly why it has no text', async () => {
+    expect(await readFileAs('a.md', bytes('  '))).toMatchObject({ text: '', unread: 'It holds no text.' });
+    expect(await readFileAs('a.md', bytes(''))).toMatchObject({ unread: 'The file is empty.' });
+    expect((await readFileAs('a.docx', new Uint8Array([0x50, 0x4b, 3, 4, 1, 2, 3])))).toMatchObject({ text: '', unread: expect.stringMatching(/could not be read/) as string });
+    expect(await readFileAs('setup.exe', new Uint8Array([0x4d, 0x5a, 0, 0, 1, 0, 0, 0, 2]))).toMatchObject({ title: 'setup.exe', unread: 'Nothing here can read ".exe" files.' });
+  });
+  it('tells files of one name in two folders apart', async () => {
+    expect((await readFileAs('lantern/notes.md', bytes('a'))).key).not.toBe((await readFileAs('atlas/notes.md', bytes('b'))).key);
+    expect((await readFileAs('./notes.md', bytes('a'))).key).toBe('file:notes.md');
   });
 });

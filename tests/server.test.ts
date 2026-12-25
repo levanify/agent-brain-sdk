@@ -305,7 +305,8 @@ describe('people', () => {
     const mixed = new TextEncoder().encode('From: Pat <pat@kestrel.example>\r\nSubject: Terms\r\nMessage-ID: <CAFx9Q@Kestrel>\r\n\r\nThirty days.\r\n');
     await send('POST', at('/files?name=t.eml'), as(arjun), mixed);
     expect((await (await agent(keys.editor)).call('feeding_plan', { check: ['mail:<CAFx9Q@Kestrel>'] })).text).toMatch(/already here/);
-    expect((await send('POST', at('/files?name=x.exe'), as(arjun), eml)).status).toBe(400);
+    // Named wrongly, and read for what it is.
+    expect(await (await send('POST', at('/files?name=x.exe'), as(arjun), eml)).json()).toMatchObject({ title: 'Quote', status: 'unchanged' });
   });
 });
 

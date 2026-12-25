@@ -79,7 +79,7 @@ export interface Token { word: string; start: number; end: number }
  * English is stemmed. Languages written without spaces become overlapping pairs of characters.
  * Identifiers match whole and by part: `parseConfigFile` is found by "config".
  */
-export function tokenize(text: string, max = 6000): Token[] {
+function tokenize(text: string, max = 6000): Token[] {
   const out: Token[] = [];
   const push = (raw: string, start: number, end: number) => {
     const word = raw.normalize('NFKC').toLowerCase();
@@ -131,8 +131,8 @@ export function toVector(prefix: string, text: string, max?: number): { vector: 
   let vector = '';
   const counts = new Map<string, number>();
   for (const [w, at] of positions) {
-    // Postgres takes at most 1 MB. Only a huge document with an endless vocabulary gets there.
-    if (vector.length > 300_000) break;
+    // Postgres takes at most 1 MB of words and places. A part of a document is far below that.
+    if (vector.length > 900_000) break;
     vector += `${vector && ' '}'${prefix}:${w}':${at.join(',')}`;
     counts.set(w, at.length);
   }
@@ -147,18 +147,21 @@ export function snippet(text: string, weight: Map<string, number>, maxChars: num
   if (text.length <= maxChars) return text;
   const hits = tokenize(text).filter((t) => weight.has(t.word));
   if (!hits.length) return `${text.slice(0, maxChars).toWellFormed()}...`;
-  let best = { from: 0, score: -1 };
+  let best = { from: 0, to: 0, score: -1 };
   for (let i = 0; i < hits.length; i++) {
+    const from = hits[i]!.start;
     const seen = new Set<string>();
-    let score = 0;
-    for (let j = i; j < hits.length && hits[j]!.end - hits[i]!.start <= maxChars; j++) {
-      const { word } = hits[j]!;
-      if (!seen.has(word)) { seen.add(word); score += weight.get(word)!; }
+    let [score, to] = [0, from];
+    for (let j = i; j < hits.length && hits[j]!.end - from <= maxChars; j++) {
+      const { word, end } = hits[j]!;
+      if (!seen.has(word)) { seen.add(word); score += weight.get(word)!; to = end; }
     }
-    if (score > best.score) best = { from: hits[i]!.start, score };
+    // Of stretches that hold the same words the shortest: in a table every row has most of them, and one row has all.
+    if (score > best.score || (score === best.score && to - from < best.to - best.from)) best = { from, to, score };
   }
-  // Some lead-in helps the reader; start on a word.
-  let from = Math.max(0, Math.min(best.from - Math.floor(maxChars / 5), text.length - maxChars));
+  // Some lead-in helps the reader, as far as what was found still fits; start on a word.
+  const lead = Math.min(Math.floor(maxChars / 5), maxChars - (best.to - best.from));
+  let from = Math.max(0, Math.min(best.from - lead, text.length - maxChars));
   if (from > 0) from = Math.max(from, text.indexOf(' ', from) + 1);
   const cut = text.slice(from, from + maxChars).toWellFormed();
   return `${from > 0 ? '...' : ''}${cut}${from + maxChars < text.length ? '...' : ''}`;

@@ -135,6 +135,12 @@ export async function dropUnsupported(sql: BrainSql): Promise<ClaimId[]> {
   return gone;
 }
 
+/** Take a claim out as if nobody had said it. What it had replaced or disputed stands again. */
+export async function removeClaim(sql: BrainSql, id: ClaimId): Promise<void> {
+  await sql.query('delete from evidence where brain_id = $1 and claim_id = $2', [sql.brainId, id]);
+  await dropUnsupported(sql);
+}
+
 /** An owner says which of two contradicting claims to believe. */
 export async function settle(sql: BrainSql, disputed: ClaimId, believeIt: boolean): Promise<void> {
   const c = (await sql.query<{ disputes: ClaimId; at: Date }>(`select disputes, coalesce(valid_from, created_at) as at from claims where brain_id = $1 and id = $2 and status = 'disputed' for update`, [sql.brainId, disputed])).rows[0];

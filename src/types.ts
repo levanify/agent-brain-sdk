@@ -70,15 +70,15 @@ export const FeedInput = z.object({
   /** Who wrote it, ideally with an address: "Mei Lin Tan <mei@example.com>". */
   author: Line(300).optional(),
   /** Everyone present or named on it. Whoever is in `author`, `to` or `cc` need not be repeated. */
-  people: z.array(Line(300)).max(500).default([]),
+  people: z.array(Line(300)).max(5000).default([]),
   /** Whom an email or message was sent to: "you" in its text. */
-  to: z.array(Line(300)).max(500).default([]),
+  to: z.array(Line(300)).max(5000).default([]),
   /** Who only got a copy. */
-  cc: z.array(Line(300)).max(500).default([]),
+  cc: z.array(Line(300)).max(5000).default([]),
   /** The key of the email or archive this came with. Its sender, date and trust hold for this too. */
   attachedTo: Line(500).optional(),
   /** Message ids of the conversation an email is part of, the first one first. */
-  thread: z.array(Line(500)).max(500).default([]),
+  thread: z.array(Line(500)).max(5000).default([]),
   /** When it was written or held, which may be long before it is fed. */
   at: z.coerce.date().optional(),
   url: z.url({ protocol: /^https?$/ }).max(2000).optional(),
@@ -92,7 +92,49 @@ export type FeedInput = z.input<typeof FeedInput>;
 export type FeedResult =
   | { status: 'added' | 'updated' | 'unchanged'; id: SourceId }
   /** Someone removed it from this brain on purpose, so it is not taken back. */
-  | { status: 'erased'; id: null };
+  | { status: 'erased'; id: null }
+  /** A filter of this brain, or of whoever feeds it, keeps it out. */
+  | { status: 'left_out'; id: null; reason: string };
+/** What became of a file, and of everything inside it. */
+export type FileResult = FeedResult & { title: string; unread: string | null; inside: FileResult[] };
+
+/**
+ * A rule like those of a mail program. All its conditions must hold; within one, any of the words. Without conditions
+ * it holds for everything, which ends a list that lets in only what it names.
+ */
+export const Filter = z.object({
+  do: z.enum(['take', 'leave_out']),
+  name: z.string().trim().max(100).default(''),
+  /** An address, a domain, or part of a name. */
+  from: z.array(Line(200)).max(500).optional(),
+  /** The same, for whoever it was sent or copied to. */
+  to: z.array(Line(200)).max(500).optional(),
+  /** Words or phrases in the subject. `*` stands for any letters. */
+  subject: z.array(Line(200)).max(500).optional(),
+  /** The same, in the subject or the text. */
+  words: z.array(Line(200)).max(500).optional(),
+  /** Names of files, like `*.ics`. */
+  file: z.array(Line(200)).max(500).optional(),
+  kind: z.array(SourceKind).optional(),
+  external: z.boolean().optional(),
+  olderThanDays: z.number().int().min(1).optional(),
+  largerThanMb: z.number().positive().optional(),
+  /** Only in the rules of a brain: comes before everyone's own rules, so nobody can let in what it keeps out. */
+  fixed: z.boolean().default(false),
+});
+export type Filter = z.output<typeof Filter>;
+/** What may come in, and what to look for in it. Of a brain, set by an owner, or of one person, for what they feed. */
+export const PolicyInput = z.object({
+  /** The first that fits decides. What none fits is taken. */
+  filters: z.array(Filter).max(500).default([]),
+  /** For a model that looks at each email the rules let through: what to keep and what to leave out, in plain words. */
+  screen: z.string().trim().max(4000).default(''),
+  /** For the organiser: what to look for and record, in plain words. */
+  extract: z.string().trim().max(4000).default(''),
+});
+export type PolicyInput = z.input<typeof PolicyInput>;
+export type Policy = z.output<typeof PolicyInput>;
+export interface LeftOut { key: string; title: string; author: string | null; at: string | null; reason: string; by: string | null; leftAt: string; allowed: boolean }
 
 export interface Source {
   id: SourceId; key: string; kind: SourceKind; title: string; author: string | null; people: string[]; to: string[]; cc: string[];
@@ -100,10 +142,27 @@ export interface Source {
   /** A newer version took its place. */
   replacedBy: SourceId | null;
   fedBy: string | null; fedByName: string | null; fedAt: string; organised: boolean;
+  /** The original file. Null for what was fed as text. */
+  file: { name: string; type: string; size: number } | null;
+  /** Why no text could be taken from the file. */
+  unread: string | null;
+  /** Not in the brain yet: a file still to be read, or a mail a filter still has to look at. */
+  waiting: 'reading' | 'screening' | null;
 }
 
+/** One look through everything someone fed: page by page, newest first. */
+export const LookInput = z.object({
+  show: z.enum(['all', 'emails', 'files', 'facts', 'left_out']).default('all'),
+  /** Only what the one who asks fed. */
+  mine: z.stringbool().or(z.boolean()).default(false),
+  words: z.string().trim().max(200).default(''),
+  offset: z.coerce.number().int().min(0).default(0), limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+export type LookInput = z.input<typeof LookInput>;
+export interface Look { total: number; sources: (Source & { claims: number; inside: number; cameWith: string | null })[]; claims: Claim[]; leftOut: LeftOut[] }
+
 /** Something that came inside something else, or what it came in. */
-export interface Attached { id: SourceId; name: string; title: string; kind: SourceKind; unread: string | null }
+export interface Attached { id: SourceId; name: string; title: string; kind: SourceKind; unread: string | null; at: string }
 
 /**
  * current     believed now
@@ -152,26 +211,50 @@ export const RuleInput = z.object({
 export type RuleInput = z.input<typeof RuleInput>;
 export interface Rule { id: Id<'rule'>; name: string; instructions: string; schedule: string; owner: string; ownerName: string | null; lastRunAt: string | null; paused: boolean }
 
+/** What to look in. All given conditions must hold. They hold for originals, and for claims through the originals they rest on. */
+const SearchScope = z.object({
+  kind: z.array(SourceKind).min(1),
+  /** Types or names of files: "pdf", "xlsx", "budget*". */
+  file: z.array(Line(200)).min(1).max(50),
+  /** Who wrote it: a name or an address. */
+  from: Line(200),
+  /** Anyone on it: who wrote it, got it, was copied or attended. */
+  person: Line(200),
+  /** Written on this day or later, and before this day. */
+  after: z.coerce.date(), before: z.coerce.date(),
+  /** Leaves out what was written outside the team. */
+  internal: z.boolean(),
+  /** A name or `e_` id: only claims about it, and originals such claims rest on. */
+  about: Line(300),
+  /** Only claims with this relation, and originals such claims rest on. */
+  relation: Line(40),
+  /** An `s_` id: only that original, what came with it, and its conversation. */
+  within: Line(100),
+}).partial();
+export type SearchScope = z.output<typeof SearchScope>;
+export const SCOPE = Object.keys(SearchScope.shape) as (keyof SearchScope)[];
 export const SearchInput = z.object({
-  query: Line(2000),
+  ...SearchScope.shape,
+  /** Empty lists what fits the conditions, newest first. */
+  query: z.string().trim().max(2000).default(''),
   limit: z.coerce.number().int().min(1).max(50).default(10),
   /** Also return what used to be true. Dates in the question turn this on by themselves. */
   history: z.boolean().default(false),
   /** Rough size of the answer in tokens. */
   budget: z.coerce.number().int().min(200).max(20_000).default(3000),
-});
+}).refine((q) => q.query || SCOPE.some((k) => q[k] !== undefined), { message: 'Give words to look for, or a condition.', path: ['query'] });
 export type SearchInput = z.input<typeof SearchInput>;
 
 export interface SearchResult {
   entities: Entity[];
   claims: Claim[];
-  passages: { sourceId: SourceId; n: number; title: string; kind: SourceKind; at: string; trust: TrustName; heading: string; text: string; score: number;
+  passages: { sourceId: SourceId; n: number; title: string; kind: SourceKind; author: string | null; /** Name of the original file, which can be fetched. */ file: string | null; at: string; trust: TrustName; heading: string; text: string; score: number;
     /** What this text says that has since changed, as it stands now. */
     changed: string[];
     /** What better-trusted sources say instead of what this text says, while an owner has yet to decide. */
     disputed: string[] }[];
   /** The next best originals, a line each, so a reader can see more ground for little. */
-  more: { sourceId: SourceId; n: number; title: string; kind: SourceKind; at: string; trust: TrustName; text: string }[];
+  more: { sourceId: SourceId; n: number; title: string; kind: SourceKind; author: string | null; file: string | null; at: string; trust: TrustName; text: string }[];
   /** Nothing matched well. Counted as something the brain should be fed. */
   weak: boolean;
 }

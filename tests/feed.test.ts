@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '../src/core/db.js';
-import { erase, feed, trustOf } from '../src/core/feed.js';
+import { erase, feed } from '../src/core/feed.js';
+import { trustOf } from '../src/core/trust.js';
 import { TRUST, type FeedInput } from '../src/types.js';
 import { testDb } from './helpers.js';
 

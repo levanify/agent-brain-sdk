@@ -3,11 +3,11 @@
  * `@agent-access/client`). A brain keeps only whom it is shared with, as texts that are compared and
  * never read, and `callerOf` alone decides what they come to.
  */
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { AccessError, roleFrom, type AgentIdentity, type Identity, type Principal, type Share } from '@agent-access/client';
-import { BrainError, BrainInput, RANK, Role, type Brain } from '../types.js';
+import { BrainError, BrainInput, RANK, Role, type Brain, type SourceId } from '../types.js';
 import type { Db, Sql } from './db.js';
-import { oneLine } from './text.js';
+import { oneLine, sha } from './text.js';
 import { SEED_TERMS } from './schema.js';
 
 /** Someone as this brain sees them now. `agent` is the name of the agent that acts for them, if one does. */
@@ -84,6 +84,21 @@ const keepingAnOwner = (db: Db, brainId: string, change: (sql: Sql) => Promise<u
   await change(sql);
   if (!(await sharesOf(sql, brainId)).some((s) => s.role === 'owner')) throw new AccessError('conflict', 'Somebody has to own it. Make another person owner first.');
 });
+
+/** What a link lets whoever holds it do, for a few minutes: fetch one original, or feed files as the one who asked for the link. */
+export type Errand = { fetch: SourceId } | { feed: true };
+const LINK_MINUTES = 15;
+export async function linkFor(db: Db, caller: Caller, errand: Errand): Promise<string> {
+  const token = randomBytes(24).toString('base64url');
+  await db.admin.query('delete from tickets where expires_at < now()');
+  await db.admin.query(`insert into tickets (hash, brain_id, what, expires_at) values ($1, $2, $3::jsonb, now() + interval '${LINK_MINUTES} minutes')`, [sha(token), caller.brain.id, JSON.stringify({ member: caller.member, errand })]);
+  return token;
+}
+export async function openLink(db: Db, token: string): Promise<{ caller: Caller; errand: Errand }> {
+  const row = (await db.admin.query<BrainRow & { what: { member: Member; errand: Errand } }>(`select ${BRAIN}, t.what from tickets t join brains b on b.id = t.brain_id where t.hash = $1 and t.expires_at > now()`, [sha(token)])).rows[0];
+  if (!row) throw new BrainError('not_found', `This link is not valid, or is older than ${LINK_MINUTES} minutes. Ask for a new one.`);
+  return { caller: { brain: toBrain(row), member: row.what.member }, errand: row.what.errand };
+}
 
 /** For upkeep in the background, which nobody asked for. The colon keeps its id apart from everybody's. */
 export async function systemCaller(db: Db, id: string): Promise<Caller> {

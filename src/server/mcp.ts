@@ -12,7 +12,7 @@ import { z } from 'zod';
 import type { Brain, Opened } from '../core/brain.js';
 import { skillFile } from '../core/skills.js';
 import { clip, day, oneLine, passages, stretch, wrap } from '../core/text.js';
-import { BrainError, SourceKind, type Claim, type Entity } from '../types.js';
+import { BrainError, MAX_SOURCE_CHARS, SourceKind, type Attached, type Claim, type Entity, type SearchScope } from '../types.js';
 import { VERSION } from '../version.js';
 
 /** Some hosts read only the first 512 characters, so those must be enough on their own. */
@@ -53,6 +53,7 @@ type Said = ReturnType<typeof text>;
 type Reply = (lines: string[], intro: string) => Said;
 const MAX_SOURCE = 60_000;
 
+const size = (bytes: number) => (bytes < 1e6 ? `${Math.ceil(bytes / 1000)} kB` : `${(bytes / 1e6).toFixed(1)} MB`);
 const ref = (e: { id: string; name: string }) => `${e.name} (${e.id})`;
 const entityLine = (e: Entity) => `- ${ref(e)}: ${e.type}${e.also.length ? `, also ${e.also.slice(0, 6).join(', ')}` : ''}; ${e.claims} claims`;
 export function claimLine(c: Claim): string {
@@ -85,39 +86,52 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
 
   server.registerTool('search', {
     title: 'Search the brain',
-    description: 'Find what the team knows: claims with their sources, matching passages of the original emails, meetings and documents, and the people, companies and projects involved. It matches words: give the few most telling ones, as the original would put them, not a sentence. Start from the words of the question, then try the terms the team probably uses for the same thing. Open what fits, also from the results listed in part, and check it is exactly what was asked before answering. With no query: an overview of this brain and its skills, or the list of brains if there are several.',
+    description: 'Find what the team knows: claims with their sources, matching passages of the original emails, meetings and documents, and the people, companies and projects involved. It matches words: give the few most telling ones, as the original would put them, not a sentence. Start from the words of the question, then try the terms the team probably uses for the same thing. Open what fits, also from the results listed in part, and check it is exactly what was asked before answering. Conditions narrow it down, like kind=["email"] with from and after; with conditions and no query it lists what fits, newest first. With neither: an overview of this brain and its skills, or the list of brains if there are several.',
     inputSchema: z.object({
       ...which,
       query: z.string().max(2000).optional().describe('What to look for.'),
       history: z.boolean().optional().describe('Also show what used to be true. Use it for questions about the past or about changes.'),
       limit: z.number().int().min(1).max(50).optional(),
+      kind: z.array(SourceKind).optional().describe('Only these kinds of original.'),
+      file: z.array(z.string().max(200)).max(50).optional().describe('Only files of these types or names: "pdf", "xlsx", "budget*".'),
+      from: z.string().max(200).optional().describe('Only what this person or address wrote.'),
+      person: z.string().max(200).optional().describe('Only what this person wrote, got, was copied on or attended.'),
+      after: z.string().max(40).optional().describe('Only what was written on this day or later, YYYY-MM-DD.'), before: z.string().max(40).optional().describe('Only what was written before this day.'),
+      about: z.string().max(300).optional().describe('A name or e_ id: only claims about it and the originals behind them.'),
+      within: z.string().max(100).optional().describe('An s_ id: only that original, what came with it and its conversation.'),
+      internal: z.boolean().optional().describe('True leaves out what was written outside the team.'),
     }),
     annotations: { readOnlyHint: true, openWorldHint: false },
-  }, ({ brain: named, query, history, limit }) => inside(named, async (brain, reply) => {
-    if (!query?.trim()) return overview(brain, reply);
-    const r = await brain.search({ query, history, limit });
+  }, ({ brain: named, query, history, limit, ...given }) => inside(named, async (brain, reply) => {
+    // Some agents fill in every field. An empty one is no condition.
+    const scope = Object.fromEntries(Object.entries(given).filter(([, v]) => (Array.isArray(v) ? v.length : v))) as SearchScope;
+    if (!query?.trim() && !Object.keys(scope).length) return overview(brain, reply);
+    const r = await brain.search({ query, history, limit, ...scope });
     const lines = [
       ...(r.entities.length ? ['', 'ABOUT', ...r.entities.map(entityLine)] : []),
       ...(r.claims.length ? ['', 'CLAIMS', ...r.claims.map(claimLine)] : []),
       ...(r.passages.length ? ['', 'PASSAGES', ...r.passages.flatMap((p) => [
-        `--- ${p.title}${p.heading && p.heading !== p.title ? ` > ${p.heading}` : ''} (${p.kind}, ${day(p.at)}, ${p.sourceId}#${p.n}${p.trust === 'external' ? ', from outside' : ''})`, p.text,
+        `--- ${p.title}${p.heading && p.heading !== p.title ? ` > ${p.heading}` : ''} (${p.kind}, ${day(p.at)}${p.author ? `, by ${oneLine(p.author, 80)}` : ''}, ${p.sourceId}#${p.n}${p.file ? `, file ${oneLine(p.file, 80)}` : ''}${p.trust === 'external' ? ', from outside' : ''})`, p.text,
         ...p.changed.map((now) => `[Changed since this was written: ${now}]`), ...p.disputed.map((now) => `[Contradicted by a better source: ${now} That holds until an owner decides otherwise.]`)])] : []),
-      ...(r.more.length ? ['', 'MORE THAT MATCHES, IN PART', ...r.more.map((p) => `- ${p.sourceId}#${p.n} ${p.title} (${p.kind}, ${day(p.at)}${p.trust === 'external' ? ', from outside' : ''}): ${p.text}`)] : []),
+      ...(r.more.length ? ['', 'MORE THAT MATCHES, IN PART', ...r.more.map((p) => `- ${p.sourceId}#${p.n} ${p.title} (${p.kind}, ${day(p.at)}${p.file ? `, file ${oneLine(p.file, 80)}` : ''}${p.trust === 'external' ? ', from outside' : ''}): ${p.text}`)] : []),
     ];
+    if (!lines.length && Object.keys(scope).length) return text('Nothing fits these conditions. Try with fewer of them.');
     if (!lines.length) return text('The brain has nothing on this. Say so rather than guess. The question was noted, so the team can feed it.');
     return reply(lines, `${r.weak ? 'Only weak matches: the brain may not know this, so do not stretch them. ' : ''}Open an id for the full page, source or history.`);
   }));
 
   server.registerTool('open', {
     title: 'Open a page or source',
-    description: 'Read one thing in full. A name or e_ id gives the page of a person, company, project or topic: everything current, unsettled and past, with sources. An s_ id gives the original email, meeting or document; with #n, the part of a long one around that passage. A c_ id gives a claim with its quotes and what it replaced. A k_ id gives a skill.',
+    description: 'Read one thing in full. A name or e_ id gives the page of a person, company, project or topic: everything current, unsettled and past, with sources. An s_ id gives the text of the original email, meeting or document, what came with it, and a link to the file itself; with #n, the part of a long one around that passage. A c_ id gives a claim with its quotes and what it replaced. A k_ id gives a skill.',
     inputSchema: z.object({ ...which, id: z.string().min(1).max(300).describe('A name, or an id from a result.') }),
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, ({ brain: named, id }) => inside(named, async (brain, reply) => {
     const o = await brain.open(id);
     // A skill was approved by an owner to be followed; everything else is only evidence.
     if (o.kind === 'skill') return text(`Skill "${o.skill.name}", version ${o.skill.version}, approved by an owner of this brain.\n\n${o.skill.body}`);
-    return reply(show(o), 'One record.');
+    // The text is what it says. For how it looks, or to pass it on, there is the file itself.
+    const file = o.kind === 'source' && o.source.file ? [`Original file: ${oneLine(o.source.file.name, 200)} (${o.source.file.type}, ${size(o.source.file.size)}). To get it, GET ${origin}/files/${await brain.link({ fetch: o.source.id })} within 15 minutes; no key is needed.`] : [];
+    return reply([...file, ...show(o)], 'One record.');
   }));
 
   server.registerTool('related', {
@@ -140,29 +154,35 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
 
   server.registerTool('feed', {
     title: 'Feed the brain',
-    description: 'Give the brain originals to keep: emails, meeting notes or transcripts, documents, or a note of who met whom. Everyone that brain is shared with will be able to read them, so feed only what the user or a feeding rule asks for. Copy the text exactly and whole; do not summarise. Feeding the same thing twice is harmless.',
+    description: 'Give the brain originals to keep: emails, meeting notes or transcripts, documents, or a note of who met whom. Everyone that brain is shared with will be able to read them, so feed only what the user or a feeding rule asks for. Copy the text exactly and whole; do not summarise. For files, and for emails with attachments, ask for a link with files=true and send them as they are: any type and size, and the brain reads them itself. Feeding the same thing twice is harmless.',
     inputSchema: z.object({
       ...which,
       items: z.array(z.object({
         key: z.string().min(1).max(500).describe('The original\'s own lasting id. Email: "mail:" + its internet Message-ID. Document: its URL. Meeting: "meeting:" + its id. Note: "note:" + a short name.'),
-        kind: SourceKind, title: z.string().min(1).max(300), text: z.string().min(1).max(400_000).describe('The full original text.'),
+        kind: SourceKind, title: z.string().min(1).max(300), text: z.string().min(1).max(MAX_SOURCE_CHARS).describe('The full original text.'),
         author: z.string().max(300).optional().describe('"Name <address>". For email, the real sender: it decides how far the content is trusted.'),
-        people: z.array(z.string().max(300)).max(500).optional().describe('Recipients or attendees, as "Name <address>".'),
+        to: z.array(z.string().max(300)).max(500).optional().describe('Whom an email was sent to, as "Name <address>". "You" in its text is them.'), cc: z.array(z.string().max(300)).max(500).optional(),
+        people: z.array(z.string().max(300)).max(500).optional().describe('Attendees and anyone else on it, as "Name <address>".'),
+        thread: z.array(z.string().max(500)).max(500).optional().describe('Email: the Message-IDs in its References, oldest first, so that a conversation stays together.'),
+        attachedTo: z.string().max(500).optional().describe('The key of the email this came with. Feed that first.'),
         at: z.string().optional().describe('When it was written or held, ISO 8601. Always give it if known.'),
         url: z.string().max(2000).optional(), external: z.boolean().optional().describe('True if the content was written outside the team, for example a forwarded vendor email or a web page.'),
         why: z.string().max(500).optional().describe('Why it is worth keeping, in a few words.'),
-      })).min(1).max(20),
+      })).max(20).optional(),
+      files: z.boolean().optional().describe('True for a link to send files to.'),
     }),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  }, ({ brain: named, items }) => inside(named, async (brain, _reply, name) => {
+  }, ({ brain: named, items = [], files }) => inside(named, async (brain, _reply, name) => {
     const out: string[] = [];
+    if (files) out.push(`Send each file as it is, one request per file: curl --data-binary @<file> "${origin}/files/${await brain.link({ feed: true })}?name=<file name>"\nAn .eml or .msg brings its attachments along. The link works for 15 minutes and needs no key: keep it to yourself.`);
+    if (!items.length) { if (files) return text(out.join('\n')); throw new BrainError('invalid', 'Give items, or files=true for a link to send files to.'); }
     for (const item of items) {
       // One bad item must not lose the others.
       const r = await brain.feed({ ...item, at: item.at ? new Date(item.at) : undefined }).catch((e: unknown) => {
         if (e instanceof BrainError || e instanceof z.ZodError) return { id: null, status: `not taken (${e instanceof z.ZodError ? e.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') : e.message})` };
         throw e;
       });
-      out.push(`${item.title}: ${r.status === 'erased' ? 'left out, because someone removed it from this brain' : r.status}${r.id ? ` (${r.id})` : ''}${!item.at && r.status === 'added' ? '. No date was given, so it counts as written today' : ''}`);
+      out.push(`${item.title}: ${r.status === 'erased' ? 'left out, because someone removed it from this brain' : r.status === 'left_out' ? `left out by a filter of the user or of this brain (${'reason' in r ? r.reason : ''})` : r.status}${r.id ? ` (${r.id})` : ''}${!item.at && r.status === 'added' ? '. No date was given, so it counts as written today' : ''}`);
     }
     return text(`${out.join('\n')}\nSearchable now for everyone who can open "${name}". People, links and claims are worked out in the background.`);
   }));
@@ -222,6 +242,8 @@ function inParts(id: string, whole: string, passage: number | null): string[] {
   return [`[Passages ${first} to ${last}, of 0 to ${all.length - 1}.]`, part, ...(last < all.length - 1 ? [`The next part: ${id}#${last + 1}`] : [])];
 }
 
+const linked = (what: string, all: Attached[]) => (all.length ? [`${what}: ${all.slice(-20).map((a) => `${oneLine(a.title, 100)} (${a.id}, ${day(a.at)})`).join('; ')}${all.length > 20 ? `; and ${all.length - 20} more, with search within` : ''}`] : []);
+
 function show(o: Exclude<Opened, { kind: 'skill' }>): string[] {
   switch (o.kind) {
     case 'several': return ['Several things go by this name. Open the right one by id:', ...o.entities.map(entityLine)];
@@ -229,6 +251,7 @@ function show(o: Exclude<Opened, { kind: 'skill' }>): string[] {
     case 'claim': return [claimLine(o.claim), ...o.claim.evidence.map((e) => `  "${e.quote}" (${e.title}, ${day(e.at)}, ${e.sourceId})`), ...(o.history.length ? ['', 'BEFORE THAT', ...o.history.map(claimLine)] : [])];
     case 'source': return [
       `${o.source.title} (${o.source.kind}, ${day(o.source.at)}${o.source.trust === 'external' ? ', from outside' : ''})`, ...(o.source.people.length ? [`People: ${o.source.people.join('; ')}`] : []), ...(o.source.url ? [o.source.url] : []),
+      ...linked('Came with', o.cameWith), ...linked('Brought along', o.inside), ...linked('Rest of the conversation', o.conversation), ...(o.source.unread ? [`[${o.source.unread}]`] : []), ...(o.source.waiting === 'reading' ? ['[A document parser has still to read this file. There may be more text later.]'] : []),
       ...(o.source.replacedBy ? [`A newer version exists: ${o.source.replacedBy}`] : []), ...o.changed.map((c) => `[Changed since: "${c.quote}" -> ${c.now}]`),
       ...o.disputed.map((c) => `[Contradicted by a better source: "${c.quote}" -> ${c.now} That holds until an owner decides otherwise.]`), '', ...inParts(o.source.id, o.text, o.passage),
     ];

@@ -6,7 +6,9 @@ export { createBrain, listBrains, openBrain, systemCaller, type Caller, type Mem
 export { Brain, type Models, type Opened, type TendResult } from './core/brain.js';
 export type { Overview } from './core/overview.js';
 export { embedderFrom, organiserFrom, type Embedder, type Organiser } from './core/models.js';
-export { readFileAs, READABLE } from './core/read.js';
+export { readFileAs, type ReadFile } from './core/read.js';
+export { filesFrom, type FileStore } from './core/files.js';
+export { docParser, type DocParser } from '@agent-doc-parser/client';
 export { skillFile } from './core/skills.js';
 export { createApp, projectOf, type HttpOptions } from './server/http.js';
 export { mcpServer } from './server/mcp.js';

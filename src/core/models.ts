@@ -159,3 +159,8 @@ async function post<T>(url: string, headers: Record<string, string>, body: objec
   if (!res.ok) throw new Error(`${new URL(url).host} answered ${res.status}: ${(await res.text()).slice(0, 300)}`);
   return agreed(shape, await res.json().catch(() => null), new URL(url).host);
 }
+
+export const schemaFor = (shape: z.ZodType): object => {
+  const { $schema: _, ...schema } = z.toJSONSchema(shape) as Record<string, unknown>;
+  return schema;
+};

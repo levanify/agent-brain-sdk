@@ -15,8 +15,7 @@ import type { Member } from './access.js';
 import { note } from './audit.js';
 import type { BrainSql, Db } from './db.js';
 import { partsOf } from './mail.js';
-import type { Organiser } from './models.js';
-import { schemaFor } from './organise.js';
+import { schemaFor, type Organiser } from './models.js';
 import { asSource, clip, day, oneLine, quotes } from './text.js';
 
 const LEAST = { sources: 3, people: 2, days: 7, steps: 3, perStep: 2 };

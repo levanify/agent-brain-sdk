@@ -26,7 +26,7 @@ export async function correctClaim(sql: BrainSql, id: ClaimId, change: Correctio
   if (!text) throw new BrainError('invalid', 'Say what is true instead.');
   const why = by.why.trim();
   const said = await feed(sql, { memberId: by.memberId, domains: [] }, { key: `correction:${randomUUID()}`, kind: 'note', title: `Correction by ${by.name}`, author: by.name, text: why ? `${text}\n\nWhy: ${why}` : text });
-  if (said.status === 'erased') throw new BrainError('conflict', 'This correction was erased before.');
+  if (said.id === null) throw new BrainError('conflict', 'This correction was erased before.');
   // Already understood: it is one claim, about the same thing as the one it corrects.
   await sql.query('update sources set organised_at = now(), trust = $3 where brain_id = $1 and id = $2', [sql.brainId, said.id, by.trust]);
   const also = (await sql.query<{ entity_id: EntityId }>('select entity_id from claim_entities where brain_id = $1 and claim_id = $2 and place > 1 order by place', [sql.brainId, id])).rows.map((r) => r.entity_id);

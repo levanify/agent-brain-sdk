@@ -8,10 +8,10 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-import { createBrain, listBrains, openBrain, type Who } from '../core/access.js';
+import { createBrain, listBrains, openBrain, openLink, type Who } from '../core/access.js';
 import { Brain, type Models } from '../core/brain.js';
 import type { Db } from '../core/db.js';
-import { BrainError, BrainInput, Decision, FeedInput, RuleInput, SearchInput, TermInput } from '../types.js';
+import { BrainError, BrainInput, Decision, FeedInput, LookInput, PolicyInput, RuleInput, SearchInput, TermInput } from '../types.js';
 import type { Payer } from '../core/usage.js';
 import { VERSION } from '../version.js';
 import { mcpServer } from './mcp.js';
@@ -25,6 +25,8 @@ export interface HttpOptions {
   /** What a person pays for the organising they ask for. Null for nothing. */
   creditsPerMillionTokens?: number | null;
   webDir: string;
+  /** The largest file or text that is taken. A file is held in memory while it is read. Default 200 MB. */
+  maxFileBytes?: number | undefined;
   log?: (message: string) => void;
 }
 
@@ -49,7 +51,8 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
     o.log?.(`${c.req.method} ${c.req.path} failed: ${e.stack ?? e.message}`);
     return c.json({ error: { code: 'internal', message: 'Something went wrong on the server.' } }, 500);
   });
-  app.use(bodyLimit({ maxSize: 25 * MB }), async (c, next) => {
+  const maxSize = o.maxFileBytes ?? 200 * MB;
+  app.use(bodyLimit({ maxSize, onError: () => { throw new HTTPException(413, { message: `This server takes files up to ${Math.floor(maxSize / MB)} MB. Whoever runs it can raise that with AGENT_BRAIN_MAX_FILE_MB.` }); } }), async (c, next) => {
     await next();
     c.res.headers.set('x-content-type-options', 'nosniff');
     // Not `no-referrer`: with that a browser does not say which page a form was sent from, and signing in needs to know.
@@ -60,6 +63,31 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
 
   // Pages for signing in and out, and what tells agents how to.
   app.use(async (c, next) => await people.handle(c.req.raw) ?? next());
+
+  // -- links that need no key: whoever holds one may fetch one original, or send files, for a few minutes
+
+  app.get('/files/:token', async (c) => {
+    const { caller, errand } = await openLink(o.db, c.req.param('token'));
+    if (!('fetch' in errand)) throw new BrainError('invalid', 'This link is for sending files: POST the bytes to it, with ?name=<file name>.');
+    return original(await new Brain(o.db, o.models, caller).file(errand.fetch));
+  });
+  app.on(['POST', 'PUT'], '/files/:token', async (c) => {
+    const { caller, errand } = await openLink(o.db, c.req.param('token'));
+    if (!('feed' in errand)) throw new BrainError('invalid', 'This link is for fetching a file.');
+    return c.json(await takeFile(new Brain(o.db, o.models, caller), c));
+  });
+  /** Always saved, never shown: a page someone was mailed must not run as one of ours. */
+  function original(f: { name: string; type: string; bytes: Uint8Array }): Response {
+    return new Response(new Uint8Array(f.bytes), { headers: {
+      'content-type': f.type || 'application/octet-stream', 'content-security-policy': "sandbox; default-src 'none'", 'cache-control': 'private, no-store',
+      'content-disposition': `attachment; filename="${f.name.replace(/[^\x20-\x7e]|["\\]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(f.name).replace(/['()*]/g, (x) => `%${x.charCodeAt(0).toString(16)}`)}`,
+    } });
+  }
+  /** A file as it is: the server reads it. `?name=` carries its name, `?external=true` lowers its trust. */
+  async function takeFile(brain: Brain, c: Context) {
+    const q = z.object({ name: z.string().min(1).max(500), key: z.string().max(500).optional(), attachedTo: z.string().max(500).optional(), external: z.enum(['true', 'false']).optional(), why: z.string().max(500).optional() }).parse(c.req.query());
+    return brain.feedFile(q.name, new Uint8Array(await c.req.arrayBuffer()), { ...q, external: q.external === 'true' });
+  }
 
   // -- who asks: a person in the dashboard, or an agent with its token
 
@@ -130,12 +158,16 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
   one.post('/terms', async (c) => { await c.var.brain.addTerm(await body(c, TermInput)); return c.json(ok); });
 
   one.post('/feed', async (c) => c.json(await c.var.brain.feed(await body(c, FeedInput))));
-  /** A file as it is: the server reads it. `?name=` carries its name, `?external=true` lowers its trust. */
-  one.post('/files', async (c) => {
-    const q = z.object({ name: z.string().min(1).max(300), key: z.string().max(500).optional(), external: z.enum(['true', 'false']).optional() }).parse(c.req.query());
-    return c.json(await c.var.brain.feedFile(q.name, new Uint8Array(await c.req.arrayBuffer()), { key: q.key, external: q.external === 'true' }));
-  });
-  one.delete('/sources/:id', async (c) => c.json(await c.var.brain.erase(c.req.param('id'))));
+  one.post('/files', async (c) => c.json(await takeFile(c.var.brain, c)));
+  one.get('/sources/:id/file', async (c) => original(await c.var.brain.file(c.req.param('id'))));
+  one.get('/sources/:id/linked', async (c) => c.json(await c.var.brain.linked(c.req.param('id'))));
+  /** Takes everything linked along, unless `?linked=false`. */
+  one.delete('/sources/:id', async (c) => c.json(await c.var.brain.erase(c.req.param('id'), { linked: c.req.query('linked') !== 'false' })));
+  one.delete('/claims/:id', async (c) => { await c.var.brain.removeClaim(c.req.param('id')); return c.json(ok); });
+  one.get('/look', async (c) => c.json(await c.var.brain.look(LookInput.parse(c.req.query()))));
+  one.get('/policies', async (c) => c.json(await c.var.brain.policies()));
+  one.put('/policies/:whose', async (c) => { await c.var.brain.setPolicy(z.enum(['brain', 'mine']).parse(c.req.param('whose')), await body(c, PolicyInput)); return c.json(ok); });
+  one.post('/allow', async (c) => { await c.var.brain.allow((await body(c, z.object({ key: z.string().min(1).max(500) }))).key); return c.json(ok); });
   one.post('/claims/:id/correct', async (c) => {
     const b = await body(c, z.object({ text: z.string().optional(), wrong: z.boolean().optional(), why: z.string().max(500).optional() }));
     if (!b.text?.trim() && !b.wrong) throw new BrainError('invalid', 'Give the true statement, or wrong: true.');
