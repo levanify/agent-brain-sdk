@@ -99,7 +99,7 @@ pnpm tsx evals/enterprise/load.ts finish $DB
 pnpm tsx evals/enterprise/recall.ts $DB questions.jsonl dev      # search alone, no model
 ```
 
-Then serve that database, put its address and key (in `brain.local.json`) in `AGENT_BRAIN_URL` and `AGENT_BRAIN_KEY`, and:
+Then serve that database, set `AGENT_BRAIN_URL` and `AGENT_BRAIN_KEY` as `agent-brain connect` says, and:
 
 ```bash
 pnpm tsx evals/enterprise/answer.ts questions.jsonl dev mine sonnet

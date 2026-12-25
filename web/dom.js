@@ -1,4 +1,4 @@
-/** The two things every view needs: making elements without ever parsing HTML, and calling the server. */
+/** What every view needs: making elements without ever parsing HTML, calling the server, and a few words. */
 const SVG = 'http://www.w3.org/2000/svg';
 const inSvg = new Set(['svg', 'g', 'line', 'circle', 'text', 'path', 'title']);
 
@@ -45,3 +45,6 @@ export const doing = (run) => async (event) => {
   try { await run(event); } catch (e) { toast(e.message, true); } finally { if (el) el.disabled = false; }
 };
 export const day = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
+export const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
+export const spaced = (s) => s.replaceAll('_', ' ');
+export const top = (title, about, ...actions) => h('header.top', h('div', h('h1', title), about && h('p.soft', about)), actions.length ? h('div.row', actions) : null);

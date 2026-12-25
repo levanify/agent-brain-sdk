@@ -1,5 +1,5 @@
 /** Upkeep in the background: brains with something new are tended to, one at a time. */
-import { callerFor } from '../core/accounts.js';
+import { systemCaller } from '../core/access.js';
 import { Brain, type Models } from '../core/brain.js';
 import type { Db } from '../core/db.js';
 
@@ -8,10 +8,10 @@ const EVERY_MS = 30_000;
 const QUIET_SECONDS = 45;
 const LONGEST_MINUTES = 10;
 
-export async function due(db: Db): Promise<{ slug: string; skills: boolean }[]> {
+export async function due(db: Db): Promise<{ id: string; skills: boolean }[]> {
   // Looking for skills reads many sources, so it happens at most once a day.
-  return (await db.admin.query<{ slug: string; skills: boolean }>(
-    `select b.slug, not exists (select 1 from audit a where a.brain_id = b.id and a.action = 'skills_sought' and a.at > now() - interval '1 day') as skills
+  return (await db.admin.query<{ id: string; skills: boolean }>(
+    `select b.id, not exists (select 1 from audit a where a.brain_id = b.id and a.action = 'skills_sought' and a.at > now() - interval '1 day') as skills
        from brains b left join sources s on s.brain_id = b.id and s.organised_at is null and s.replaced_by is null
       where (b.lease_until is null or b.lease_until < now()) and (b.retry_at is null or b.retry_at < now())
       group by b.id having max(s.fed_at) < now() - make_interval(secs => ${QUIET_SECONDS}) or min(s.fed_at) < now() - make_interval(mins => ${LONGEST_MINUTES})
@@ -23,11 +23,11 @@ export function startWorker(db: Db, models: Models, log: (message: string) => vo
   if (!models.organiser && !models.embedder) return async () => {};
   let running: Promise<void> | null = null;
   const round = async () => {
-    for (const { slug, skills } of await due(db)) {
+    for (const { id, skills } of await due(db)) {
       try {
-        const r = await new Brain(db, models, await callerFor(db, slug)).tend({ skills });
-        if (r.organised) log(`${slug}: organised ${r.organised.sources} sources into ${r.organised.claims} claims${r.skillsProposed ? `, proposed ${r.skillsProposed} skills` : ''}`);
-      } catch (e) { log(`${slug}: ${(e as Error).message}`); }
+        const r = await new Brain(db, models, await systemCaller(db, id)).tend({ skills });
+        if (r.organised) log(`${id}: organised ${r.organised.sources} sources into ${r.organised.claims} claims${r.skillsProposed ? `, proposed ${r.skillsProposed} skills` : ''}`);
+      } catch (e) { log(`${id}: ${(e as Error).message}`); }
     }
   };
   const timer = setInterval(() => { running ??= round().catch((e: Error) => log(e.message)).finally(() => { running = null; }); }, EVERY_MS);

@@ -13,6 +13,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import type { Writable } from 'node:stream';
 import { createBrain, openDb } from '../../src/index.js';
+import { bench } from '../bench.js';
 import { clean, oneLine, passages, sha, toVector, wordNumber, wordPrefix } from '../../src/core/text.js';
 
 const [step, url = '', file = ''] = process.argv.slice(2);
@@ -34,7 +35,7 @@ const said = (text: string) => {
 const db = await openDb(url);
 
 if (step === 'init') {
-  const made = await createBrain(db, { slug: 'redwood', name: 'Redwood Inference' }, 'Bench');
+  const made = await createBrain(db, bench, { name: 'Redwood Inference' });
   await writeFile(state, JSON.stringify(made));
   await db.admin.query('alter table passages drop constraint passages_brain_id_source_id_fkey');
   await db.admin.query('alter table source_words drop constraint source_words_brain_id_source_id_fkey');

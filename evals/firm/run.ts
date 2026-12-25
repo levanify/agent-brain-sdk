@@ -20,10 +20,9 @@
  * `dev` is for trying things out, `test` for the end: other deals, funds, companies and people.
  */
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
-import { serve } from '@hono/node-server';
-import { authenticate, Brain, createApp, createBrain, openDb, type FeedInput } from '../../src/index.js';
-import type { Db } from '../../src/core/db.js';
+import { Brain, createBrain, openDb, type FeedInput } from '../../src/index.js';
 import { ask, each, mark } from '../agent.js';
+import { bench, idsOf, openAs, serveTo } from '../bench.js';
 import { organiserFrom } from '../../src/core/models.js';
 import { OrganiseWorker } from '../../src/core/organise.js';
 import { build } from './build.js';
@@ -139,13 +138,8 @@ function report(label: string, marks: Marked[]): void {
   console.log(' ', [...Map.groupBy(marks, (m) => type.get(m.id)!)].map(([t, ms]) => `${t} ${mean(ms, 'right')} (${ms.length})`).join(', '));
 }
 
-/** The keys to the brains in a database, by name. Kept by brain, so that several databases, and copies of one, can be compared. */
-async function keysOf(db: Db): Promise<Record<string, string>> {
-  const kept = new Map((await jsonl<{ brain: string; key: string }>('keys.local.jsonl')).map((k) => [k.brain, k.key]));
-  const { rows } = await db.admin.query<{ id: string; slug: string }>('select id, slug from brains');
-  if (!rows.length) throw new Error('This database is empty. Run "feed" first.');
-  return Object.fromEntries(rows.map((b) => [b.slug, kept.get(b.id) ?? '']));
-}
+/** The name of the brain that a question is for. */
+const brainFor = (q: Question): string => ownerOf(q.story)?.name ?? FIRM;
 
 const [step, ...args] = process.argv.slice(2);
 await mkdir(runs, { recursive: true });
@@ -189,16 +183,14 @@ if (step === 'plan') {
   const [url = ''] = args;
   const texts = await finished();
   const db = await openDb(url);
-  const fill = async (slug: string, name: string, purpose: string, docs: Doc[]) => {
-    const { brain: made, key } = await createBrain(db, { slug, name, purpose, domains: ['merrowfield.example'] }, 'Bench');
-    await save('keys.local.jsonl', { brain: made.id, key });
-    const brain = new Brain(db, { organiser: null, embedder: null }, await authenticate(db, key));
+  const fill = async (name: string, purpose: string, docs: Doc[]) => {
+    const brain = new Brain(db, { organiser: null, embedder: null }, await createBrain(db, bench, { name, purpose, domains: ['merrowfield.example'] }));
     const items = docs.map((d): FeedInput => ({ key: `firm:${d.id}`, kind: d.kind, title: d.title, author: d.author, people: d.people, at: new Date(d.at), text: texts.get(d.id)! }));
     if (await each(items, 4, async (i) => { await brain.feed(i); })) throw new Error('Some were not taken.');
-    console.log(`${slug}: ${items.length} documents fed`);
+    console.log(`${name}: ${items.length} documents fed`);
   };
-  await fill('shared', FIRM, 'What an investment firm knows about its deals, funds, listed companies and the companies it owns.', world.docs.filter((d) => !ownerOf(d.story)));
-  for (const s of STAFF) await fill(s, ownerOf(s)!.name, `The own mailbox of ${ownerOf(s)!.name}. Nobody else can read it.`, mailbox(s));
+  await fill(FIRM, 'What an investment firm knows about its deals, funds, listed companies and the companies it owns.', world.docs.filter((d) => !ownerOf(d.story)));
+  for (const s of STAFF) await fill(ownerOf(s)!.name, `The own mailbox of ${ownerOf(s)!.name}. Nobody else can read it.`, mailbox(s));
   await db.close();
 } else if (step === 'sort') {
   const [model = 'sonnet', parallel = '10'] = args;
@@ -212,7 +204,7 @@ if (step === 'plan') {
     return Array.from({ length: Math.ceil(mails.length / 10) }, (_, i) => ({ id: `${s}/${i}`, who: ownerOf(s)!, mails: mails.slice(i * 10, i * 10 + 10) }));
   });
   await each(batches.filter((b) => !done.has(b.id)), Number(parallel), async (b) => {
-    const { items } = await mark<{ items: { number: number; feed: boolean; why: string }[] }>(model, `${skill}\n\nYou are at step 5, for ${b.who.name}, ${b.who.role} at ${FIRM}. The brain "${FIRM}" is read by everyone at the firm. The rule: "Everything about our deals, the funds we are in, the listed companies we follow and the companies we own, and what the firm tells all its staff." Say for each item whether you feed it.`,
+    const { items } = await mark<{ items: { number: number; feed: boolean; why: string }[] }>(model, `${skill}\n\nYou are at step 6, for ${b.who.name}, ${b.who.role} at ${FIRM}. The brain "${FIRM}" is read by everyone at the firm. The rule: "Everything about our deals, the funds we are in, the listed companies we follow and the companies we own, and what the firm tells all its staff." Say for each item whether you feed it.`,
       b.mails.map((d, i) => `<item number="${i + 1}" from="${d.author}" to="${d.people.slice(1).join(', ')}" date="${d.at}" subject="${d.title}">\n${texts.get(d.id)!}\n</item>`).join('\n\n'),
       { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['number', 'feed', 'why'], properties: { number: { type: 'integer' }, feed: { type: 'boolean' }, why: { type: 'string', description: 'five words' } } } } });
     await save(out, { id: b.id, items: b.mails.map((d, i) => ({ id: d.id, ...items.find((x) => x.number === i + 1) })) });
@@ -225,23 +217,23 @@ if (step === 'plan') {
   const [url = '', model = '', stories = '', atOnce = '4'] = args;
   const db = await openDb(url);
   const keys = world.docs.filter((d) => stories.split(',').includes(d.story)).map((d) => `firm:${d.id}`);
-  const brain = (await db.admin.query<{ id: string }>("select id from brains where slug = 'shared'")).rows[0]!;
-  const left = await db.admin.query('update sources set organised_at = case when key = any($2::text[]) then organised_at else coalesce(organised_at, now()) end where brain_id = $1 returning organised_at is null as open', [brain.id, keys]);
+  const brain = (await idsOf(db)).get(FIRM)!;
+  const left = await db.admin.query('update sources set organised_at = case when key = any($2::text[]) then organised_at else coalesce(organised_at, now()) end where brain_id = $1 returning organised_at is null as open', [brain, keys]);
   console.log(`${left.rows.filter((r) => r.open).length} documents to organise`);
   const start = Date.now();
-  console.log({ ...await new OrganiseWorker(db, organiserFrom(model)!, Number(atOnce)).run(brain.id), seconds: Math.round((Date.now() - start) / 1000) });
+  console.log({ ...await new OrganiseWorker(db, organiserFrom(model)!, Number(atOnce)).run(brain), seconds: Math.round((Date.now() - start) / 1000) });
   await db.close();
 } else if (step === 'find') {
   const [url = '', part = 'dev', stories = ''] = args;
   const db = await openDb(url);
-  const keys = await keysOf(db);
+  const ids = await idsOf(db);
   const found: { id: string; type: string; full: number; any: number; missing: string[] }[] = [];
   await each(questions(part).filter((q) => q.type !== 'absent' && (!stories || stories.split(',').includes(q.story))), 4, async (q) => {
-    const brain = new Brain(db, { organiser: null, embedder: null }, await authenticate(db, keys[ownerOf(q.story) ? q.story : 'shared']));
+    const brain = await openAs(db, ids.get(brainFor(q))!);
     const r = await brain.search({ query: q.ask });
     // A claim leads to the documents that show it.
-    const ids = [...r.passages, ...r.more, ...r.claims.flatMap((c) => c.evidence)].map((p) => p.sourceId);
-    const rows = await db.admin.query<{ id: string; key: string }>('select id, key from sources where id = any($1::text[])', [ids]);
+    const shown = [...r.passages, ...r.more, ...r.claims.flatMap((c) => c.evidence)].map((p) => p.sourceId);
+    const rows = await db.admin.query<{ id: string; key: string }>('select id, key from sources where id = any($1::text[])', [shown]);
     const seen = new Set(rows.rows.map((x) => x.key.replace('firm:', '')));
     const top = new Set(rows.rows.filter((x) => r.passages.some((p) => p.sourceId === x.id)).map((x) => x.key.replace('firm:', '')));
     found.push({ id: q.id, type: q.type, full: q.docs.filter((d) => top.has(d)).length / q.docs.length, any: q.docs.filter((d) => seen.has(d)).length / q.docs.length, missing: q.docs.filter((d) => !seen.has(d)) });
@@ -254,13 +246,11 @@ if (step === 'plan') {
 } else if (step === 'ask') {
   const [url = '', part = 'dev', label = 'run', model = 'opus', parallel = '8', stories = ''] = args;
   const db = await openDb(url);
-  const port = 4900 + (process.pid % 90);
-  const origin = `http://127.0.0.1:${port}`;
-  const server = serve({ fetch: (await createApp({ db, models: { organiser: null, embedder: null }, origin, webDir: 'web', log: () => {} })).fetch, hostname: '127.0.0.1', port });
-  const keys = await keysOf(db);
+  const server = await serveTo(db);
+  const ids = await idsOf(db);
   const out = `${label}.${part}.jsonl`;
   const done = new Set((await jsonl<{ id: string }>(out)).map((a) => a.id));
-  const failed = await each(questions(part).filter((q) => !done.has(q.id) && (!stories || stories.split(',').includes(q.story))), Number(parallel), async (q) => save(out, { id: q.id, ...await ask({ url: origin, key: keys[ownerOf(q.story) ? q.story : 'shared']! }, q.ask, { model, system: system(q, `The brain holds ${ownerOf(q.story) ? 'this person\'s own mailbox, private matters included' : 'the firm\'s mail, papers, meeting notes and chats'}. Use only the brain.`) }) }));
+  const failed = await each(questions(part).filter((q) => !done.has(q.id) && (!stories || stories.split(',').includes(q.story))), Number(parallel), async (q) => save(out, { id: q.id, ...await ask(server.at(ids.get(brainFor(q))!), q.ask, { model, system: system(q, `The brain holds ${ownerOf(q.story) ? 'this person\'s own mailbox, private matters included' : 'the firm\'s mail, papers, meeting notes and chats'}. Use only the brain.`) }) }));
   console.log(`${label}: ${failed} failed`);
   server.close();
   await db.close();

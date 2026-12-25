@@ -2,18 +2,19 @@
  * How fast is a large brain? Fills one with made-up entities and claims, then times every way of reading it.
  *   tsx evals/speed.ts [claims] [database]      default 20000, in memory
  */
-import { createBrain } from '../src/core/accounts.js';
+import { createBrain } from '../src/core/access.js';
 import { Brain } from '../src/core/brain.js';
 import { openDb } from '../src/core/db.js';
 import { nameKey } from '../src/core/entities.js';
 import { feed } from '../src/core/feed.js';
 import { toVector, wordPrefix } from '../src/core/text.js';
+import { bench } from './bench.js';
 
 const claims = Number(process.argv[2] ?? 20_000);
 const entities = Math.round(claims / 4);
 const sources = Math.round(claims / 10);
 const db = await openDb(process.argv[3] ?? 'memory:');
-const { brain, member } = await createBrain(db, { slug: `speed-${Date.now()}`, name: 'Speed', domains: ['a.example'] }, 'Mei');
+const { brain, member } = await createBrain(db, bench, { name: 'Speed', domains: ['a.example'] });
 const id = (kind: string, n: number) => `${kind}_${n.toString(16).padStart(16, '0')}`;
 const WORDS = 'budget pilot drone vendor contract permit safety sensor crane harbour image review licence battery model invoice schedule partner audit training'.split(' ');
 const word = (n: number) => WORDS[n % WORDS.length]!;

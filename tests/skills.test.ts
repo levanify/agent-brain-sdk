@@ -27,7 +27,7 @@ it('proposes a way of working, serves it only once an owner approves, and stops 
   expect(await brain.skills()).toEqual([]);
   const item = (await brain.review()).find((i) => i.kind === 'skill')!;
   await expect(as('editor').decide({ id: item.id, approve: true })).rejects.toThrow(/Only an owner/);
-  await expect(as('reader').open(item.id)).rejects.toThrow(/no approved skill/);
+  await expect(as('viewer').open(item.id)).rejects.toThrow(/no approved skill/);
   await brain.decide({ id: item.id, approve: true });
   const [skill] = await brain.skills();
   expect(skill!.body).toContain('1. Ask for the safety certificate. [1][2][3]');

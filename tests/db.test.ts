@@ -16,7 +16,7 @@ const B = '00000000-0000-4000-8000-00000000000b';
 let db: Db;
 beforeAll(async () => {
   db = await testDb();
-  await db.admin.query(`insert into brains (id, slug, name) values ($1, 'a', 'A'), ($2, 'b', 'B')`, [A, B]);
+  await db.admin.query(`insert into brains (id, name) values ($1, 'A'), ($2, 'B')`, [A, B]);
   await db.inBrain(A, (sql) => sql.query(`insert into entities (brain_id, id, type, name) values ($1, 'e_1', 'person', 'Ann')`, [A]));
 });
 afterAll(() => db.close());
@@ -28,8 +28,8 @@ it('hides one brain from another even when a query forgets to filter', async () 
 it('refuses to write into another brain', async () => {
   await expect(db.inBrain(B, (sql) => sql.query(`insert into entities (brain_id, id, type, name) values ($1, 'e_2', 'person', 'Bo')`, [A]))).rejects.toThrow(/row-level security/);
 });
-it('keeps members and keys out of reach of work inside a brain', async () => {
-  await expect(db.inBrain(A, (sql) => sql.query('select * from keys'))).rejects.toThrow(/permission denied/);
+it('keeps whom a brain is shared with out of reach of work inside a brain', async () => {
+  await expect(db.inBrain(A, (sql) => sql.query('select * from shares'))).rejects.toThrow(/permission denied/);
 });
 it('lets one process open a folder, and recovers a lock left by one that was killed', async () => {
   const dir = join(await mkdtemp(join(tmpdir(), 'brain-db-')), 'data');

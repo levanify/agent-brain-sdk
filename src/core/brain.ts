@@ -1,13 +1,14 @@
 /**
- * One brain, as seen by one of its members. Everything the outside can do goes through here: the MCP
+ * One brain, as seen by someone who may open it. Everything the outside can do goes through here: the MCP
  * tools, the HTTP API, the CLI and code that embeds the engine.
  *
  * Each method does three things and no more: check the role, call the module that knows how, and note
  * who did it. Roles are checked here and nowhere else.
  */
-import { BrainError, BrainInput, Decision, RANK, RuleInput, SearchInput, TermInput, TRUST, type Claim, type ClaimId, type Entity, type EntityId, type FeedInput, type FeedResult, type Gap, type Id, type ReviewItem, type Role, type Rule, type SearchResult, type Skill, type SkillId, type Source, type SourceId, type Term } from '../types.js';
+import { BrainError, BrainInput, Decision, RANK, Role, RuleInput, SearchInput, TermInput, TRUST, type Claim, type ClaimId, type Entity, type EntityId, type FeedInput, type FeedResult, type Gap, type Id, type ReviewItem, type Rule, type SearchResult, type Skill, type SkillId, type Source, type SourceId, type Term } from '../types.js';
+import { AccessError, type Principal, type Share } from '@agent-access/client';
 import { isId, type Kind } from '../ids.js';
-import { addKey, addMember, listMembers, removeMember, type Caller, type Member } from './accounts.js';
+import { deleteBrain, share, sharesOf, unshare, type Caller, type Member } from './access.js';
 import { note } from './audit.js';
 import { claimsAbout, claimsBefore, claimsFrom, changes, expire, loadClaims } from './claims.js';
 import { correctClaim, type Correction } from './correct.js';
@@ -28,7 +29,7 @@ import { listSkills, seekSkills, suspendStale } from './skills.js';
 import { knownKeys, latestSources, readSource } from './sources.js';
 import { addTerm, listTerms } from './terms.js';
 import { oneLine, words } from './text.js';
-import { LimitReached, metered } from './usage.js';
+import { LimitReached, metered, type Payer } from './usage.js';
 
 export interface Models { organiser: Organiser | null; embedder: Embedder | null; monthlyTokenLimit?: number | null; callsAtOnce?: number | undefined }
 export interface TendResult { organised: OrganiseResult | null; embedded: number; skillsProposed: number; skillsSuspended: number }
@@ -57,7 +58,12 @@ export class Brain {
 
   may(role: Role): boolean { return RANK[this.me.role] >= RANK[role]; }
   private need(role: Role): void {
-    if (!this.may(role)) throw new BrainError('forbidden', `Only ${role === 'owner' ? 'an owner' : 'an editor or owner'} of "${this.caller.brain.name}" can do this.`);
+    if (this.may(role)) return;
+    if (role === 'owner') this.needPerson();
+    throw new BrainError('forbidden', `Only ${role === 'owner' ? 'an owner' : 'an editor or owner'} of "${this.caller.brain.name}" can do this.${this.me.agent ? ' If the person you work for is one, they may have let you read only.' : ''}`);
+  }
+  private needPerson(): void {
+    if (this.me.agent) throw new BrainError('forbidden', `An agent cannot do this. Ask an owner of "${this.caller.brain.name}" to do it in the dashboard.`);
   }
 
   // Asking
@@ -109,7 +115,7 @@ export class Brain {
     this.need('editor');
     return this.in(async (sql) => {
       const r = await feed(sql, { memberId: this.me.id, domains: this.caller.brain.domains }, input);
-      if (r.status === 'added' || r.status === 'updated') await note(sql, this.me.id, 'fed', [r.id]);
+      if (r.status === 'added' || r.status === 'updated') await note(sql, this.me, 'fed', [r.id]);
       return r;
     });
   }
@@ -127,7 +133,7 @@ export class Brain {
   async addRule(raw: RuleInput): Promise<string> {
     this.need('editor');
     const rule = RuleInput.parse(raw);
-    return this.in((sql) => addRule(sql, this.me.id, rule));
+    return this.in((sql) => addRule(sql, this.me, rule));
   }
   async removeRule(id: string): Promise<void> {
     this.need('editor');
@@ -148,19 +154,20 @@ export class Brain {
     const id = idOf('claim', claimId);
     return this.in(async (sql) => {
       const right = await correctClaim(sql, id, change, { memberId: this.me.id, name: this.me.name, trust: this.may('owner') ? TRUST.confirmed : TRUST.internal, why });
-      await note(sql, this.me.id, right ? 'corrected' : 'struck_out', right ? [id, right] : [id]);
+      await note(sql, this.me, right ? 'corrected' : 'struck_out', right ? [id, right] : [id]);
       return { claimId: right };
     });
   }
-  /** An editor may take back what they fed themselves; the rest is for an owner. */
+  /** An editor may take back what they fed themselves; the rest is for an owner. There is no way back, so never for an agent. */
   async erase(sourceId: string): Promise<Erased> {
     this.need('editor');
+    this.needPerson();
     const id = idOf('source', sourceId);
     return this.in(async (sql) => {
       const found = await readSource(sql, id);
       if (found && found.source.fedBy !== this.me.id) this.need('owner');
       const gone = await erase(sql, id);
-      await note(sql, this.me.id, 'erased', gone.sources);
+      await note(sql, this.me, 'erased', gone.sources);
       return gone;
     });
   }
@@ -177,13 +184,13 @@ export class Brain {
     const { id, approve, note: why } = Decision.parse(raw);
     await this.in(async (sql) => {
       await decide(sql, id, { approve, by: this.me.id, note: why });
-      await note(sql, this.me.id, approve ? 'approved' : 'rejected', [id]);
+      await note(sql, this.me, approve ? 'approved' : 'rejected', [id]);
     });
   }
   async separate(entityId: string): Promise<void> {
     this.need('owner');
     const id = idOf('entity', entityId);
-    await this.in(async (sql) => note(sql, this.me.id, 'separated', [id, await separate(sql, id, this.me.id)]));
+    await this.in(async (sql) => note(sql, this.me, 'separated', [id, await separate(sql, id, this.me.id)]));
   }
   merged(entityId: string): Promise<{ id: EntityId; name: string }[]> { return this.in((sql) => mergedInto(sql, idOf('entity', entityId))); }
 
@@ -195,36 +202,43 @@ export class Brain {
   async update(change: { name?: string | undefined; purpose?: string | undefined; domains?: string[] | undefined }): Promise<void> {
     this.need('owner');
     const b = this.caller.brain;
-    const next = BrainInput.parse({ slug: b.slug, name: change.name ?? b.name, purpose: change.purpose ?? b.purpose, domains: change.domains ?? b.domains });
+    const next = BrainInput.parse({ name: change.name ?? b.name, purpose: change.purpose ?? b.purpose, domains: change.domains ?? b.domains });
     await this.db.admin.query('update brains set name = $2, purpose = $3, domains = $4 where id = $1', [this.id, next.name, next.purpose, next.domains]);
   }
 
-  // Who belongs to it
+  /** With everything in it, for everyone, and for good. */
+  async delete(): Promise<void> {
+    this.need('owner');
+    await deleteBrain(this.db, this.id);
+  }
 
-  members(): Promise<(Member & { lastSeenAt: string | null })[]> { return listMembers(this.db, this.id); }
-  async addMember(name: string, role: Role): Promise<{ member: Member; key: string }> {
-    this.need('owner');
-    return addMember(this.db, this.id, name, role);
+  // Sharing
+
+  /** Who may open it, for `answerSharing`, which checks everything about whom it is shared with. */
+  sharing() {
+    const { name, organization } = this.caller.brain;
+    if (organization === null) throw new BrainError('forbidden', 'This brain belongs to you alone. Make one in an organisation to share it.');
+    return {
+      name, organization, publicly: false, warning: 'They can read everything in this brain, and whatever is fed to it later.',
+      roles: this.may('owner') ? Role.options : [],
+      list: () => sharesOf(this.db.admin, this.id),
+      put: (to: Share) => share(this.db, this.id, to),
+      remove: (principal: Principal) => unshare(this.db, this.id, principal),
+    };
   }
-  async removeMember(memberId: string): Promise<void> {
-    this.need('owner');
-    await removeMember(this.db, this.id, memberId);
-  }
-  /** Another key for yourself, one per agent or computer. */
-  addKey(label: string): Promise<string> { return addKey(this.db, this.me.id, label); }
 
   // Learning
 
   /** One round of upkeep: end what has ended, understand what is new, embed it, and unless told not to, look for skills. Cheap when nothing changed. */
-  async tend(options: { skills?: boolean } = {}): Promise<TendResult> {
+  async tend(options: { skills?: boolean; payer?: Payer | null } = {}): Promise<TendResult> {
     this.need('editor');
     const suspended = await this.in(async (sql) => { await expire(sql); return suspendStale(sql); });
-    const model = this.models.organiser && metered(this.db, this.id, this.models.organiser, this.models.monthlyTokenLimit ?? null);
+    const model = this.models.organiser && metered(this.db, this.id, this.models.organiser, this.models.monthlyTokenLimit ?? null, options.payer);
     const organised = model && await new OrganiseWorker(this.db, model, this.models.callsAtOnce).run(this.id);
     const embedded = this.models.embedder ? await embedPending(this.db, this.id, this.models.embedder) : 0;
     // Not organised here means another worker has this brain: it will look for skills when it is done.
     const skillsProposed = model && organised && options.skills !== false
-      ? await seekSkills(this.db, this.id, model, this.me.id).catch((e: unknown) => { if (e instanceof LimitReached) return 0; throw e; }) : 0;
+      ? await seekSkills(this.db, this.id, model, this.me).catch((e: unknown) => { if (e instanceof LimitReached || e instanceof AccessError) return 0; throw e; }) : 0;
     await this.db.admin.query('update brains set tended_at = now() where id = $1', [this.id]);
     return { organised, embedded, skillsProposed, skillsSuspended: suspended.length };
   }

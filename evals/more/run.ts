@@ -14,9 +14,9 @@
  */
 import { createHash } from 'node:crypto';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { serve } from '@hono/node-server';
-import { authenticate, Brain, createApp, createBrain, openDb, type FeedInput } from '../../src/index.js';
+import { Brain, createBrain, openDb, type FeedInput } from '../../src/index.js';
 import { ask, each, mark } from '../agent.js';
+import { bench, openAs, serveTo } from '../bench.js';
 
 type Part = 'dev' | 'test';
 /** `brain` names the brain that holds what this question may be answered from. */
@@ -111,23 +111,23 @@ await mkdir(runs, { recursive: true });
 if (step === 'feed') {
   const [url = '', name = '', folder = ''] = args;
   const db = await openDb(url);
-  const keys: Record<string, string> = {};
+  const ids: Record<string, string> = {};
   const { brains } = await suites[name]!(folder);
   await each([...brains], 4, async ([id, items]) => {
-    const { key } = await createBrain(db, { slug: `${name}-${sha(id).slice(0, 12)}`, name: name === 'gate' ? 'Shared memory' : id === 'wix' ? 'Wix help centre' : `${id} team` }, 'Bench');
-    const brain = new Brain(db, { organiser: null, embedder: null }, await authenticate(db, key));
+    const caller = await createBrain(db, bench, { name: name === 'gate' ? 'Shared memory' : id === 'wix' ? 'Wix help centre' : `${id} team` });
+    const brain = new Brain(db, { organiser: null, embedder: null }, caller);
     if (await each(items, brains.size > 4 ? 1 : 4, async (d) => { await brain.feed(d); })) throw new Error(`Some of ${id} was not taken.`);
-    keys[id] = key;
+    ids[id] = caller.brain.id;
   });
-  await writeFile(new URL(`${name}.local.json`, runs), JSON.stringify(keys), { mode: 0o600 });
-  console.log(`${name}: ${Object.keys(keys).length} of ${brains.size} brains, ${[...brains.values()].reduce((n, b) => n + b.length, 0)} sources`);
+  await writeFile(new URL(`${name}.local.json`, runs), JSON.stringify(ids));
+  console.log(`${name}: ${Object.keys(ids).length} of ${brains.size} brains, ${[...brains.values()].reduce((n, b) => n + b.length, 0)} sources`);
   await db.close();
 } else if (step === 'recall') {
   const [url = '', folder = ''] = args;
   const db = await openDb(url);
   const { questions } = await suites.wix!(folder);
-  const keys = JSON.parse(await readFile(new URL('wix.local.json', runs), 'utf8')) as { wix: string };
-  const brain = new Brain(db, { organiser: null, embedder: null }, await authenticate(db, keys.wix));
+  const ids = JSON.parse(await readFile(new URL('wix.local.json', runs), 'utf8')) as { wix: string };
+  const brain = await openAs(db, ids.wix);
   const article = new Map((await db.admin.query<{ id: string; key: string }>('select id, key from sources')).rows.map((r) => [r.id, r.key]));
   const cuts = [1, 5, 10, 25];
   const found = new Map<string, number[][]>();
@@ -141,14 +141,12 @@ if (step === 'feed') {
 } else if (step === 'ask') {
   const [url = '', name = '', folder = '', part = 'dev', label = 'run', model = 'opus', parallel = '8'] = args;
   const db = await openDb(url);
-  const port = 4900 + (process.pid % 90);
-  const origin = `http://127.0.0.1:${port}`;
-  const server = serve({ fetch: (await createApp({ db, models: { organiser: null, embedder: null }, origin, webDir: 'web', log: () => {} })).fetch, hostname: '127.0.0.1', port });
-  const keys = JSON.parse(await readFile(new URL(`${name}.local.json`, runs), 'utf8')) as Record<string, string>;
+  const server = await serveTo(db);
+  const ids = JSON.parse(await readFile(new URL(`${name}.local.json`, runs), 'utf8')) as Record<string, string>;
   const out = new URL(`${name}.${label}.${part}.jsonl`, runs);
   const done = new Set((await jsonl<{ id: string }>(out)).map((a) => a.id));
   const failed = await each((await suites[name]!(folder)).questions.filter((q) => q.part === part && !done.has(q.id)), Number(parallel), async (q) => {
-    await appendFile(out, `${JSON.stringify({ id: q.id, ...await ask({ url: origin, key: keys[q.brain]! }, q.question, { model, system: q.system }) })}\n`);
+    await appendFile(out, `${JSON.stringify({ id: q.id, ...await ask(server.at(ids[q.brain]!), q.question, { model, system: q.system }) })}\n`);
   });
   console.log(`${name}.${label}.${part}: finished, ${failed} failed`);
   server.close(); await db.close();

@@ -1,44 +1,55 @@
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { AccessError, type People } from '@agent-access/client';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { addMember, createBrain } from '../src/core/accounts.js';
 import type { Db } from '../src/core/db.js';
 import { createApp } from '../src/server/http.js';
 import { due } from '../src/server/worker.js';
-import { answer, newBrain, Scripted, testDb } from './helpers.js';
+import { answer, crew, newBrain, ORIGIN, Scripted, testDb } from './helpers.js';
 
-const ORIGIN = 'http://brain.test';
 let db: Db;
 let app: Awaited<ReturnType<typeof createApp>>;
 const model = new Scripted();
-const keys = { owner: '', editor: '', reader: '', stranger: '' };
+const { people, acme, join: joins } = crew();
+const [mei, arjun, sofia, zed] = [joins('Mei'), joins('Arjun'), joins('Sofia'), joins('Zed')];
+/** Agents, by what their person may do. */
+const keys = { owner: people.allow(mei.id), editor: people.allow(arjun.id), viewer: people.allow(sofia.id), stranger: people.allow(zed.id) };
+let emerging: string;
+
+const send = (method: string, path: string, headers: Record<string, string> = {}, body?: unknown) =>
+  app.request(`${ORIGIN}${path}`, { method, headers: { ...(body instanceof Uint8Array ? {} : { 'content-type': 'application/json' }), ...headers }, ...(body !== undefined ? { body: body instanceof Uint8Array ? new Uint8Array(body) : JSON.stringify(body) } : {}) });
+/** Someone at the dashboard. */
+const as = (who: { cookie: string }) => ({ cookie: who.cookie, origin: ORIGIN });
+const by = (key: string) => ({ authorization: `Bearer ${key}` });
+/** An address in the brain that most tests share. */
+const at = (path: string) => `/v1/brains/${emerging}${path}`;
+const made = async (who: { cookie: string }, body: object) => ((await (await send('POST', '/v1/brains', as(who), body)).json()) as { brain: { id: string } }).brain.id;
+const shares = (who: { cookie: string }, brain: string, principal: string, role: string | null) => send(role ? 'POST' : 'DELETE', `/v1/brains/${brain}/sharing`, as(who), { principal, role });
+const names = async (headers: Record<string, string>) => ((await (await send('GET', '/v1/brains', headers)).json()) as { brains: { name: string }[] }).brains.map((b) => b.name);
 
 beforeAll(async () => {
   db = await testDb();
   const webDir = await mkdtemp(join(tmpdir(), 'brain-web-'));
   await writeFile(join(webDir, 'index.html'), '<h1>hello</h1>');
-  const made = await createBrain(db, { slug: 'emerging', name: 'Emerging tech', domains: ['acme.example'] }, 'Mei');
-  keys.owner = made.key;
-  keys.editor = (await addMember(db, made.brain.id, 'Arjun', 'editor')).key;
-  keys.reader = (await addMember(db, made.brain.id, 'Sofia', 'reader')).key;
-  keys.stranger = (await createBrain(db, { slug: 'other', name: 'Other' }, 'Zed')).key;
-  app = await createApp({ db, models: { organiser: model, embedder: null }, origin: ORIGIN, webDir });
+  app = await createApp({ db, models: { organiser: model, embedder: null }, people, origin: ORIGIN, webDir });
+  emerging = await made(mei, { name: 'Emerging tech', domains: ['acme.example'] });
+  await shares(mei, emerging, arjun.in(acme), 'editor');
+  await shares(mei, emerging, sofia.in(acme), 'viewer');
+  await made(zed, { name: 'Other' });
 });
 afterAll(() => db.close());
 
-const send = (method: string, path: string, key?: string, body?: unknown, headers: Record<string, string> = {}) =>
-  app.request(`${ORIGIN}${path}`, { method, headers: { ...(key ? { authorization: `Bearer ${key}` } : {}), ...headers }, ...(body !== undefined ? { body: body instanceof Uint8Array ? new Uint8Array(body) : JSON.stringify(body) } : {}) });
-
-async function agent(key: string) {
+async function agent(key: string, path = '/mcp') {
   const client = new Client({ name: 'test', version: '1' });
-  await client.connect(new StreamableHTTPClientTransport(new URL(`${ORIGIN}/mcp`), { requestInit: { headers: { authorization: `Bearer ${key}` } }, fetch: async (url, init) => app.request(url, init) }));
+  await client.connect(new StreamableHTTPClientTransport(new URL(`${ORIGIN}${path}`), { requestInit: { headers: by(key) }, fetch: async (url, init) => app.request(url, init) }));
   const call = async (name: string, args: Record<string, unknown> = {}) => {
     const r = await client.callTool({ name, arguments: args });
     return { text: (r.content as { text: string }[]).map((c) => c.text).join('\n'), failed: !!r.isError };
   };
-  return { client, call };
+  const tools = async () => (await client.listTools()).tools.map((t) => t.name).sort();
+  return { client, call, tools };
 }
 
 describe('an agent', () => {
@@ -52,7 +63,7 @@ describe('an agent', () => {
     expect(fed).toMatch(/Bad date: not taken \(url/);
     expect((await call('feed', { items: items.slice(0, 1) })).text).toMatch(/unchanged/);
     model.say(answer([{ ref: 'E1', name: 'Kestrel Robotics' }], [{ ref: 'C1', subject: 'E1', relation: 'makes', text: 'Kestrel Robotics makes inspection drones.', quote: 'makes inspection drones' }]));
-    expect((await send('POST', '/v1/tend', keys.editor)).status).toBe(200);
+    expect((await send('POST', at('/tend'), by(keys.editor))).status).toBe(200);
     const found = (await call('search', { query: 'inspection drones' })).text;
     expect(found).toMatch(/Kestrel Robotics makes inspection drones\. .*Kestrel intro, 5 Jan 2026, s_/);
     expect((await call('open', { id: 'Kestrel Robotics' })).text).toContain('## Products');
@@ -76,8 +87,8 @@ describe('an agent', () => {
     expect((await call('open', { id: at.split('#')[0]! })).text).toMatch(/#n for what is around passage n, from 0 to \d+/);
   });
   it('is told what to feed by its own person only', async () => {
-    await send('POST', '/v1/rules', keys.owner, { name: 'Owner rule', instructions: 'Everything from Mei' });
-    const { id } = await (await send('POST', '/v1/rules', keys.editor, { name: 'Vendors', instructions: 'Mail about vendors' })).json() as { id: string };
+    await send('POST', at('/rules'), as(mei), { name: 'Owner rule', instructions: 'Everything from Mei' });
+    const { id } = await (await send('POST', at('/rules'), as(arjun), { name: 'Vendors', instructions: 'Mail about vendors' })).json() as { id: string };
     const { call } = await agent(keys.editor);
     const plan = (await call('feeding_plan')).text;
     expect(plan).toContain('Mail about vendors');
@@ -86,79 +97,215 @@ describe('an agent', () => {
     await call('feeding_plan', { done: id });
     expect((await call('feeding_plan')).text).toMatch(/last finished \d{4}-/);
   });
-  it('that may only read is offered only reading, and cannot approve anything whoever it is', async () => {
-    const names = async (key: string) => (await (await agent(key)).client.listTools()).tools.map((t) => t.name).sort();
-    expect(await names(keys.reader)).toEqual(['open', 'related', 'search']);
-    expect(await names(keys.owner)).toEqual(['correct', 'feed', 'feeding_plan', 'open', 'related', 'search']);
+  it('that may only read is offered only reading, whether its person or the brain says so', async () => {
+    const reading = ['open', 'related', 'search'];
+    const readOnly = people.allow(mei.id, { scopes: ['read'] });
+    expect(await (await agent(keys.viewer)).tools()).toEqual(reading);
+    expect(await (await agent(readOnly)).tools()).toEqual(reading);
+    expect(await (await agent(keys.owner)).tools()).toEqual(['correct', 'feed', 'feeding_plan', 'open', 'related', 'search']);
+    for (const key of [keys.viewer, readOnly]) expect((await send('POST', at('/feed'), by(key), { key: 'k', title: 't', text: 'x' })).status).toBe(403);
+    expect((await send('GET', '/v1/brains', by(people.allow(mei.id, { scopes: ['write'] })))).status).toBe(403);
+  });
+  it('cannot decide, share, erase or delete, even for an owner', async () => {
+    const { sources } = await (await send('GET', at('/sources'), by(keys.owner))).json() as { sources: { id: string }[] };
+    const tries = [['GET', '/review'], ['POST', '/review', { id: 'm_1', approve: true }], ['GET', '/sharing'], ['POST', '/sharing', { principal: zed.in(acme), role: 'viewer' }],
+      ['DELETE', `/sources/${sources[0]!.id}`], ['PATCH', '', { name: 'Mine' }], ['POST', '/terms', { of: 'entity', name: 'vessel', about: 'A ship' }], ['DELETE', '']] as const;
+    for (const [m, p, b] of tries) expect([p, (await send(m, at(p), by(keys.owner), b)).status]).toEqual([p, 403]);
+    expect((await send('POST', '/v1/brains', by(keys.owner), { name: 'Mine' })).status).toBe(403);
+    expect((await send('GET', '/v1/connecting', by(keys.owner))).status).toBe(403);
   });
   it('from another brain sees nothing of this one', async () => {
     const { call } = await agent(keys.stranger);
     expect((await call('search', { query: 'Kestrel drones' })).text).toMatch(/has nothing on this/);
     expect(await call('open', { id: 'Kestrel Robotics' })).toMatchObject({ failed: true });
   });
-  it('needs a key, and a page on another site cannot borrow one', async () => {
-    const res = await send('POST', '/mcp', undefined, {});
+  it('has to sign in, and a page on another site cannot borrow its token', async () => {
+    const res = await send('POST', '/mcp', {}, {});
     expect([res.status, res.headers.get('www-authenticate')]).toEqual([401, 'Bearer']);
-    expect((await send('POST', '/mcp', keys.owner, {}, { origin: 'https://evil.example' })).status).toBe(403);
+    expect((await send('POST', '/mcp', { ...by(keys.owner), origin: 'https://evil.example' }, {})).status).toBe(403);
+    expect((await send('POST', '/mcp', as(mei), {})).status).toBe(401);
+    expect((await send('GET', '/v1/brains', by('wrong'))).status).toBe(401);
   });
   it('corrects a claim, and the old one is kept as history', async () => {
     const { call } = await agent(keys.owner);
     const claim = /c_[0-9a-f]+/.exec((await call('search', { query: 'inspection drones' })).text)![0];
     expect((await call('correct', { claim, text: 'Kestrel Robotics makes harbour drones.', why: 'They told me' })).text).toMatch(/Corrected/);
+    // An owner's agent may have read that in someone's mail, so it does not count as confirmed by the owner.
+    expect((await call('search', { query: 'harbour drones' })).text).not.toContain('confirmed by an owner');
     expect((await call('search', { query: 'Kestrel drones', history: true })).text).toMatch(/inspection drones\..*NO LONGER TRUE/);
     expect(await call('correct', { claim, text: 'Again' })).toMatchObject({ failed: true });
   });
 });
 
+describe('an agent of someone with several brains', () => {
+  it('is told which there are, names the one it means, and reaches only that one', async () => {
+    const board = await made(mei, { name: 'Board', purpose: 'Papers of the board.' });
+    const { client, call } = await agent(keys.owner);
+    expect(client.getInstructions()!.slice(0, 512)).toMatch(/2 shared brains.*Say which one.*"Board", "Emerging tech"/);
+    const which = await call('search', { query: 'drones' });
+    expect(which).toMatchObject({ failed: true });
+    expect(which.text).toContain(`- "Board" (${board}), to ask and feed: Papers of the board.`);
+    expect((await call('search')).text).toContain('"Emerging tech"');
+    expect((await call('feed', { items: [{ key: 'n:1', kind: 'note', title: 'Dividend', text: 'The dividend is secret.' }] })).failed).toBe(true);
+    expect((await call('feed', { brain: 'board', items: [{ key: 'n:1', kind: 'note', title: 'Dividend', text: 'The dividend is secret.' }] })).text).toMatch(/added.*everyone who can open "Board"/s);
+    expect((await call('search', { brain: board, query: 'dividend' })).text).toContain('is secret');
+    expect((await call('search', { brain: 'Emerging tech', query: 'dividend' })).text).toMatch(/has nothing on this/);
+    expect((await call('search', { brain: 'Other', query: 'dividend' })).text).toMatch(/no such brain, or the user cannot open it/);
+    // An address of its own for each, for an agent that needs only one.
+    expect((await (await agent(keys.owner, `/mcp/${board}`)).call('search', { query: 'dividend' })).text).toContain('is secret');
+    expect((await send('POST', `/mcp/${board}`, by(keys.editor), {})).status).toBe(404);
+    await made(mei, { name: 'Board' });
+    expect((await call('search', { brain: 'Board', query: 'dividend' })).text).toMatch(/Several brains have that name/);
+  });
+  it('sees nothing of another organisation, or of what belongs to its person alone', async () => {
+    const [north, south] = [people.organization('North'), people.organization('South')];
+    const kim = people.person('Kim');
+    await made(kim, { name: 'Diary' });
+    people.join(kim.id, north);
+    people.join(kim.id, south);
+    expect((await send('POST', '/v1/brains', as(kim), { name: 'Where?' })).status).toBe(400);
+    expect((await send('POST', '/v1/brains', as(kim), { name: 'Theirs', organization: acme })).status).toBe(403);
+    await made(kim, { name: 'North brain', organization: north });
+    const other = await made(kim, { name: 'South brain', organization: south });
+    expect(await names(as(kim))).toEqual(['Diary', 'North brain', 'South brain']);
+    const key = people.allow(kim.id, { organization: north });
+    expect(await names(by(key))).toEqual(['North brain']);
+    expect((await send('GET', `/v1/brains/${other}/overview`, by(key))).status).toBe(404);
+    expect((await (await agent(key)).call('search', { brain: other, query: 'x' })).failed).toBe(true);
+    expect(await names(by(people.allow(kim.id, { organization: null })))).toEqual(['Diary']);
+  });
+  it('is told so when there is none', async () => {
+    const { call } = await agent(people.allow(joins('New').id));
+    expect(await call('search', { query: 'x' })).toMatchObject({ failed: true, text: expect.stringContaining(`make one at ${ORIGIN}`) as string });
+  });
+});
+
 describe('the dashboard', () => {
-  it('signs in with a cookie scripts cannot read, and other sites cannot use', async () => {
-    expect((await send('POST', '/v1/login', undefined, { key: keys.owner })).status).toBe(403);
-    const res = await send('POST', '/v1/login', undefined, { key: keys.owner }, { origin: ORIGIN });
-    const cookie = res.headers.get('set-cookie')!;
-    expect(cookie).toMatch(/HttpOnly/i);
-    expect(cookie).toMatch(/SameSite=Strict/i);
-    const as = { cookie: cookie.split(';')[0]! };
-    expect((await send('GET', '/v1/overview', undefined, undefined, as)).status).toBe(200);
-    expect((await send('POST', '/v1/terms', undefined, { of: 'entity', name: 'vessel', about: 'A ship' }, as)).status).toBe(403);
-    expect((await send('POST', '/v1/terms', undefined, { of: 'entity', name: 'vessel', about: 'A ship' }, { ...as, origin: ORIGIN })).status).toBe(200);
-    expect((await send('POST', '/mcp', undefined, {}, { ...as, origin: ORIGIN })).status).toBe(401);
+  it('cannot be used by other sites', async () => {
+    const vessel = { of: 'entity', name: 'vessel', about: 'A ship' };
+    expect((await send('GET', at('/overview'), { cookie: mei.cookie })).status).toBe(200);
+    expect((await send('POST', at('/terms'), { cookie: mei.cookie }, vessel)).status).toBe(403);
+    expect((await send('POST', at('/terms'), { ...as(mei), origin: 'https://evil.example' }, vessel)).status).toBe(403);
+    expect((await send('POST', at('/terms'), as(mei), vessel)).status).toBe(200);
+  });
+  it('signs out', async () => {
+    const cookie = people.signIn(mei.id);
+    const out = await send('POST', '/access/signout', as({ cookie }));
+    // Without the page's address the client cannot tell its own forms from those of others.
+    expect([out.status, out.headers.get('referrer-policy')]).toEqual([303, 'same-origin']);
+    expect((await send('GET', '/v1/brains', { cookie })).status).toBe(401);
   });
   it('serves only its own files', async () => {
     expect(await (await send('GET', '/')).text()).toContain('hello');
     expect((await send('GET', '/')).headers.get('content-security-policy')).toContain("default-src 'self'");
     for (const path of ['/../package.json', '/%2e%2e/package.json', '/nothing.js']) expect((await send('GET', path)).status).toBe(404);
+    expect(await (await send('GET', '/access-client/share-element.js')).text()).toContain('agent-share');
+    expect((await send('GET', '/access-client/share-words.js')).status).toBe(200);
   });
 });
 
 describe('people', () => {
+  it('make a brain, see it in their list, and nobody else does until it is shared', async () => {
+    const [ana, ben, cas] = [joins('Ana'), joins('Ben'), joins('Cas')];
+    const id = await made(ana, { name: 'Vendors' });
+    const opens = async (who: { cookie: string }) => (await send('GET', `/v1/brains/${id}/overview`, as(who))).status;
+    expect(await names(as(ana))).toEqual(['Vendors']);
+    // The same answer as for a brain that does not exist.
+    const [hidden, none] = [await send('GET', `/v1/brains/${id}/overview`, as(ben)), await send('GET', '/v1/brains/nothing/overview', as(ben))];
+    expect([hidden.status, await hidden.text()]).toEqual([404, await none.text()]);
+
+    const dialog = await (await send('GET', `/v1/brains/${id}/sharing`, as(ana))).json() as { roles: string[]; rules: { sharePublicly: boolean }; warning: string };
+    expect(dialog).toMatchObject({ roles: ['viewer', 'editor', 'owner'], rules: { sharePublicly: false }, warning: expect.stringContaining('everything in this brain') as string });
+    expect((await shares(ana, id, ben.in(acme), 'viewer')).status).toBe(200);
+    expect(await names(as(ben))).toEqual(['Vendors']);
+    expect(await opens(cas)).toBe(404);
+    expect((await shares(ben, id, cas.in(acme), 'viewer')).status).toBe(403);
+    await shares(ana, id, ben.in(acme), null);
+    expect(await opens(ben)).toBe(404);
+
+    const group = people.group('Buyers', acme, cas.id);
+    await shares(ana, id, group, 'editor');
+    expect([await opens(cas), await opens(ben)]).toEqual([200, 404]);
+    expect((await send('POST', `/v1/brains/${id}/feed`, as(cas), { key: 'k', title: 't', text: 'From Cas.' })).status).toBe(200);
+    await shares(ana, id, `organization:${acme}`, 'viewer');
+    expect(await opens(ben)).toBe(200);
+    expect((await send('POST', `/v1/brains/${id}/feed`, as(ben), { key: 'k', title: 't', text: 'x' })).status).toBe(403);
+    // Whoever is in it in several ways has the most that any of them gives.
+    expect(((await (await send('GET', '/v1/brains', as(cas))).json()) as { brains: { id: string; role: string }[] }).brains.find((b) => b.id === id)!.role).toBe('editor');
+    expect((await shares(ana, id, 'everyone', 'viewer')).status).toBe(403);
+    people.leave(cas.id, acme);
+    expect(await opens(cas)).toBe(404);
+    await send('DELETE', `/v1/brains/${id}`, as(ana));
+  });
+  it('from outside open the one brain they were invited to, and nothing else', async () => {
+    const guest = people.person('Guest');
+    const id = await made(mei, { name: 'With guest' });
+    const { share } = await (await send('POST', `/v1/brains/${id}/sharing`, as(mei), { email: 'guest@example.com', role: 'viewer' })).json() as { share: { principal: `invite:${string}` } };
+    expect(await names(as(guest))).toEqual([]);
+    people.accept(share.principal, guest.id);
+    expect(await names(as(guest))).toEqual(['With guest']);
+    expect((await (await send('GET', `/v1/brains/${id}/sharing`, as(guest))).json())).toMatchObject({ roles: [], shares: [] });
+  });
+  it('cannot share what belongs to one person alone, or leave a brain without an owner', async () => {
+    const alone = people.person('Alone');
+    expect((await shares(alone, await made(alone, { name: 'Mine' }), mei.in(acme), 'viewer')).status).toBe(403);
+    expect((await shares(mei, emerging, mei.in(acme), null)).status).toBe(409);
+    // Two owners who remove each other at the same moment.
+    const [ida, jon] = [joins('Ida'), joins('Jon')];
+    const id = await made(ida, { name: 'Two owners' });
+    await shares(ida, id, jon.in(acme), 'owner');
+    const both = await Promise.all([shares(ida, id, jon.in(acme), null), shares(jon, id, ida.in(acme), null)]);
+    expect(both.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409]);
+  });
   it('can do what their role allows', async () => {
-    const tries = [['POST', '/v1/feed', { key: 'k', title: 't', text: 'x' }], ['POST', '/v1/members', { name: 'Eve', role: 'owner' }], ['POST', '/v1/review', { id: 'm_1', approve: true }], ['POST', '/v1/tend', {}]] as const;
-    for (const [m, p, b] of tries) expect((await send(m, p, keys.reader, b)).status).toBe(403);
-    expect((await send('POST', '/v1/members', keys.editor, { name: 'Eve', role: 'owner' })).status).toBe(403);
-    expect((await send('GET', '/v1/overview')).status).toBe(401);
+    const tries = [['POST', '/feed', { key: 'k', title: 't', text: 'x' }], ['POST', '/tend', {}], ['GET', '/review'], ['POST', '/review', { id: 'm_1', approve: true }], ['DELETE', '']] as const;
+    for (const [m, p, b] of tries) expect((await send(m, at(p), as(sofia), b)).status).toBe(403);
+    for (const [m, p, b] of tries.slice(2)) expect((await send(m, at(p), as(arjun), b)).status).toBe(403);
+    expect((await send('GET', at('/review'), as(mei))).status).toBe(200);
+    expect((await send('GET', at('/overview'))).status).toBe(401);
   });
-  it('see what waits for a decision only if they can decide', async () => {
-    expect((await send('GET', '/v1/review', keys.owner)).status).toBe(200);
-    for (const key of [keys.editor, keys.reader]) expect((await send('GET', '/v1/review', key)).status).toBe(403);
+  it('and their connected agents are out the moment they are removed', async () => {
+    const temp = joins('Temp');
+    await shares(mei, emerging, temp.in(acme), 'viewer');
+    const token = people.allow(temp.id);
+    const { call } = await agent(token);
+    expect((await call('search', { query: 'drones' })).failed).toBe(false);
+    await shares(mei, emerging, temp.in(acme), null);
+    expect(await call('search', { query: 'drones' })).toMatchObject({ failed: true });
+    expect((await send('GET', at('/overview'), as(temp))).status).toBe(404);
+    // No line stays open that would have to be closed.
+    expect((await send('GET', '/mcp', { ...by(token), accept: 'text/event-stream' })).status).toBe(405);
+    people.disallow(token);
+    await expect(call('search', { query: 'drones' })).rejects.toThrow();
   });
-  it('lose access the moment they are removed', async () => {
-    const { key, member } = await (await send('POST', '/v1/members', keys.owner, { name: 'Temp', role: 'reader' })).json() as { key: string; member: { id: string } };
-    expect((await send('GET', '/v1/overview', key)).status).toBe(200);
-    await send('DELETE', `/v1/members/${member.id}`, keys.owner);
-    expect((await send('GET', '/v1/overview', key)).status).toBe(401);
+  it('are named beside what they brought, also after they left', async () => {
+    const lee = joins('Lee');
+    await shares(mei, emerging, lee.in(acme), 'editor');
+    const { id } = await (await send('POST', at('/feed'), as(lee), { key: 'lee:1', title: 'Lee was here', text: 'The gate code changed.' })).json() as { id: string };
+    people.remove(lee.id);
+    expect(await (await send('GET', at(`/open/${id}`), as(sofia))).json()).toMatchObject({ source: { fedBy: lee.id, fedByName: 'Lee' } });
+  });
+  it('delete a brain with everything in it', async () => {
+    const id = await made(mei, { name: 'Old' });
+    model.say(answer([{ ref: 'E1', name: 'Kestrel' }], [{ ref: 'C1', subject: 'E1', text: 'Kestrel is old.', quote: 'Kestrel is old' }]));
+    await send('POST', `/v1/brains/${id}/feed`, as(mei), { key: 'k', title: 't', text: 'Kestrel is old news.' });
+    await send('POST', `/v1/brains/${id}/tend`, as(mei));
+    expect((await send('DELETE', `/v1/brains/${id}`, as(mei))).status).toBe(200);
+    expect((await send('GET', `/v1/brains/${id}/overview`, as(mei))).status).toBe(404);
+    for (const table of ['shares', 'sources', 'claims', 'people']) expect((await db.admin.query(`select 1 from ${table} where brain_id = $1`, [id])).count).toBe(0);
   });
   it('upload files as they are', async () => {
     const eml = new TextEncoder().encode('From: Pat <pat@kestrel.example>\r\nTo: mei@acme.example\r\nSubject: Quote\r\nMessage-ID: <q1@kestrel>\r\nDate: Tue, 06 Jan 2026 10:00:00 +0000\r\n\r\nThe price is S$9,000.\r\n');
-    const r = await (await send('POST', '/v1/files?name=q.eml', keys.editor, eml)).json() as { id: string; title: string; status: string };
+    const r = await (await send('POST', at('/files?name=q.eml'), as(arjun), eml)).json() as { id: string; title: string; status: string };
     expect(r).toMatchObject({ title: 'Quote', status: 'added' });
-    expect(await (await send('GET', `/v1/open/${r.id}`, keys.reader)).json()).toMatchObject({ source: { trust: 'external', key: 'mail:q1@kestrel' } });
+    expect(await (await send('GET', at(`/open/${r.id}`), as(sofia))).json()).toMatchObject({ source: { trust: 'external', key: 'mail:q1@kestrel' } });
     // The same email, brought by an agent that writes the id with its brackets.
     expect((await (await agent(keys.editor)).call('feeding_plan', { check: ['mail:<q1@kestrel>'] })).text).toMatch(/already here/);
     // Whichever way it came first, and whatever the case of its id.
     const mixed = new TextEncoder().encode('From: Pat <pat@kestrel.example>\r\nSubject: Terms\r\nMessage-ID: <CAFx9Q@Kestrel>\r\n\r\nThirty days.\r\n');
-    await send('POST', '/v1/files?name=t.eml', keys.editor, mixed);
+    await send('POST', at('/files?name=t.eml'), as(arjun), mixed);
     expect((await (await agent(keys.editor)).call('feeding_plan', { check: ['mail:<CAFx9Q@Kestrel>'] })).text).toMatch(/already here/);
-    expect((await send('POST', '/v1/files?name=x.exe', keys.editor, eml)).status).toBe(400);
+    expect((await send('POST', at('/files?name=x.exe'), as(arjun), eml)).status).toBe(400);
   });
 });
 
@@ -166,10 +313,10 @@ it('waits for a pause in feeding before organising, but not for ever', async () 
   await db.admin.query(`update sources set organised_at = null, fed_at = now()`);
   expect(await due(db)).toEqual([]);
   await db.admin.query(`update sources set fed_at = now() - interval '1 minute'`);
-  expect((await due(db)).map((b) => b.slug)).toEqual(['emerging']);
+  expect((await due(db)).map((b) => b.id)).toContain(emerging);
   await db.admin.query(`update sources set fed_at = now()`);
   await db.admin.query(`update sources set fed_at = now() - interval '11 minutes' where title = 'Quote'`);
-  expect((await due(db)).map((b) => b.slug)).toEqual(['emerging']);
+  expect((await due(db)).map((b) => b.id)).toEqual([emerging]);
 });
 it('tends a brain when the last day of a claim has come, though nothing new was fed', async () => {
   await db.admin.query(`update sources set organised_at = now()`);
@@ -179,7 +326,35 @@ it('tends a brain when the last day of a claim has come, though nothing new was 
     await sql.query(`insert into entities (brain_id, id, type, name) values ($1, 'e_1', 'project', 'Lantern')`, [caller.brain.id]);
     await sql.query(`insert into claims (brain_id, id, subject, relation, text, trust, length, terms, valid_until) values ($1, 'c_1', 'e_1', 'has_role', 'Arjun leads Lantern.', 2, 3, '', now() - interval '1 hour')`, [caller.brain.id]);
   });
-  expect((await due(db)).map((b) => b.slug)).toEqual([caller.brain.slug]);
+  expect((await due(db)).map((b) => b.id)).toEqual([caller.brain.id]);
   await brain.tend();
   expect(await due(db)).toEqual([]);
+});
+
+describe('credits', () => {
+  const quote = { key: 'k', title: 'Crane', text: 'The crane is late.' };
+  /** A bill that takes what it is told, until it is told not to. */
+  async function shop(refuse?: AccessError) {
+    const bill: { held: number[]; paid: number[]; by: (string | null)[] } = { held: [], paid: [], by: [] };
+    const paying: People = { ...people, credits: {
+      reserve: async (r) => { if (refuse) throw refuse; bill.held.push(r.credits); bill.by.push(r.person); return { id: 'r1', available: null }; },
+      settle: async (r) => { bill.paid.push(r.credits); return { available: null }; },
+    } };
+    const shopApp = await createApp({ db, models: { organiser: new Scripted(), embedder: null }, people: paying, creditsPerMillionTokens: 1000, origin: ORIGIN, webDir: tmpdir() });
+    const id = await made(mei, { name: 'Paid' });
+    await send('POST', `/v1/brains/${id}/feed`, as(mei), quote);
+    return { bill, id, tend: () => shopApp.request(`${ORIGIN}/v1/brains/${id}/tend`, { method: 'POST', headers: as(mei) }) };
+  }
+  it('are held before the model is asked, and settled with what it used', async () => {
+    const { bill, tend } = await shop();
+    expect((await tend()).status).toBe(200);
+    expect(bill.held[0]).toBeGreaterThan(10);
+    expect(bill).toMatchObject({ paid: [0.011], by: [mei.id] });
+  });
+  it('that are used up stop what was asked for, and do not hold up what the brain does by itself', async () => {
+    const { id, tend } = await shop(new AccessError('no_credits', 'Your organization has 0 left.'));
+    const res = await tend();
+    expect([res.status, await res.json()]).toEqual([402, { error: { code: 'no_credits', message: 'Your organization has 0 left.' } }]);
+    expect((await db.admin.query('select last_error, retry_at, lease_until from brains where id = $1', [id])).rows).toEqual([{ last_error: null, retry_at: null, lease_until: null }]);
+  });
 });

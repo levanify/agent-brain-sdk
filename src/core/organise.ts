@@ -11,6 +11,7 @@
  *  - It never rewrites its own writing. Pages come from claims, and claims come from sources.
  */
 import { randomUUID } from 'node:crypto';
+import { AccessError } from '@agent-access/client';
 import { z } from 'zod';
 import { TRUST, type ClaimId, type EntityId, type SourceId, type Trust } from '../types.js';
 import { addClaim, contradict, dropUnsupported, expire, retireUnrepeated, supportClaim } from './claims.js';
@@ -119,8 +120,10 @@ export class OrganiseWorker {
       }
       await this.db.admin.query('update brains set lease_until = null, failures = 0, retry_at = null, last_error = null where id = $1 and lease = $2', [brainId, lease]);
     } catch (e) {
+      // Whoever asked may not spend that much. That is no fault of the brain's, so it does not have to wait.
+      if (e instanceof AccessError) await this.db.admin.query('update brains set lease_until = null where id = $1 and lease = $2', [brainId, lease]);
       // Wait longer after each failure, up to a day. The sources stay pending, and stay searchable.
-      await this.db.admin.query(
+      else await this.db.admin.query(
         `update brains set lease_until = null, failures = failures + 1, last_error = $3, retry_at = now() + make_interval(mins => least(1440, 2 ^ least(failures + 1, 11))::int) where id = $1 and lease = $2`,
         [brainId, lease, (e as Error).message.slice(0, 500)]);
       throw e;

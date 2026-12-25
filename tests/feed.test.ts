@@ -11,7 +11,7 @@ const give = (input: FeedInput) => db.inBrain(A, (sql) => feed(sql, ctx, input))
 const count = async (table: string) => (await db.inBrain(A, (sql) => sql.query(`select 1 from ${table}`))).count;
 beforeAll(async () => {
   db = await testDb();
-  await db.admin.query(`insert into brains (id, slug, name) values ($1, 'a', 'A')`, [A]);
+  await db.admin.query(`insert into brains (id, name) values ($1, 'A')`, [A]);
 });
 afterAll(() => db.close());
 
