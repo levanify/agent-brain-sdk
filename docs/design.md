@@ -150,7 +150,7 @@ For companies code also stops two mistakes of a small model: taking the next one
 | | Share |
 |---|---|
 | Joined pairs that really are one person | 100% |
-| Pairs of one person that were joined by themselves | 90.7% |
+| Pairs of one person that were joined by themselves | 88.6% |
 | The same, or put to an owner as a question | 100% |
 
 The mail and the rules were written by the same hand, so expect less on real mail. The mistake to watch for: in one of the three runs before the last change, a first name alone, said of two people in two mails, became one person. Of the 84 mentions one or two a run were not recorded at all.

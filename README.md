@@ -269,7 +269,7 @@ All asked by Claude Haiku through the MCP server, and marked by Claude Opus agai
 
 | | Right |
 |---|---|
-| 44 cases that are easy to get wrong: files without a date, moved meetings, namesakes, fraud, a line deep in a handbook ([evals/corners](evals/corners)) | 59 of 59 |
+| 43 cases that are easy to get wrong: files without a date, moved meetings, namesakes, fraud, a line deep in a handbook ([evals/corners](evals/corners)) | 59 of 59 |
 | The same, search only, among 3,778 other papers | 58 of 59 |
 | Chats in which facts change over months ([LongMemEval](https://github.com/xiaowu0162/LongMemEval), 80 questions) | 66 of 80 |
 
