@@ -56,7 +56,8 @@ export interface Brain { id: string; organization: string | null; name: string; 
 export const SourceKind = z.enum(['email', 'meeting', 'document', 'chat', 'note', 'web']);
 export type SourceKind = z.infer<typeof SourceKind>;
 
-export const MAX_SOURCE_CHARS = 400_000;
+/** Not a limit on what a brain can understand, but on what one request may hold in memory. Too long is refused, never cut. */
+export const MAX_SOURCE_CHARS = 100_000_000;
 export const FeedInput = z.object({
   /**
    * A stable name for the original: a message id, a file's URL, a meeting id. Feeding the same key
@@ -68,7 +69,16 @@ export const FeedInput = z.object({
   text: Line(MAX_SOURCE_CHARS),
   /** Who wrote it, ideally with an address: "Mei Lin Tan <mei@example.com>". */
   author: Line(300).optional(),
+  /** Everyone present or named on it. Whoever is in `author`, `to` or `cc` need not be repeated. */
   people: z.array(Line(300)).max(500).default([]),
+  /** Whom an email or message was sent to: "you" in its text. */
+  to: z.array(Line(300)).max(500).default([]),
+  /** Who only got a copy. */
+  cc: z.array(Line(300)).max(500).default([]),
+  /** The key of the email or archive this came with. Its sender, date and trust hold for this too. */
+  attachedTo: Line(500).optional(),
+  /** Message ids of the conversation an email is part of, the first one first. */
+  thread: z.array(Line(500)).max(500).default([]),
   /** When it was written or held, which may be long before it is fed. */
   at: z.coerce.date().optional(),
   url: z.url({ protocol: /^https?$/ }).max(2000).optional(),
@@ -85,12 +95,15 @@ export type FeedResult =
   | { status: 'erased'; id: null };
 
 export interface Source {
-  id: SourceId; key: string; kind: SourceKind; title: string; author: string | null; people: string[];
+  id: SourceId; key: string; kind: SourceKind; title: string; author: string | null; people: string[]; to: string[]; cc: string[];
   at: string; url: string | null; trust: TrustName; why: string; version: number;
   /** A newer version took its place. */
   replacedBy: SourceId | null;
   fedBy: string | null; fedByName: string | null; fedAt: string; organised: boolean;
 }
+
+/** Something that came inside something else, or what it came in. */
+export interface Attached { id: SourceId; name: string; title: string; kind: SourceKind; unread: string | null }
 
 /**
  * current     believed now
@@ -103,6 +116,8 @@ export type ClaimStatus = z.infer<typeof ClaimStatus>;
 export interface Evidence { sourceId: SourceId; title: string; kind: SourceKind; at: string; trust: TrustName; quote: string }
 export interface Claim {
   id: ClaimId; subject: EntityRef; relation: string; object: EntityRef | null; text: string;
+  /** What else it is about, besides subject and object. */
+  also: EntityRef[];
   status: ClaimStatus; from: string | null; until: string | null;
   replacedBy: ClaimId | null; disputes: ClaimId | null; trust: TrustName; evidence: Evidence[];
 }

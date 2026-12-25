@@ -26,9 +26,9 @@ it('keeps the rows of one brain from another in every table that has a brain', a
   const { rows } = await db.admin.query<{ name: string }>(
     `select c.relname as name from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attname = 'brain_id' join pg_namespace n on n.oid = c.relnamespace
       where c.relkind = 'r' and n.nspname = 'public' and not (c.relrowsecurity and exists (select 1 from pg_policy p where p.polrelid = c.oid))`);
-  // Shares are read before it is known which brain is asked, and are out of reach of work inside one.
-  expect(rows.map((r) => r.name), 'Add the table to BRAIN_TABLES in schema.ts, in a new migration.').toEqual(['shares']);
-  expect((await db.admin.query<{ may: boolean }>(`select has_table_privilege('agent_brain_app', 'shares', 'select') as may`)).rows).toEqual([{ may: false }]);
+  // Shares and tickets are read before it is known which brain is asked, and are out of reach of work inside one.
+  expect(rows.map((r) => r.name), 'Add the table to BRAIN_TABLES in schema.ts, in a new migration.').toEqual(['shares', 'tickets']);
+  for (const table of ['shares', 'tickets']) expect((await db.admin.query<{ may: boolean }>(`select has_table_privilege('agent_brain_app', $1, 'select') as may`, [table])).rows).toEqual([{ may: false }]);
 });
 
 it('uses the connection that sees every brain in few places', async () => {

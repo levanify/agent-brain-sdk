@@ -8,7 +8,7 @@
  * milliseconds, and a shared approximate index quietly loses results for small brains.
  */
 import type { z } from 'zod';
-import { TRUST, trustName, type Claim, type ClaimId, type ClaimStatus, type EntityId, type SearchInput, type SearchResult, type SourceId, type SourceKind, type Trust } from '../types.js';
+import { TRUST, trustName, type Claim, type ClaimId, type ClaimStatus, type EntityId, type EntityRef, type SearchInput, type SearchResult, type SourceId, type SourceKind, type Trust } from '../types.js';
 import { changes, loadClaims } from './claims.js';
 import type { BrainSql } from './db.js';
 import { describe, groups, mentioned, namesAgree, type Known } from './entities.js';
@@ -39,7 +39,7 @@ const ENOUGH = 0.4;
 type Query = z.output<typeof SearchInput>;
 /** A row that matched, how well, and how much of what was typed it holds. */
 interface Hit<I extends string> { id: I; score: number; trust: Trust; covered: number }
-interface ClaimHit extends Hit<ClaimId> { subject: EntityId; object: EntityId | null }
+interface ClaimHit extends Hit<ClaimId> { things: EntityId[] }
 /** `s_...#3`: the fourth passage of a source. */
 type PassageId = `${SourceId}#${number}`;
 interface PassageHit extends Hit<PassageId> { source: SourceId }
@@ -55,7 +55,7 @@ export async function search(sql: BrainSql, q: Query, vector: number[] | null, e
   const { root, members } = await groups(sql);
   // A claim about something named in the question beats one that only shares its words, and is never too weak to show.
   const subjects = new Set(entities.flatMap((e) => members(e.id)));
-  const about = (h: ClaimHit) => Number(subjects.has(h.subject)) + Number(!!h.object && subjects.has(h.object));
+  const about = (h: ClaimHit) => Math.min(2, h.things.filter((e) => subjects.has(e)).length);
   for (const h of claims) h.score *= 1 + 0.25 * about(h);
   claims.sort((a, b) => b.score - a.score);
   const { passages, weight } = await rankPassages(sql, asked, extra, vector, embedModel);
@@ -78,13 +78,15 @@ export async function search(sql: BrainSql, q: Query, vector: number[] | null, e
     else if (more.length < MORE) more.push({ sourceId, n, title, kind, at, trust, text: oneLine(snippet(p.text, weight, MORE_CHARS)) });
   }
   // Things the best claims lead to are worth offering, after the ones that were named.
-  const linked = [...new Set([...entities.map((e) => e.id), ...chosen.slice(0, 5).flatMap((c) => [c.subject.id, ...(c.object ? [c.object.id] : [])])])].slice(0, 8);
+  const linked = [...new Set([...entities.map((e) => e.id), ...chosen.slice(0, 5).flatMap((c) => thingsOf(c).map((e) => e.id))])].slice(0, 8);
   const best = Math.max(0, ...claims.slice(0, 5).map((h) => h.covered), ...passages.slice(0, 5).map((h) => h.covered));
   // Agents pile up synonyms, and words the brain has never seen weigh most. A claim about the very thing asked for that also shares another word is an answer.
   const names = new Set(entities.flatMap((e) => words([e.name, ...e.names].join(' '))));
-  const answered = chosen.some((c) => (subjects.has(c.subject.id) || (c.object && subjects.has(c.object.id))) && words(c.text).some((w) => asked.includes(w) && !names.has(w)));
+  const answered = chosen.some((c) => thingsOf(c).some((e) => subjects.has(e.id)) && words(c.text).some((w) => asked.includes(w) && !names.has(w)));
   return { entities: await toEntities(sql, await describe(sql, linked.map(root))), claims: chosen, passages: found, more, weak: asked.length > 0 && best < ENOUGH && !answered };
 }
+
+const thingsOf = (c: Claim): EntityRef[] => [c.subject, ...(c.object ? [c.object] : []), ...c.also];
 
 /** What these are a code name for, or are hidden behind. A deal's papers use one name and people ask by the other. */
 async function behind(sql: BrainSql, ids: EntityId[]): Promise<Known[]> {
@@ -160,8 +162,8 @@ async function rank<I extends string, T>(sql: BrainSql, table: 'claims' | 'sourc
 }
 
 async function rankClaims(sql: BrainSql, asked: string[], extra: string[], statuses: ClaimStatus[], vector: number[] | null, model: string | null): Promise<ClaimHit[]> {
-  const columns = 't.id, t.trust, t.subject, t.object, t.status';
-  const { hits } = await rank<ClaimId, { status: ClaimStatus; subject: EntityId; object: EntityId | null }>(sql, 'claims', columns, asked, extra);
+  const columns = 't.id, t.trust, array(select l.entity_id from claim_entities l where l.brain_id = t.brain_id and l.claim_id = t.id) as things, t.status';
+  const { hits } = await rank<ClaimId, { status: ClaimStatus; things: EntityId[] }>(sql, 'claims', columns, asked, extra);
   const lexical: ClaimHit[] = hits.filter((h) => statuses.includes(h.status));
   if (!vector || !model) return lexical;
   const near = (await sql.query<Omit<ClaimHit, 'score' | 'covered'> & { near: number }>(

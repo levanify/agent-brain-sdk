@@ -6,6 +6,7 @@
 import { newId } from '../ids.js';
 import { BrainError, type EntityId, type EntityRef, type SourceId } from '../types.js';
 import type { BrainSql } from './db.js';
+import { words } from './text.js';
 
 const LEGAL = /\s+(?:pte|pty|sdn|bhd|ltd|limited|inc|incorporated|llc|llp|corp|corporation|gmbh|plc|sa|ag|bv|co)$/;
 const HONORIFIC = /^(?:mr|mrs|ms|miss|dr|prof|professor|sir|the)\s+/;
@@ -26,12 +27,30 @@ const isPart = (key: string): boolean => key.split(' ').every((w) => PART.has(w)
 export const mailNameKey = (address: string): string => `@${address.trim().toLowerCase()}`;
 export const mailOf = (who: string): string | null => /<\s*([^\s<>@]+@[^\s<>@]+)\s*>\s*$/.exec(who)?.[1]?.toLowerCase() ?? (/^\s*([^\s<>@]+@[^\s<>@]+)\s*$/.exec(who)?.[1]?.toLowerCase() ?? null);
 
-/** Do two names plausibly mean the same thing? One contains the other's words, or is its initials. */
+/** Do two names plausibly mean the same thing? One contains the other's words, or is its initials. A letter stands for one word, and not for one already matched. */
 export function namesAgree(a: string, b: string): boolean {
   const [x, y] = [nameKey(a).split(' '), nameKey(b).split(' ')].sort((p, q) => p.length - q.length) as [string[], string[]];
-  if (x.every((w) => y.includes(w) || (w.length === 1 && y.some((v) => v.startsWith(w))))) return true;
+  const left = [...y];
+  const take = (fits: (v: string) => boolean): boolean => { const i = left.findIndex(fits); if (i >= 0) left.splice(i, 1); return i >= 0; };
+  const rest = x.filter((w) => !take((v) => v === w));
+  if (rest.every((w) => take((v) => (w.length === 1 && v.startsWith(w)) || (v.length === 1 && w.startsWith(v))))) return true;
   return x.length === 1 && x[0]!.length > 1 && x[0] === y.map((w) => w[0]).join('');
 }
+
+/** One slip of the keyboard apart: a letter more, less or other, or two swapped, in one word of a name that is otherwise the same. */
+export function nearlySame(a: string, b: string): boolean {
+  const [x, y] = [nameKey(a).split(' '), nameKey(b).split(' ')];
+  const odd = x.flatMap((w, i) => (w === y[i] ? [] : [i]));
+  if (x.length !== y.length || odd.length !== 1) return false;
+  const [v, w] = [x[odd[0]!]!, y[odd[0]!]!].sort((p, q) => p.length - q.length) as [string, string];
+  if (v.length < 4 || w.length - v.length > 1 || /\d/.test(v + w)) return false;
+  let i = 0;
+  while (i < v.length && v[i] === w[i]) i++;
+  return v.slice(i + (v.length === w.length ? 1 : 0)) === w.slice(i + 1) || (v.length === w.length && v[i] === w[i + 1] && v[i + 1] === w[i] && v.slice(i + 2) === w.slice(i + 2));
+}
+
+/** A name of one word says too little about who a person is. In scripts written without spaces a whole name is one word. */
+const isWhole = (name: string): boolean => { const key = nameKey(name); return key.includes(' ') || /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}$/u.test(key); };
 
 export interface Groups {
   /** The entity that stands for this one. */
@@ -55,9 +74,11 @@ export interface Known extends EntityRef { names: string[]; mails: string[] }
 export async function mentioned(sql: BrainSql, text: string, people: string[], limit: number): Promise<Known[]> {
   const flat = ` ${nameKey(text)} `;
   const mails = people.flatMap((p) => mailOf(p) ?? []).map(mailNameKey);
+  // Many surnames are two or three letters long, and so are many little words. A name has a capital.
+  const short = (`${text}\n${people.join('\n')}`.match(/(?<!\p{L})\p{Lu}\p{L}{1,2}(?!\p{L})/gu) ?? []).filter((w) => words(w).length).map(nameKey);
   const { rows } = await sql.query<{ entity_id: EntityId; key: string }>(
     `select entity_id, key from names where brain_id = $1 and (key = any($2::text[]) or position(' ' || key || ' ' in $3) > 0 or (key not like '@%' and string_to_array(key, ' ') && $4::text[]))`,
-    [sql.brainId, mails, flat, [...new Set(flat.split(' '))].filter((w) => w.length > 3)]);
+    [sql.brainId, mails, flat, [...new Set([...flat.split(' ').filter((w) => w.length > 3), ...short])]]);
   const { root } = await groups(sql);
   const score = new Map<EntityId, number>();
   for (const r of rows) {
@@ -82,7 +103,13 @@ export async function describe(sql: BrainSql, ids: EntityId[]): Promise<Known[]>
   });
 }
 
-export interface Seen { type: string; name: string; also: string[]; mail: string | null; known: Known | null; renamed: boolean }
+export interface Seen {
+  type: string; name: string; also: string[]; mail: string | null; known: Known | null; renamed: boolean;
+  /** Known ones the organiser was shown and says are someone else, though the name fits. */
+  not: EntityId[];
+  /** Everything it was shown, the likeliest first. */
+  shown: Known[];
+}
 
 /**
  * Find or make the entity a text speaks of. `mayRename` says whether this source has the standing to
@@ -97,16 +124,21 @@ export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, may
   const agree = (k: Known) => own.some((n) => [k.name, ...k.names].some((m) => namesAgree(n, m)));
   const mail = seen.mail && !DESK.test(seen.mail) ? seen.mail : null;
   const doubts: { id: EntityId; reason: string }[] = [];
+  const isPerson = seen.type === 'person';
+  const whole = !isPerson || own.some(isWhole);
+  const wholly = (k: Known) => !isPerson || [k.name, ...k.names].some(isWhole);
 
   // An address and a name together identify. An address alone may be shared, by a couple or by someone's assistant.
   const at = mail ? await byKeys(sql, [mailNameKey(mail)]) : [];
   let id: EntityId | null = at.find((k) => agree(k) || k.id === seen.known?.id)?.id ?? null;
   const sharing = id ? [] : at.filter((k) => k.type === seen.type);
-  const strangers = (k: Known) => seen.type === 'person' && !!mail && k.mails.length > 0 && !k.mails.includes(mail);
+  const strangers = (k: Known) => isPerson && !!mail && k.mails.length > 0 && !k.mails.includes(mail);
 
   if (!id && seen.known) {
     const k = seen.known;
     if (strangers(k)) doubts.push({ id: k.id, reason: `Same name, different address: ${k.mails.join(', ')} and ${seen.mail}.` });
+    // A David who turns out to be David Tan may as well be David Lim.
+    else if (whole && !wholly(k)) doubts.push({ id: k.id, reason: `"${k.name}" is all that is known of the one, and it fits "${seen.name}".` });
     else if (agree(k)) {
       const fresh = keys.filter((key) => ![k.name, ...k.names].some((m) => namesAgree(key, m)));
       if (!fresh.length || await mayRename(k.id)) id = k.id;
@@ -115,12 +147,19 @@ export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, may
     else doubts.push({ id: k.id, reason: `The organiser thinks "${seen.name}" is "${k.name}", but the names do not agree.` });
   }
   if (!id && !doubts.length) {
-    const same = (await byKeys(sql, keys)).filter((k) => k.type === seen.type);
-    const open = same.filter((k) => !strangers(k));
+    const same = (await byKeys(sql, isPerson ? keys.flatMap(turned) : keys)).filter((k) => k.type === seen.type);
+    const open = same.filter((k) => !strangers(k) && !seen.not.includes(k.id));
     for (const k of same.filter(strangers)) doubts.push({ id: k.id, reason: `Same name, different address: ${k.mails.join(', ')} and ${seen.mail}.` });
+    for (const k of same.filter((x) => !strangers(x) && seen.not.includes(x.id))) doubts.push({ id: k.id, reason: `Both are called "${seen.name}", but the organiser takes them for two.` });
     // One match by exact full name. A first name alone, or two candidates, is not enough to go on.
-    if (open.length === 1 && !doubts.length && (seen.type !== 'person' || keys.some((k) => k.includes(' ')))) id = open[0]!.id;
+    const byWhole = (k: Known) => !isPerson || own.some((n) => isWhole(n) && [k.name, ...k.names].some((m) => turned(nameKey(n)).includes(nameKey(m))));
+    if (open.length === 1 && !doubts.length && byWhole(open[0]!)) id = open[0]!.id;
     else for (const k of open) doubts.push({ id: k.id, reason: `Both are called "${own.find((n) => [k.name, ...k.names].some((m) => nameKey(m) === nameKey(n))) ?? seen.name}".` });
+  }
+  if (!id) {
+    // It may still be one of those shown, under a name that is shorter or has a slip in it. That is for an owner to say.
+    const alike = (k: Known) => [k.name, ...k.names].some((m) => nearlySame(m, seen.name)) || (NAMED.has(seen.type) && (isPerson ? !whole || !wholly(k) : true) && startsAlike(k.name, seen.name));
+    for (const k of seen.shown.filter((x) => x.type === seen.type && !strangers(x) && !seen.not.includes(x.id) && !doubts.some((d) => d.id === x.id) && alike(x)).slice(0, MOST_ASKED)) doubts.push({ id: k.id, reason: `"${seen.name}" may be "${k.name}".` });
   }
   if (!id) {
     id = newId('entity');
@@ -133,6 +172,17 @@ export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, may
   for (const d of doubts) if (d.id !== id) await suggestMerge(sql, id, d.id, d.reason);
   return id;
 }
+
+/** A name with its last word first, or its first word last: "Tan, David" and "David Tan". */
+const turned = (key: string): string[] => { const w = key.split(' '); return [...new Set([key, [...w.slice(1), w[0]!].join(' '), [w.at(-1)!, ...w.slice(0, -1)].join(' ')])]; };
+/** One name is the beginning of the other, as "Kestrel" is of "Kestrel Robotics", or its end after a word that says what it is, as in "Project Lantern". */
+function startsAlike(a: string, b: string): boolean {
+  const [x, y] = [nameKey(a).replace(/^project /, ''), nameKey(b).replace(/^project /, '')].sort((p, q) => p.length - q.length) as [string, string];
+  return x.length > 1 && !isPart(x) && (y === x || y.startsWith(`${x} `));
+}
+/** The kinds of thing that have names of their own. A topic is called whatever fits the sentence. */
+const NAMED = new Set(['person', 'organisation', 'project']);
+const MOST_ASKED = 3;
 
 async function byKeys(sql: BrainSql, keys: string[]): Promise<Known[]> {
   const { rows } = await sql.query<{ entity_id: EntityId }>('select distinct entity_id from names where brain_id = $1 and key = any($2::text[])', [sql.brainId, keys]);
@@ -150,7 +200,7 @@ export async function merge(sql: BrainSql, x: EntityId, y: EntityId): Promise<{ 
   const { root, members } = await groups(sql);
   const [a, b] = [root(x), root(y)];
   if (a === b) return null;
-  const known = async (id: EntityId) => (await sql.query('select 1 from claims where brain_id = $1 and (subject = any($2::text[]) or object = any($2::text[]))', [sql.brainId, members(id)])).count;
+  const known = async (id: EntityId) => (await sql.query('select distinct claim_id from claim_entities where brain_id = $1 and entity_id = any($2::text[])', [sql.brainId, members(id)])).count;
   const [kept, joined] = (await known(a)) >= (await known(b)) ? [a, b] : [b, a];
   await sql.query('update entities set merged_into = $3 where brain_id = $1 and id = $2', [sql.brainId, joined, kept]);
   return { kept, joined };

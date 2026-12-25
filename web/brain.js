@@ -29,7 +29,7 @@ export function pagesOf(me, show) {
     return h(`li.claim.${c.status}`, h('p.text', c.text), was.map((w) => h('p.was', w.text)), h('div.meta',
       dates && h('span', dates.replace(/^./, (x) => x.toUpperCase())),
       c.status === 'disputed' && h('span.mark', 'Not settled'), c.trust === 'external' && h('span.mark', 'Said by an outsider'), c.trust === 'confirmed' && h('span.mark.good', 'Confirmed'),
-      subject && [c.subject, c.object].filter(Boolean).map(thing),
+      subject && [c.subject, c.object, ...c.also].filter(Boolean).map(thing),
       h('button.quiet', { 'aria-expanded': 'false', onclick: toggle(quotes) }, c.evidence.length === 1 ? 'Show the source' : `Show ${c.evidence.length} sources`),
       c.status !== 'past' && may('editor') && h('button.quiet', { 'aria-expanded': 'false', onclick: toggle(form) }, 'Correct')), quotes, form);
   }
@@ -75,7 +75,7 @@ export function pagesOf(me, show) {
       const was = (c, seen = new Set()) => claims.filter((p) => p.replacedBy === c.id && !seen.has(p.id)).flatMap((p) => { seen.add(p.id); return [p, ...was(p, seen)]; });
       const shown = new Set(live.flatMap((c) => was(c).map((p) => p.id)));
       const rest = claims.filter((c) => c.status === 'past' && !shown.has(c.id));
-      const others = [...new Map(live.flatMap((c) => [c.subject, c.object]).filter((x) => x && x.id !== e.id).map((x) => [x.id, x])).values()];
+      const others = [...new Map(live.flatMap((c) => [c.subject, c.object, ...c.also]).filter((x) => x && x.id !== e.id).map((x) => [x.id, x])).values()];
       return [top(e.name, [spaced(e.type), ...e.also].join(', ')), h('div.two', h('div',
         live.length ? h('ul.claims', live.map((c) => claim(c, { was: was(c) }))) : h('p', 'Nothing is known about this now.'),
         rest.length > 0 && h('section', h('h2', 'No longer true'), h('ul.claims', rest.map((c) => claim(c))))),

@@ -48,11 +48,12 @@ export async function feed(sql: BrainSql, ctx: { memberId: string | null; domain
   const id = newId('source');
   const line = (s: string) => oneLine(clean(s, 300));
   const title = line(input.title);
-  const people = [...new Set([input.author, ...input.people].flatMap((p) => (p ? [line(p)] : [])))];
+  const [to, cc] = [input.to.map(line), input.cc.map(line)];
+  const people = [...new Set([...(input.author ? [line(input.author)] : []), ...to, ...cc, ...input.people.map(line)])];
   await sql.query(
-    `insert into sources (brain_id, id, key, version, kind, title, author, people, at, url, text, text_hash, trust, why, fed_by)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
-    [sql.brainId, id, input.key, (old?.version ?? 0) + 1, input.kind, title, input.author ? line(input.author) : null, people, input.at ?? new Date(), input.url ?? null, text, hash, trustOf(input, ctx.domains), clean(input.why, 500), ctx.memberId]);
+    `insert into sources (brain_id, id, key, version, kind, title, author, people, at, url, text, text_hash, trust, why, fed_by, sent_to, copied_to)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+    [sql.brainId, id, input.key, (old?.version ?? 0) + 1, input.kind, title, input.author ? line(input.author) : null, people, input.at ?? new Date(), input.url ?? null, text, hash, trustOf(input, ctx.domains), clean(input.why, 500), ctx.memberId, to, cc]);
   if (old) {
     // The old version stays readable as history, but answers come from the new one.
     await sql.query('update sources set replaced_by = $3, terms = null, length = null where brain_id = $1 and id = $2', [sql.brainId, old.id, id]);

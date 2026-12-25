@@ -133,7 +133,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
     const r = await brain.related(from, { to: to?.trim() || undefined, hops });
     if (r.from.length > 1 || r.to.length > 1) return reply([...r.from, ...r.to].map(entityLine), 'That name is shared. Call again with the right id.');
     if (!r.links.length) return text(to ? 'No connection is known between these two.' : 'Nothing is linked to this yet.');
-    return reply(r.links.map((l) => `${'  '.repeat(l.hop - 1)}${claimLine(l.claim)}\n${'  '.repeat(l.hop)}${ref(l.claim.subject)} --${l.claim.relation}--> ${ref(l.claim.object!)}`), to ? 'The shortest known path.' : 'Links, nearest first.');
+    return reply(r.links.map((l) => `${'  '.repeat(l.hop - 1)}${claimLine(l.claim)}\n${'  '.repeat(l.hop)}${ref(l.claim.subject)} --${l.claim.relation}--> ${[...(l.claim.object ? [l.claim.object] : []), ...l.claim.also].map(ref).join(', ')}`), to ? 'The shortest known path.' : 'Links, nearest first.');
   }));
 
   if (!brains.some((b) => b.may('editor'))) return server;

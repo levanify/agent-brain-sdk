@@ -6,12 +6,12 @@ import { sameKey } from './feed.js';
 import { sha } from './text.js';
 
 interface SourceRow {
-  id: SourceId; key: string; kind: SourceKind; title: string; author: string | null; people: string[]; at: Date; url: string | null; trust: Trust; why: string; version: number;
+  id: SourceId; key: string; kind: SourceKind; title: string; author: string | null; people: string[]; sent_to: string[]; copied_to: string[]; at: Date; url: string | null; trust: Trust; why: string; version: number;
   replaced_by: SourceId | null; fed_by: string | null; fed_by_name: string | null; fed_at: Date; organised: boolean;
 }
-const COLUMNS = `id, key, kind, title, author, people, at, url, trust, why, version, replaced_by, fed_by, ${nameOf('fed_by')} as fed_by_name, fed_at, organised_at is not null as organised`;
+const COLUMNS = `id, key, kind, title, author, people, sent_to, copied_to, at, url, trust, why, version, replaced_by, fed_by, ${nameOf('fed_by')} as fed_by_name, fed_at, organised_at is not null as organised`;
 const toSource = (r: SourceRow): Source => ({
-  id: r.id, key: r.key, kind: r.kind, title: r.title, author: r.author, people: r.people, at: r.at.toISOString(), url: r.url, trust: trustName(r.trust), why: r.why, version: r.version,
+  id: r.id, key: r.key, kind: r.kind, title: r.title, author: r.author, people: r.people, to: r.sent_to, cc: r.copied_to, at: r.at.toISOString(), url: r.url, trust: trustName(r.trust), why: r.why, version: r.version,
   replacedBy: r.replaced_by, fedBy: r.fed_by, fedByName: r.fed_by_name, fedAt: r.fed_at.toISOString(), organised: r.organised,
 });
 

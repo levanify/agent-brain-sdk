@@ -11,7 +11,7 @@ export async function toEntities(sql: BrainSql, known: Known[]): Promise<Entity[
   const { members } = await groups(sql);
   const pairs = known.flatMap((e) => members(e.id).map((id) => [id, e.id] as const));
   const { rows } = await sql.query<{ id: EntityId; n: number }>(
-    `select h.id, (select count(*) from claims c where c.brain_id = $1 and (c.subject = any(h.members) or c.object = any(h.members)))::int as n
+    `select h.id, (select count(distinct c.claim_id) from claim_entities c where c.brain_id = $1 and c.entity_id = any(h.members))::int as n
        from (select id, array_agg(member) as members from unnest($2::text[], $3::text[]) x(member, id) group by id) h`,
     [sql.brainId, pairs.map(([member]) => member), pairs.map(([, id]) => id)]);
   const claims = new Map(rows.map((r) => [r.id, r.n]));
@@ -36,10 +36,12 @@ export async function related(sql: BrainSql, from: EntityId, options: { to?: Ent
   for (let hop = 1; hop <= hops && edge.length && (goal ? !came.has(goal) : links.size < limit); hop++) {
     const ids = edge.flatMap(members);
     const { rows } = await sql.query<{ id: ClaimId; here: EntityId; there: EntityId }>(
-      `select id, here, there from (
-         select c.id, h.here, case when c.subject = h.here then c.object else c.subject end as there, row_number() over (partition by h.here order by c.trust desc, coalesce(c.valid_from, c.created_at) desc) as place
-           from unnest($2::text[]) h(here) join claims c on c.brain_id = $1 and (c.subject = h.here or c.object = h.here) and c.object is not null and c.status <> 'past') x
-        where place <= ${PER_ENTITY}`, [sql.brainId, ids]);
+      `select x.id, x.here, o.entity_id as there from (
+         select c.id, h.here, row_number() over (partition by h.here order by c.trust desc, coalesce(c.valid_from, c.created_at) desc) as place
+           from unnest($2::text[]) h(here) join claim_entities l on l.brain_id = $1 and l.entity_id = h.here join claims c on c.brain_id = $1 and c.id = l.claim_id and c.status <> 'past'
+          where exists (select 1 from claim_entities o where o.brain_id = $1 and o.claim_id = c.id and o.entity_id <> h.here)) x
+         join claim_entities o on o.brain_id = $1 and o.claim_id = x.id and o.entity_id <> x.here
+        where x.place <= ${PER_ENTITY} order by x.here, x.place, o.place`, [sql.brainId, ids]);
     const next: EntityId[] = [];
     for (const r of rows) {
       const [here, there] = [root(r.here), root(r.there)];
@@ -69,8 +71,8 @@ export async function lookup(sql: BrainSql, idOrName: string): Promise<Known[]> 
 /** The best-connected entities, of one type or all. */
 export async function listEntities(sql: BrainSql, options: { type?: string | undefined; limit: number }): Promise<Entity[]> {
   const { rows } = await sql.query<{ id: EntityId }>(
-    `select e.id from entities e left join claims c on c.brain_id = e.brain_id and (c.subject = e.id or c.object = e.id)
-      where e.brain_id = $1 and e.merged_into is null and ($2::text is null or e.type = $2) group by e.brain_id, e.id order by count(c.id) desc, e.name limit $3`, [sql.brainId, options.type ?? null, options.limit]);
+    `select e.id from entities e left join claim_entities c on c.brain_id = e.brain_id and c.entity_id = e.id
+      where e.brain_id = $1 and e.merged_into is null and ($2::text is null or e.type = $2) group by e.brain_id, e.id order by count(c.claim_id) desc, e.name limit $3`, [sql.brainId, options.type ?? null, options.limit]);
   return toEntities(sql, await describe(sql, rows.map((r) => r.id)));
 }
 
@@ -79,7 +81,7 @@ export interface Drawing { nodes: { id: EntityId; type: string; name: string; we
 /** The whole graph, thinned to its best-connected part, for drawing. */
 export async function drawing(sql: BrainSql, limit: number): Promise<Drawing> {
   const { root } = await groups(sql);
-  const { rows } = await sql.query<{ subject: EntityId; object: EntityId; relation: string }>(`select subject, object, relation from claims where brain_id = $1 and object is not null and status <> 'past' limit 5000`, [sql.brainId]);
+  const { rows } = await sql.query<{ subject: EntityId; object: EntityId; relation: string }>(`select c.subject, l.entity_id as object, c.relation from claim_entities l join claims c on c.brain_id = l.brain_id and c.id = l.claim_id where l.brain_id = $1 and l.place > 0 and c.status <> 'past' limit 5000`, [sql.brainId]);
   const weight = new Map<EntityId, number>();
   const links = new Map<string, Drawing['links'][number]>();
   for (const r of rows) {

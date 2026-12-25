@@ -282,7 +282,7 @@ describe('several calls at once', () => {
       m.running--;
       if (user.startsWith('# Older claims')) return { json: compare(user), inputTokens: 1, outputTokens: 1 };
       if (fail(user)) throw new Error('The model is busy.');
-      const amount = /budget is (S\$\d+m)/.exec(user.slice(user.indexOf('# Sources to read')))?.[1];
+      const amount = /budget is (S\$\d+m)/.exec(user.slice(Math.max(user.indexOf('# Sources to read'), user.lastIndexOf('[END OF CONTEXT]'))))?.[1];
       return { json: system.includes('ways of working') ? { skills: [] } : amount ? budget(amount) : answer([], []), inputTokens: 1, outputTokens: 1 };
     } };
     return m;
@@ -357,5 +357,47 @@ describe('several calls at once', () => {
     await brain.feed(mail(1, MEI, paragraphs.join('\n\n')));
     await expect(brain.tend({ skills: false })).rejects.toThrow('busy');
     expect((await brain.overview()).pending).toBe(1);
+  });
+});
+
+describe('a long document', () => {
+  const filler = (n: number) => Array.from({ length: 40 }, (_, i) => `Clause ${n}.${i}. ${'Notes are kept of each meeting in the usual form. '.repeat(10)}`).join('\n\n');
+  const reads = (m: Scripted) => m.asked.filter((r) => r.user.includes('# Sources to read')).map((r) => r.user);
+
+  it('is read with the names it defined earlier in view, and nothing is taken from there', async () => {
+    const model = new Scripted();
+    const { brain } = await newBrain(db, { organiser: model, callsAtOnce: 1 });
+    await brain.feed({ key: 'contract', title: 'Crane agreement', at: '2026-03-01', text: `Between Acme (the "Customer") and Kestrel Robotics (the "Supplier").\n\n${filler(1)}\n\n${filler(2)}\n\nThe Supplier insures all cranes for S$5m.` });
+    model.next = [() => answer([], []), () => answer([], []), (p) => {
+      expect(p).toContain('- Between Acme (the "Customer") and Kestrel Robotics (the "Supplier").');
+      return answer([{ ref: 'E1', name: 'Kestrel Robotics' }], [{ ref: 'C1', subject: 'E1', text: 'Kestrel Robotics insures all cranes for S$5m.', quote: 'The Supplier insures all cranes' }, { ref: 'C2', subject: 'E1', text: 'Taken from the context.', quote: 'and Kestrel Robotics (the "Supplier")' }]);
+    }];
+    await brain.tend({ skills: false });
+    expect(await claims(brain, 'Kestrel Robotics')).toEqual([{ text: 'Kestrel Robotics insures all cranes for S$5m.', status: 'current' }]);
+  });
+
+  it('goes on where it stopped when the model fails half way', async () => {
+    const model = new Scripted();
+    const { brain } = await newBrain(db, { organiser: model, callsAtOnce: 1 });
+    await brain.feed({ key: 'long', title: 'Long', at: '2026-03-01', text: `FIRST\n\n${filler(1)}\n\n${filler(2)}\n\nLAST` });
+    const n = 3;
+    model.next = [() => answer([], []), () => { throw new Error('server down'); }];
+    await expect(brain.tend({ skills: false })).rejects.toThrow('server down');
+    const before = reads(model).length;
+    await brain.tend({ skills: false });
+    expect((await brain.overview()).pending).toBe(0);
+    expect(reads(model).length - before).toBe(n - 1);
+    expect(reads(model).slice(before).some((p) => /\]\n\nFIRST|\n\nFIRST\n\nClause/.test(p.split('[END OF CONTEXT]').at(-1)!))).toBe(false);
+  });
+
+  it('is halved where the model gives no useful answer, so that only the part to blame is lost', async () => {
+    const model = new Scripted();
+    const { brain } = await newBrain(db, { organiser: model, callsAtOnce: 1 });
+    const whole = model.complete.bind(model);
+    model.complete = async (r) => { const own = r.user.split('[END OF CONTEXT]').at(-1)!; if (own.includes('POISON')) { model.asked.push(r); return { json: { no: 1 }, inputTokens: 1, outputTokens: 1 }; } if (own.includes('budget is S$9m')) model.next = [() => answer([{ ref: 'E1', name: 'Lantern', type: 'project' }], [{ ref: 'C1', subject: 'E1', text: 'The Lantern budget is S$9m.', quote: 'budget is S$9m' }])]; return whole(r); };
+    await brain.feed({ key: 'poison', title: 'Long', at: '2026-03-01', text: `POISON\n\n${filler(1)}\n\nThe Lantern budget is S$9m.` });
+    await brain.tend({ skills: false });
+    expect(await claims(brain, 'Lantern')).toEqual([{ text: 'The Lantern budget is S$9m.', status: 'current' }]);
+    expect((await brain.overview()).pending).toBe(0);
   });
 });

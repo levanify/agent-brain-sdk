@@ -16,17 +16,21 @@ import { toVector, wordPrefix } from './text.js';
 
 const CLAIMS_ON_PAGE = 300;
 
-export interface NewClaim { subject: EntityId; relation: string; object: EntityId | null; text: string; from: Date | null; until: Date | null; trust: Trust; source: SourceId; quote: string }
+export interface NewClaim { subject: EntityId; relation: string; object: EntityId | null; also?: EntityId[]; text: string; from: Date | null; until: Date | null; trust: Trust; source: SourceId; quote: string }
 
 /** A claim and the words it rests on are written together: there is no claim without evidence. */
 export async function addClaim(sql: BrainSql, c: NewClaim): Promise<ClaimId> {
   const id = newId('claim');
   // What it is about is searched along with what it says, under every name it goes by.
-  const names = (await describe(sql, [c.subject, ...(c.object ? [c.object] : [])])).flatMap((e) => [e.name, ...e.names]).filter((n) => !c.text.includes(n));
+  const things = [...new Set([c.subject, ...(c.object ? [c.object] : []), ...(c.also ?? [])])];
+  const names = (await describe(sql, things)).flatMap((e) => [e.name, ...e.names]).filter((n) => !c.text.includes(n));
   const { vector, length } = toVector(wordPrefix(sql.brainId), [c.text, ...names].join('\n'));
   await sql.query(
     `insert into claims (brain_id, id, subject, relation, object, text, valid_from, valid_until, trust, terms, length) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::tsvector, $11)`,
     [sql.brainId, id, c.subject, c.relation, c.object, c.text, c.from, c.until, c.trust, vector, length]);
+  // Without an object, the others still start at place 2: what stands at place 1 is what the relation points to.
+  const place = (e: EntityId, i: number) => (e === c.subject ? 0 : e === c.object ? 1 : i + 2);
+  await sql.query('insert into claim_entities (brain_id, claim_id, entity_id, place) select $1, $2, * from unnest($3::text[], $4::int[])', [sql.brainId, id, things, things.map(place)]);
   await addEvidence(sql, id, c.source, c.quote);
   return id;
 }
@@ -48,14 +52,16 @@ export async function loadClaims(sql: BrainSql, ids: ClaimId[]): Promise<Claim[]
   const evidence = (await sql.query<{ claim_id: ClaimId; source_id: SourceId; title: string; kind: SourceKind; at: Date; trust: Trust; quote: string }>(
     `select e.claim_id, e.source_id, s.title, s.kind, s.at, s.trust, e.quote from evidence e join sources s on s.brain_id = e.brain_id and s.id = e.source_id
       where e.brain_id = $1 and e.claim_id = any($2::text[]) order by s.trust desc, s.at desc`, [sql.brainId, ids])).rows;
+  const others = (await sql.query<{ claim_id: ClaimId; entity_id: EntityId }>('select claim_id, entity_id from claim_entities where brain_id = $1 and claim_id = any($2::text[]) and place > 1 order by place', [sql.brainId, ids])).rows;
   const { root } = await groups(sql);
-  const refs = new Map((await describe(sql, rows.flatMap((r) => [r.subject, ...(r.object ? [r.object] : [])]))).map((e) => [e.id, { id: e.id, type: e.type, name: e.name }]));
+  const refs = new Map((await describe(sql, [...rows.flatMap((r) => [r.subject, ...(r.object ? [r.object] : [])]), ...others.map((o) => o.entity_id)])).map((e) => [e.id, { id: e.id, type: e.type, name: e.name }]));
   const byId = new Map(rows.map((r) => [r.id, r]));
   return ids.flatMap((id) => {
     const r = byId.get(id);
     if (!r) return [];
     return [{
       id, subject: refs.get(root(r.subject))!, relation: r.relation, object: r.object ? refs.get(root(r.object)) ?? null : null, text: r.text, status: r.status,
+      also: [...new Set(others.filter((o) => o.claim_id === id).map((o) => root(o.entity_id)))].filter((e) => e !== root(r.subject) && (!r.object || e !== root(r.object))).flatMap((e) => refs.get(e) ?? []),
       from: r.valid_from?.toISOString() ?? null, until: r.valid_until?.toISOString() ?? null, replacedBy: r.replaced_by, disputes: r.disputes, trust: trustName(r.trust),
       evidence: evidence.filter((e) => e.claim_id === id).map((e) => ({ sourceId: e.source_id, title: e.title, kind: e.kind, at: e.at.toISOString(), trust: trustName(e.trust), quote: e.quote })),
     }];
@@ -66,7 +72,7 @@ export async function loadClaims(sql: BrainSql, ids: ClaimId[]): Promise<Claim[]
 export async function claimsAbout(sql: BrainSql, entity: EntityId): Promise<Claim[]> {
   const { members } = await groups(sql);
   const { rows } = await sql.query<{ id: ClaimId }>(
-    `select id from claims where brain_id = $1 and (subject = any($2::text[]) or object = any($2::text[])) order by (status = 'past'), trust desc, coalesce(valid_from, created_at) desc limit ${CLAIMS_ON_PAGE}`, [sql.brainId, members(entity)]);
+    `select id from claims where brain_id = $1 and id = any(array(select claim_id from claim_entities where brain_id = $1 and entity_id = any($2::text[]))) order by (status = 'past'), trust desc, coalesce(valid_from, created_at) desc limit ${CLAIMS_ON_PAGE}`, [sql.brainId, members(entity)]);
   return loadClaims(sql, rows.map((r) => r.id));
 }
 export async function claimsFrom(sql: BrainSql, source: SourceId): Promise<Claim[]> {
@@ -124,7 +130,7 @@ export async function dropUnsupported(sql: BrainSql): Promise<ClaimId[]> {
   // Names learned from sources that are gone go too, unless the entity still has claims to hang them on.
   await sql.query(
     `delete from entities e where brain_id = $1
-       and not exists (select 1 from claims c where c.brain_id = e.brain_id and (c.subject = e.id or c.object = e.id))
+       and not exists (select 1 from claim_entities c where c.brain_id = e.brain_id and c.entity_id = e.id)
        and not exists (select 1 from entities m where m.brain_id = e.brain_id and m.merged_into = e.id)`, [sql.brainId]);
   return gone;
 }

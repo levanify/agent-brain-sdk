@@ -55,7 +55,7 @@ grant execute on function ${table}_matching(text[], int, int) to agent_brain_app
  * to disk. And a word that the server's statistics already say is in more than `cap` rows is not looked up only
  * to be left out. Embedded Postgres has no statistics and looks everything up.
  */
-const matchingByList = (table: 'sources' | 'claims') => `
+const matchingByList = (table: 'sources' | 'source_parts' | 'claims') => `
 create or replace function ${table}_matching(words text[], cap int, keep int) returns table (id text, counts int[])
 language sql stable security definer set search_path from current as $$
   -- Read once here. Asked again for every row, this check costs more than the search.
@@ -278,6 +278,62 @@ alter table skills alter column decided_by type text;
 alter table rules alter column member_id type text;
 -- \`agent\` is set when one did it for them.
 alter table audit alter column member_id type text, add column agent text;
+`, `
+-- A claim can be about any number of things. Every one of them is here, its subject and object too (places 0 and 1),
+-- so what speaks of an entity is one lookup.
+create table claim_entities (
+  brain_id uuid not null, claim_id text not null, entity_id text not null, place int not null,
+  primary key (brain_id, claim_id, entity_id),
+  foreign key (brain_id, claim_id) references claims on delete cascade,
+  foreign key (brain_id, entity_id) references entities on delete cascade);
+create index on claim_entities (brain_id, entity_id);
+${ownBrain('claim_entities')}
+insert into claim_entities (brain_id, claim_id, entity_id, place) select brain_id, id, subject, 0 from claims;
+insert into claim_entities (brain_id, claim_id, entity_id, place) select brain_id, id, object, 1 from claims where object is not null on conflict do nothing;
+
+-- A long document is chosen by its parts: a tsvector holds only so many words, and a fact deep inside must not
+-- drown in the length of the whole. The first part is on the source itself, the ones after it are here.
+create table source_parts (
+  brain_id uuid not null, source_id text not null, n int not null, id text not null,
+  terms tsvector not null, length int not null, words int[] not null, counts bytea not null,
+  primary key (brain_id, source_id, n), unique (brain_id, id),
+  foreign key (brain_id, source_id) references sources on delete cascade);
+create index source_parts_terms on source_parts using gin (terms);
+${ownBrain('source_parts')}
+${matchingByList('source_parts')}
+revoke all on function source_parts_matching(text[], int, int) from public;
+grant execute on function source_parts_matching(text[], int, int) to agent_brain_app;
+
+-- Which address line someone was on: "you" is whoever it was sent to, not who got a copy.
+-- read_to is the first passage of a long source that is still to be organised.
+alter table sources add column sent_to text[] not null default '{}', add column copied_to text[] not null default '{}', add column read_to int not null default 0;
+
+-- The file as it came. Its bytes are in the file store under the id of the source; \`unread\` says why no text could be taken from it.
+-- \`thread\` is the first message of the conversation an email belongs to.
+alter table sources add column file_name text, add column media_type text, add column file_size bigint, add column file_hash text,
+  add column stored boolean not null default false, add column unread text, add column thread text;
+create index on sources (brain_id, thread) where thread is not null;
+create index on sources (brain_id, file_hash) where file_hash is not null;
+
+-- What came inside something else: the files of an email, an email in an email, the files of an archive.
+create table attachments (
+  brain_id uuid not null, parent_id text not null, child_id text not null, name text not null,
+  -- Here only because something brought it, so it goes when the last thing that brought it goes.
+  brought boolean not null,
+  primary key (brain_id, parent_id, child_id),
+  foreign key (brain_id, parent_id) references sources on delete cascade,
+  foreign key (brain_id, child_id) references sources on delete cascade);
+create index on attachments (brain_id, child_id);
+${ownBrain('attachments')}
+
+-- Files to delete from the store. A row is written before a file is stored and taken away in the transaction that
+-- keeps its source, and written again when the source goes. So no crash can leave a file nobody knows of.
+create table loose_files (
+  brain_id uuid not null, id text not null, at timestamptz not null default now(), primary key (brain_id, id));
+${ownBrain('loose_files')}
+-- Links that let whoever holds one fetch or send one file for a few minutes. Read before a brain is known.
+create table tickets (
+  hash text primary key, brain_id uuid not null references brains on delete cascade, what jsonb not null, expires_at timestamptz not null);
 `];
 
 /** Where every brain starts. Small on purpose: what does not fit is proposed, with examples, not invented. */
