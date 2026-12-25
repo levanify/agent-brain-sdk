@@ -271,9 +271,18 @@ All asked by Claude Haiku through the MCP server, and marked by Claude Opus agai
 |---|---|
 | 43 cases that are easy to get wrong: files without a date, moved meetings, namesakes, fraud, a line deep in a handbook ([evals/corners](evals/corners)) | 59 of 59 |
 | The same, search only, among 3,778 other papers | 58 of 59 |
-| Chats in which facts change over months ([LongMemEval](https://github.com/xiaowu0162/LongMemEval), 80 questions) | 66 of 80 |
+| Chats in which facts change over months ([LongMemEval](https://github.com/xiaowu0162/LongMemEval), 80 questions) | 69, 71 of 80 |
+| The same chats, search only | 57, 59 of 80 |
 
-We fixed what the first set showed, so it says that those cases work now, not how the next ones will go. The other half of the chats, 40 questions we had not looked at, gave 37.
+We fixed what the first set showed, so it says that those cases work now, not how the next ones will go. Of the chats, 40 questions are ones we never worked on: 38 right with facts in both runs, 32 and 33 with search only.
+
+**When facts are worth making.** They cost far more than search: about 100 minutes and 7.4 million Haiku tokens for 1,000 emails.
+
+- **Long texts where what matters is said in passing: yes.** These chats run to 14,000 characters each, mostly the assistant talking. "I have had my cat for nine months" is one line in a talk about cat toys, and word search does not bring it up. Ten questions were right with facts in both runs and not with search only in either. None went the other way.
+- **Short mail, where the question is what one mail said: no.** Search alone is as good or a little better. See below.
+- **Where names differ: yes, to find the papers.** See [evals/firm](evals/firm/README.md).
+
+All of this is search by words. We have not measured how much of the difference search by meaning would close.
 
 ### On a real mailbox
 
@@ -305,7 +314,7 @@ Agents are told whose word counts: the team's about the team, a firm's about its
 
 ### Does a graph help?
 
-For people, yes. For agents, we could not show it. On 28 questions that take two to four emails to answer, agents got 26 to 27 with the tool that walks the links, 27 without it, and 26 with search only ([evals/links](evals/links)). In 252 questions on real mail they never used it. They search again instead.
+For people, yes. For agents, we could not show it. On 28 questions that take two to four emails to answer, agents got 26 to 28 with the tool that walks the links, 27 without it, and 26 with search only ([evals/links](evals/links)). In 252 questions on real mail they never used it. They search again instead.
 
 People see it on the Map page of the dashboard. On those 1,000 real emails all of it, 1,066 things and 2,525 links, is a tangle. So the page shows the links that two or more sources support, and leaves out what is linked to almost everything, such as the owner of the mailbox. Both can be changed there. Open one thing to see its links and the words behind them, or ask how two things are linked.
 
