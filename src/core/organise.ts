@@ -16,7 +16,7 @@ import { z } from 'zod';
 import { TRUST, type ClaimId, type EntityId, type SourceId, type Trust } from '../types.js';
 import { addClaim, contradict, dropUnsupported, expire, retireUnrepeated, supportClaim } from './claims.js';
 import type { BrainSql, Db } from './db.js';
-import { groups, mailOf, mentioned, nameKey, nameKeys, resolve, type Known } from './entities.js';
+import { addressOf, alsoAt, groups, mailOf, mentioned, nameKey, nameKeys, resolve, type Known } from './entities.js';
 import { schemaFor, UnusableAnswer, type Organiser } from './models.js';
 import { partsOf, saidIn, type Part } from './mail.js';
 import { policyFor } from './policy.js';
@@ -88,7 +88,7 @@ CLAIMS
 - Cover what matters for later: who people are and what they are responsible for, relationships, decisions with who made them and why, numbers, dates, deadlines, policies, risks, results, lessons, open questions. Leave out greetings, logistics of the message itself and general knowledge.
 - Record each fact once, however often and in whatever words the sources say it. When a colleague states a fact, the claim is the fact. Do not add a second claim that they said, wrote or reported it.
 - ref: C1, C2, ... source: the S number it comes from. subject and object: entity refs. object is null when the claim is not a link between two entities. relation: the closest of the relations given.
-- also_about: refs of every other entity the claim is about, besides subject and object, in any number; [] if there are none. "Acme bought Borealis from Kestrel" is one claim: subject Acme, object Borealis, also_about Kestrel. But if something may end for one of them while it stays true for the others, like five people who each join a team or share a job, write one claim for each.
+- also_about: refs of every other entity the claim is about, besides subject and object, in any number; [] if there are none. "Acme bought Borealis from Kestrel" is one claim: subject Acme, object Borealis, also_about Kestrel. But if something may end for one of them while it stays true for the others, like five people who each join a team or share a job, write one claim for each that names only that one: "Ana Cruz is on the audit team."
 - quote: the exact words in that source that show it, copied character for character, 5 to 40 words, one unbroken stretch.
 - from: the day the fact begins to hold, YYYY-MM-DD, worked out from the date of the source if it says "next Friday"; null if the source gives none. It is not the date of an event the claim speaks of: "the launch is planned for 14 May" is true as soon as it is said, so null. until: the date it stops being true, if stated.
 - A plan is a plan ("is planned to start"), an opinion is that person's opinion.
@@ -427,7 +427,7 @@ async function save(sql: BrainSql, { context, pieces, answer }: Reading, links: 
   });
   const parts = new Map(pieces.map((p) => [p.source.id, partsOf(p.source, context.domains)]));
   const saidOf = (c: Answer['claims'][number]): Part => saidIn(parts.get(sourceOf(c.source)!.source.id)!, c.quote);
-  const entityOf = await resolver(sql, context, pieces, answer, (ref) => claims.filter((c) => [c.subject, c.object, ...c.also_about].includes(ref)).map(saidOf));
+  const entityOf = await resolver(sql, context, pieces, parts, answer, (ref) => claims.filter((c) => [c.subject, c.object, ...c.also_about].includes(ref)).map(saidOf));
 
   const types = new Set(context.terms.filter((t) => t.kind === 'relation').map((t) => t.name));
   const saved = new Map<string, Held>();
@@ -487,36 +487,56 @@ async function save(sql: BrainSql, { context, pieces, answer }: Reading, links: 
 const only = <T>(all: T[]): T | undefined => (all.length === 1 ? all[0] : undefined);
 
 /** Refs in the answer to entities in the brain, made only when a claim that survived needs them. */
-async function resolver(sql: BrainSql, context: Context, pieces: Piece[], answer: Answer, saidAbout: (ref: string) => Part[]) {
+async function resolver(sql: BrainSql, context: Context, pieces: Piece[], parts: Map<SourceId, Part[]>, answer: Answer, saidAbout: (ref: string) => Part[]) {
   const types = new Set(context.terms.filter((t) => t.kind === 'entity').map((t) => t.name));
   const byRef = new Map(answer.entities.map((e) => [e.ref, e]));
   const made = new Map<string, EntityId | null>();
   // An address is taken only if it really appears: in the headers, or in the words.
   const real = (mail: string | null) => (mail && pieces.some((p) => p.source.people.some((x) => mailOf(x) === mail.toLowerCase()) || p.text.toLowerCase().includes(mail.toLowerCase())) ? mail.toLowerCase() : null);
   const byName = (name: string) => only(answer.entities.filter((e) => nameKey(name) && nameKey(e.name) === nameKey(name)));
+  const shownAs = (ref: string): Answer['entities'][number] | undefined => {
+    const k = context.entities[numbered('K', ref)] ?? only(context.entities.filter((x) => [x.name, ...x.names].some((n) => nameKey(n) === nameKey(ref))));
+    return k && { ref, known: `K${context.entities.indexOf(k) + 1}`, type: k.type, name: k.name, also: [], email: null, renamed: false, not: [] };
+  };
+  /** Everyone the headers of this one name, also those of mails it quotes. */
+  const inHeaders = (s: SourceRow) => [...s.people, ...parts.get(s.id)!.flatMap((p) => p.author ?? [])];
+  /**
+   * The headers say who is who, mail by mail. The organiser may take two who write under one name for one person, and
+   * one of them may only pretend. Where a mail does not say which, it is the one the most trusted mails were from.
+   */
+  const addressIn = (names: string[], said: string | null, source: SourceRow): string | null => {
+    const here = addressOf(names, inHeaders(source), said);
+    if (here) return here;
+    const elsewhere = pieces.map((p) => ({ mail: addressOf(names, inHeaders(p.source), said), trust: p.source.trust })).filter((x) => x.mail);
+    const best = Math.max(...elsewhere.map((x) => x.trust));
+    const likely = [...new Set(elsewhere.filter((x) => x.trust === best).map((x) => x.mail!))];
+    return !likely.length || (said && likely.includes(said)) ? said : only(likely) ?? null;
+  };
   const entityOf = async (ref: string, source: SourceRow): Promise<EntityId | null> => {
     if (made.has(ref)) return made.get(ref)!;
-    const e = byRef.get(ref) ?? byName(ref);
+    // Not in its own list, but perhaps named by the number or the exact name of one it was shown.
+    const e = byRef.get(ref) ?? byName(ref) ?? shownAs(ref);
     if (e && e.ref !== ref) return entityOf(e.ref, source);
-    if (!e) {
-      // Not in its own list, but named by the number or the exact name of one it was shown.
-      const shown = context.entities[numbered('K', ref)] ?? only(context.entities.filter((k) => [k.name, ...k.names].some((n) => nameKey(n) === nameKey(ref))));
-      made.set(ref, shown?.id ?? null);
-      return shown?.id ?? null;
-    }
+    if (!e) { made.set(ref, null); return null; }
     const type = types.has(e.type) ? e.type : 'topic';
     // "David (surname not given)" is called David.
     const tidy = (n: string) => oneLine(type === 'person' ? n.replace(/\s*[([][^)\]]*[)\]]\s*$/, '') : n, 200);
     if (!nameKey(tidy(e.name))) { made.set(ref, null); return null; }
+    const names = [e.name, ...e.also].map(tidy).filter(Boolean);
+    const mail = type === 'person' ? addressIn(names, real(e.email), source) : real(e.email);
+    // One entry of the organiser's list can turn out to be several people, one for each address.
+    const who = `${ref} ${mail ?? ''}`;
+    if (made.has(who)) return made.get(who)!;
     const known = context.entities[numbered('K', e.known)] ?? null;
     const from = saidAbout(ref);
     const id = await resolve(sql, {
-      type, name: tidy(e.name), also: e.also.map(tidy).filter(Boolean), mail: real(e.email), known, renamed: e.renamed,
+      type, name: tidy(e.name), also: e.also.map(tidy).filter(Boolean), mail, known, renamed: e.renamed,
       not: e.not.flatMap((k) => context.entities[numbered('K', k)]?.id ?? []).filter((k) => k !== known?.id), shown: context.entities.filter((k) => k.id !== known?.id),
     }, source.id,
       // A colleague may rename anything. Someone outside may only rename what they belong to.
       async (entity) => from.some((s) => s.trust > TRUST.external) || (await Promise.all(from.map((s) => belongs(sql, s.author, entity)))).some(Boolean));
-    made.set(ref, id);
+    made.set(who, id);
+    if (type === 'person' && mail && source.trust > TRUST.external && source.author && mailOf(source.author) === mail) await alsoAt(sql, id, names[0]!, mail, parts.get(source.id)!.find((p) => p.own)!.text, source.id);
     return id;
   };
   return entityOf;

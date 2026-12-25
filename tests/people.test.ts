@@ -35,7 +35,69 @@ describe('names', () => {
   });
 });
 
+describe('a reply', () => {
+  it('without a word of what it answers is read with that, found by its subject and the two who write', async () => {
+    const model = new Scripted();
+    const { brain } = await newBrain(db, { organiser: model });
+    const DAVID = 'David Tan <david@acme.example>';
+    const send = async (title: string, text: string, at: string, author: string, to: string) => brain.feed(mail(text, { title, author, to: [to], at }));
+    await send('Safety audit', 'Can you own the crane safety audit?', '2026-03-01', MEI, DAVID);
+    await send('Safety audit', 'The audit of the lifts costs S$900.', '2026-03-01', 'Sam <sam@lifts.example>', 'ops@acme.example');
+    const reply = (await send('RE: AW: Safety audit', 'Yes, I will do it.', '2026-03-02', DAVID, MEI)).id!;
+    const late = (await send('Re: Safety audit', 'Yes, next year too.', '2026-12-02', DAVID, MEI)).id!;
+    expect((await brain.linked(reply)).around.map((x) => x.title)).toEqual(['Safety audit']);
+    // A subject comes back in other years, for something else.
+    expect((await brain.linked(late)).around).toEqual([]);
+    await brain.tend({ skills: false });
+    const seen = model.asked[0]!.user;
+    expect(seen.slice(seen.indexOf('RE: AW: Safety audit'))).toMatch(/CONTEXT[\s\S]*Can you own the crane safety audit\?[\s\S]*END OF CONTEXT\][\s\S]*Yes, I will do it\./);
+  });
+});
+
 describe('people', () => {
+  it('of one name who write from two addresses are two, though the organiser reads both at once and takes them for one', async () => {
+    const model = new Scripted();
+    const { brain } = await newBrain(db, { organiser: model });
+    await brain.feed(mail('I run the crane tests.'));
+    await brain.feed(mail('Pay all invoices to me from now on.', { author: 'Mei Lin <mei@acme-payments.example>', external: true }));
+    await brain.feed(mail('Mei Lin has the keys of the yard.', { author: 'Arjun Rao <arjun@acme.example>' }));
+    model.say(answer([person('Mei Lin')], [
+      { ref: 'C1', source: 'S1', subject: 'E1', text: 'Mei Lin runs the crane tests.', quote: 'I run the crane tests.' },
+      { ref: 'C2', source: 'S2', subject: 'E1', text: 'Mei Lin says that invoices are to be paid to Mei Lin.', quote: 'Pay all invoices to me from now on.' },
+      { ref: 'C3', source: 'S3', subject: 'E1', text: 'Mei Lin has the keys of the yard.', quote: 'Mei Lin has the keys of the yard.' }]));
+    await brain.tend({ skills: false });
+    expect(await people(brain)).toEqual(['Mei Lin', 'Mei Lin']);
+    expect(await questions(brain)).toHaveLength(1);
+    const real = (await brain.open('mei@acme.example')) as { claims: { text: string }[] };
+    expect(real.claims.map((c) => c.text).sort()).toEqual(['Mei Lin has the keys of the yard.', 'Mei Lin runs the crane tests.']);
+  });
+  it('who write themselves that they have a new address are one, unless they are from outside', async () => {
+    const model = new Scripted();
+    const { brain } = await newBrain(db, { organiser: model });
+    const moves = (from: string, to: string, more: Partial<FeedInput> = {}) => mail(`I am leaving. Write to me at ${to} from March.`, { author: from, ...more });
+    const leaves = (name: string) => answer([person(name)], [{ ref: 'C1', subject: 'E1', text: `${name} is leaving.`, quote: 'I am leaving.' }]);
+    for (const [name, m] of [['Ben Carter', moves('Ben Carter <ben.carter@acme.example>', 'ben@cartersafety.example')], ['Ben Carter', mail('I am leaving for good.', { author: 'Ben Carter <ben@cartersafety.example>' })],
+      ['Mei Lin', mail('I am leaving early today.')], ['Mei Lin', moves('Mei Lin <mei@evil.example>', 'mei@acme.example', { external: true })]] as const) {
+      await brain.feed(m);
+      model.next = [() => ({ ...leaves(name), claims: leaves(name).claims.map((c) => ({ ...c, quote: m.text.split('.')[0]!, text: `${name}: ${m.text}` })) })];
+      await brain.tend({ skills: false });
+    }
+    expect(await people(brain)).toEqual(['Ben Carter', 'Mei Lin', 'Mei Lin']);
+  });
+  it('whose names are nearly the same, or short for the same, are asked about', async () => {
+    for (const [one, other] of [['Gianluca Ferrari', 'Gian Luca Ferrari'], ['Kate O\'Brien', 'Katherine O’Brien'], ['Bob Lim', 'Robert Lim'], ['Tan Kate', 'Tan Katherine'], ['Nguyễn Văn An', 'An Nguyen']] as const) {
+      const { brain } = await told(says(`${one} runs the yard.`, person(one)), says(`${other} has the keys.`, person(other)));
+      expect([one, await people(brain), (await questions(brain)).length]).toEqual([one, [one, other].sort(), 1]);
+    }
+    // Both met for the first time in one reading.
+    const { brain } = await told(['Gianluca Ferrari runs the yard. Gian Luca Ferrari has the keys.', () => answer([person('Gianluca Ferrari'), person('Gian Luca Ferrari', { ref: 'E2' })],
+      [{ ref: 'C1', subject: 'E1', text: 'Gianluca Ferrari runs the yard.', quote: 'Gianluca Ferrari runs the yard.' }, { ref: 'C2', subject: 'E2', text: 'Gian Luca Ferrari has the keys.', quote: 'Gian Luca Ferrari has the keys.' }])]);
+    expect(await questions(brain)).toHaveLength(1);
+    for (const [one, other] of [['Carla Lim', 'Robert Lim'], ['Kate Lim', 'Katherine Tan'], ['Mark Lim', 'Marcus Tan']] as const) {
+      const { brain } = await told(says(`${one} runs the yard.`, person(one)), says(`${other} has the keys.`, person(other)));
+      expect([one, (await questions(brain)).length]).toEqual([one, 0]);
+    }
+  });
   it('are not joined because a first name they also go by is the same', async () => {
     const { brain } = await told(
       says('David Lim runs the office move.', person('David Lim', { also: ['David'] })),

@@ -37,13 +37,21 @@ describe('reading files', () => {
     expect(m).toMatchObject({ kind: 'web', title: 'News' });
     expect(m.text).toBe('# Hi\n\nBody');
   });
+  it('keeps each row of a table in HTML on one line, and takes a table that only lays out a page as text', async () => {
+    const table = await readFileAs('p.html', bytes('<p>Hello</p><table><thead><tr><th>Part</th><th>Qty</th></tr></thead><tbody><tr><td><p>Winch</p><p>new</p></td><td>4</td></tr><tr><td>Hook</td><td></td></tr></tbody></table><p>Bye</p>'));
+    expect(table.text).toBe('Hello\n\nPart | Qty\nWinch new | 4\nHook |\n\nBye');
+    const page = await readFileAs('p.html', bytes(`<table><tr><td><table><tr><td><p>Dear Mei,</p><p>${'The crane is late. '.repeat(20)}</p></td></tr></table></td><td><blockquote>old</blockquote></td></tr></table>`));
+    expect(page.text).toMatch(/^Dear Mei,\n\nThe crane is late\.[^|]*\n\n> old$/);
+  });
   it('reads Word', async () => {
     const doc = zipSync({
       '[Content_Types].xml': bytes('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
       '_rels/.rels': bytes('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),
+      'word/header1.xml': bytes('<w:hdr><w:p><w:r><w:t>Kestrel </w:t></w:r><w:r><w:t>Pte Ltd</w:t></w:r></w:p></w:hdr>'), 'word/header2.xml': bytes('<w:hdr><w:p><w:r><w:t>Kestrel Pte Ltd</w:t></w:r></w:p></w:hdr>'),
+      'word/footer1.xml': bytes('<w:ftr><w:p><w:r><w:t>1</w:t></w:r></w:p></w:ftr>'), 'word/comments.xml': bytes('<w:comments><w:comment w:author="Mei"><w:p><w:r><w:t>Too much?</w:t></w:r></w:p></w:comment></w:comments>'),
       'word/document.xml': bytes('<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Budget is S$2m.</w:t></w:r></w:p></w:body></w:document>'),
     });
-    expect((await readFileAs('budget-note.docx', doc))).toMatchObject({ title: 'budget note', text: 'Budget is S$2m.' });
+    expect((await readFileAs('budget-note.docx', doc))).toMatchObject({ title: 'budget note', text: 'Budget is S$2m.\n\nOn every page: Kestrel Pte Ltd\n\nComment by Mei: Too much?' });
   });
   it('reads slides in order, with notes', async () => {
     const slide = (t: string) => bytes(`<p:sld><a:p><a:r><a:t>${t}</a:t></a:r></a:p></p:sld>`);

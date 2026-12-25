@@ -1,9 +1,8 @@
 /** A brain at a glance: how much it holds, what it is mostly about, and whether its models work. */
 import type { Member } from './access.js';
-import type { Brain, Entity, EntityId, Skill, Source } from '../types.js';
+import type { Brain, Entity, Skill, Source } from '../types.js';
 import type { BrainSql, Sql } from './db.js';
-import { describe } from './entities.js';
-import { toEntities } from './graph.js';
+import { listEntities } from './graph.js';
 import { listSkills } from './skills.js';
 import { latestSources } from './sources.js';
 
@@ -21,12 +20,9 @@ export async function holdings(sql: BrainSql): Promise<Holdings> {
             (select count(*) from entities where brain_id = $1 and merged_into is null)::int as entities, (select count(*) from sources where brain_id = $1 and replaced_by is null and organised_at is null)::int as pending,
             (select coalesce(sum(calls), 0) from model_usage where brain_id = $1 and month = date_trunc('month', now())::date)::int as calls,
             (select coalesce(sum(input_tokens + output_tokens), 0) from model_usage where brain_id = $1 and month = date_trunc('month', now())::date)::float as tokens`, [sql.brainId])).rows[0]!;
-  const top = (await sql.query<{ id: EntityId }>(
-    `select e.id from entities e join claim_entities l on l.brain_id = e.brain_id and l.entity_id = e.id join claims c on c.brain_id = l.brain_id and c.id = l.claim_id where e.brain_id = $1 and e.merged_into is null and c.status = 'current'
-      group by e.brain_id, e.id order by count(*) desc, e.id limit 12`, [sql.brainId])).rows.map((r) => r.id);
   const types = (await sql.query<{ type: string; n: number }>('select type, count(*)::int as n from entities where brain_id = $1 and merged_into is null group by type order by n desc', [sql.brainId])).rows;
   return {
-    ...counts, types, top: await toEntities(sql, await describe(sql, top)), latest: await latestSources(sql, 8),
+    ...counts, types, top: await listEntities(sql, { limit: 12 }), latest: await latestSources(sql, 8),
     skills: (await listSkills(sql, ['approved'])).map(({ id, name, description }) => ({ id, name, description })),
   };
 }

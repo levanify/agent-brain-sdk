@@ -193,6 +193,16 @@ describe('a document of any size', () => {
   }, 60_000);
 });
 
+describe('an archive that is here already', () => {
+  it('and comes again with a mail is the same one, and so is all that is in it', async () => {
+    const zip = zipSync({ 'a.txt': strToU8('The gate code is 4415.'), 'more.zip': zipSync({ 'b.txt': strToU8('The yard code is 9120.') }) });
+    await brain.feedFile('codes.zip', zip);
+    const r = await brain.feedFile('m.eml', eml({ id: 'z@x', text: 'See attached.', files: [{ name: 'renamed.zip', bytes: zip }] }));
+    expect(r.inside[0]).toMatchObject({ status: 'unchanged', inside: [{ status: 'unchanged' }, { status: 'unchanged', inside: [{ status: 'unchanged' }] }] });
+    expect(await finds('9120')).toEqual(['b']);
+  });
+});
+
 describe('files a parser has to read', () => {
   it('wait while it is down, hold up nothing else, and are read when it is back', async () => {
     parser.down = true;

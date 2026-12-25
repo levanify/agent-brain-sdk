@@ -71,8 +71,8 @@ export async function lookup(sql: BrainSql, idOrName: string): Promise<Known[]> 
 /** The best-connected entities, of one type or all. */
 export async function listEntities(sql: BrainSql, options: { type?: string | undefined; limit: number }): Promise<Entity[]> {
   const { rows } = await sql.query<{ id: EntityId }>(
-    `select e.id from entities e left join claim_entities c on c.brain_id = e.brain_id and c.entity_id = e.id
-      where e.brain_id = $1 and e.merged_into is null and ($2::text is null or e.type = $2) group by e.brain_id, e.id order by count(c.claim_id) desc, e.name limit $3`, [sql.brainId, options.type ?? null, options.limit]);
+    `select e.id from entities e where e.brain_id = $1 and e.merged_into is null and ($2::text is null or e.type = $2)
+      order by (select count(*) from claim_entities c where c.brain_id = $1 and c.entity_id = e.id) desc, e.name limit $3`, [sql.brainId, options.type ?? null, options.limit]);
   return toEntities(sql, await describe(sql, rows.map((r) => r.id)));
 }
 

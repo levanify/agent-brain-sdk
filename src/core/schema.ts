@@ -283,13 +283,14 @@ alter table audit alter column member_id type text, add column agent text;
 -- so what speaks of an entity is one lookup.
 create table claim_entities (
   brain_id uuid not null, claim_id text not null, entity_id text not null, place int not null,
-  primary key (brain_id, claim_id, entity_id),
+  -- Not the entity: Postgres without statistics would look entities up in this key, which reads all of it.
+  primary key (brain_id, claim_id, place),
   foreign key (brain_id, claim_id) references claims on delete cascade,
   foreign key (brain_id, entity_id) references entities on delete cascade);
 create index on claim_entities (brain_id, entity_id);
 ${ownBrain('claim_entities')}
 insert into claim_entities (brain_id, claim_id, entity_id, place) select brain_id, id, subject, 0 from claims;
-insert into claim_entities (brain_id, claim_id, entity_id, place) select brain_id, id, object, 1 from claims where object is not null on conflict do nothing;
+insert into claim_entities (brain_id, claim_id, entity_id, place) select brain_id, id, object, 1 from claims where object is not null and object <> subject;
 
 -- A long document is chosen by its parts: a tsvector holds only so many words, and a fact deep inside must not
 -- drown in the length of the whole. The first part is on the source itself, the ones after it are here.

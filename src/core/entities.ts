@@ -49,6 +49,20 @@ export function nearlySame(a: string, b: string): boolean {
   return v.slice(i + (v.length === w.length ? 1 : 0)) === w.slice(i + 1) || (v.length === w.length && v[i] === w[i + 1] && v[i + 1] === w[i] && v.slice(i + 2) === w.slice(i + 2));
 }
 
+/** First names that are short for one another and do not begin alike. */
+const SHORT = ['bob bobby rob robert', 'bill billy will william', 'dick rick richard', 'jim jimmy james', 'jack john', 'ted ned ed eddie edward', 'peggy meg maggie margaret', 'liz beth betty lisa elizabeth', 'tony anthony antonio',
+  'mick mike michael', 'chuck charlie charles', 'hank harry henry', 'sasha alex alexander alexandra', 'tom tommy thomas', 'joe joseph', 'pepe jose', 'paco frank francisco francis', 'larry lawrence laurence', 'drew andrew',
+  'becky rebecca', 'bella isabella', 'gene eugene', 'kit chris christopher', 'nate nathan jonathan', 'sam samantha samuel', 'kate katie kathy katherine catherine kathryn'].map((l) => l.split(' '));
+/** "Kate O'Brien" and "Katherine O'Brien", "Gianluca" and "Gian Luca": likely one person, and not sure enough to join them. */
+export function maybeSame(a: string, b: string): boolean {
+  const [x, y] = [nameKey(a), nameKey(b)];
+  if (x !== y && x.replaceAll(' ', '') === y.replaceAll(' ', '')) return true;
+  const [v, w] = [x.split(' '), y.split(' ')];
+  const [p, q] = [v.filter((t) => !w.includes(t)), w.filter((t) => !v.includes(t))];
+  if (v.length < 2 || v.length !== w.length || p.length !== 1 || q.length !== 1) return false;
+  return (p[0]!.length > 2 && q[0]!.length > 2 && p[0]!.slice(0, 3) === q[0]!.slice(0, 3)) || SHORT.some((l) => l.includes(p[0]!) && l.includes(q[0]!));
+}
+
 /** A name of one word says too little about who a person is. In scripts written without spaces a whole name is one word. */
 const isWhole = (name: string): boolean => { const key = nameKey(name); return key.includes(' ') || /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}$/u.test(key); };
 
@@ -157,9 +171,10 @@ export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, may
     else for (const k of open) doubts.push({ id: k.id, reason: `Both are called "${own.find((n) => [k.name, ...k.names].some((m) => nameKey(m) === nameKey(n))) ?? seen.name}".` });
   }
   if (!id) {
-    // It may still be one of those shown, under a name that is shorter or has a slip in it. That is for an owner to say.
-    const alike = (k: Known) => [k.name, ...k.names].some((m) => nearlySame(m, seen.name)) || (NAMED.has(seen.type) && (isPerson ? !whole || !wholly(k) : true) && startsAlike(k.name, seen.name));
-    for (const k of seen.shown.filter((x) => x.type === seen.type && !strangers(x) && !seen.not.includes(x.id) && !doubts.some((d) => d.id === x.id) && alike(x)).slice(0, MOST_ASKED)) doubts.push({ id: k.id, reason: `"${seen.name}" may be "${k.name}".` });
+    const near = [...seen.shown, ...(isPerson ? await mentioned(sql, seen.name, [seen.name], 12) : [])].filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i);
+    // It may still be one of those shown, or met a moment ago, under a name that is shorter or has a slip in it. That is for an owner to say.
+    const alike = (k: Known) => [k.name, ...k.names].some((m) => nearlySame(m, seen.name) || (isPerson && (maybeSame(m, seen.name) || (whole && isWhole(m) && namesAgree(m, seen.name))))) || (NAMED.has(seen.type) && (isPerson ? !whole || !wholly(k) : true) && startsAlike(k.name, seen.name));
+    for (const k of near.filter((x) => x.type === seen.type && !strangers(x) && !seen.not.includes(x.id) && !doubts.some((d) => d.id === x.id) && alike(x)).slice(0, MOST_ASKED)) doubts.push({ id: k.id, reason: `"${seen.name}" may be "${k.name}".` });
   }
   if (!id) {
     id = newId('entity');
@@ -171,6 +186,23 @@ export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, may
   for (const [key, name] of names) await sql.query('insert into names (brain_id, entity_id, key, name, source_id) values ($1, $2, $3, $4, $5) on conflict do nothing', [sql.brainId, id, key, name, sourceId]);
   for (const d of doubts) if (d.id !== id) await suggestMerge(sql, id, d.id, d.reason);
   return id;
+}
+
+/** The address in these headers that stands beside exactly one of these names. With several, `said` tells which. */
+export function addressOf(names: string[], people: string[], said: string | null): string | null {
+  const keys = nameKeys(names).filter(isWhole).flatMap(turned);
+  const all = [...new Set(people.flatMap((p) => (keys.includes(nameKey(p.replace(/<[^>]*>\s*$/, ''))) ? mailOf(p) ?? [] : [])))];
+  return said && all.includes(said) ? said : all.length === 1 ? all[0]! : null;
+}
+/** Someone writes from one address that they can be reached at another. If that one is already someone's, an owner is asked. */
+export async function alsoAt(sql: BrainSql, id: EntityId, name: string, mail: string, text: string, sourceId: SourceId): Promise<void> {
+  const others = new Set((text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []).map((m) => m.toLowerCase()));
+  for (const other of others) {
+    if (other === mail || DESK.test(other) || !namesAgree(name, other.split('@')[0]!.replace(/[._+-]+/g, ' '))) continue;
+    const theirs = await byKeys(sql, [mailNameKey(other)]);
+    if (!theirs.length) await sql.query('insert into names (brain_id, entity_id, key, name, source_id) values ($1, $2, $3, $4, $5) on conflict do nothing', [sql.brainId, id, mailNameKey(other), other, sourceId]);
+    for (const k of theirs) if (k.id !== id) await suggestMerge(sql, id, k.id, `Wrote from ${mail} that they can be reached at ${other}.`);
+  }
 }
 
 /** A name with its last word first, or its first word last: "Tan, David" and "David Tan". */

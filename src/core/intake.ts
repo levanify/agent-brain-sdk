@@ -92,11 +92,13 @@ export async function takeFile(door: Door, name: string, bytes: Uint8Array, opti
       await drop(door.db, door.brainId, door.files!, [r.id]);
     }
   }
+  // The same file may be here under another name, and then that is what holds what is inside.
+  const holder = done.status === 'unchanged' && read.inside.length ? (await door.db.inBrain(door.brainId, (sql) => sql.query<{ key: string }>('select key from sources where brain_id = $1 and id = $2', [sql.brainId, done.id]))).rows[0]?.key ?? key : key;
   const inside: FileResult[] = [];
   // What is inside goes in also when the mail itself was here before: it may have been fed without its files.
   if (done.id) for (const f of read.inside) {
     if (depth >= DEEPEST) { inside.push({ status: 'left_out', id: null, reason: 'It is packed too deep.', title: f.name, unread: null, inside: [] }); continue; }
-    inside.push(await takeFile(door, f.name, f.bytes, { attachedTo: key, external: options.external }, depth + 1));
+    inside.push(await takeFile(door, f.name, f.bytes, { attachedTo: holder, external: options.external }, depth + 1));
   }
   return { ...done, title: read.title, unread: read.unread && !better ? read.unread : null, inside };
 }

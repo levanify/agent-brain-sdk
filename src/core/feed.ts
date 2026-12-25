@@ -3,6 +3,7 @@ import { BrainError, FeedInput, type ClaimId, type FeedResult, type SkillId, typ
 import { newId } from '../ids.js';
 import { dropUnsupported } from './claims.js';
 import type { BrainSql } from './db.js';
+import { mailOf, nameKey } from './entities.js';
 import { withoutRepeats, type Kept } from './mail.js';
 import { trustOf } from './trust.js';
 import { clean, oneLine, passages, sha, toVector, wordNumber, wordPrefix } from './text.js';
@@ -22,6 +23,19 @@ export interface Intake {
   toRead?: boolean | undefined;
   /** Someone's instructions have to be applied first. Until then nobody finds it. */
   toScreen?: boolean | undefined;
+}
+
+const REPLY = /^\s*(?:(?:re|aw|antw|sv|vs|r|rép|ré|回复|答复|回覆|答覆)\s*(?:\[\d+\])?\s*[:：]\s*)+/i;
+/** The conversation a reply belongs to when it does not say: the last mail of that subject between two who are in this one too. */
+async function answered(sql: BrainSql, title: string, people: string[], at: Date): Promise<string | null> {
+  const subject = title.replace(REPLY, '').trim();
+  if (!subject || subject === title.trim()) return null;
+  const { rows } = await sql.query<{ title: string; people: string[]; thread: string }>(
+    `select title, people, thread from sources where brain_id = $1 and kind = 'email' and thread is not null and replaced_by is null and at <= $2 and at > $2::timestamptz - interval '90 days' and title ilike $3 order by at desc limit 50`,
+    [sql.brainId, at, `%${subject.replace(/[\\%_]/g, '\\$&')}`]);
+  const who = (p: string) => mailOf(p) ?? nameKey(p);
+  const here = new Set(people.map(who));
+  return rows.find((r) => r.title.replace(REPLY, '').trim().toLowerCase() === subject.toLowerCase() && new Set(r.people.map(who).filter((p) => here.has(p))).size > 1)?.thread ?? null;
 }
 
 export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<FeedResult> {
@@ -74,7 +88,7 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
   if (input.kind === 'email' && input.key.startsWith('mail:')) {
     const refs = input.thread.map(mailKey);
     // Mail programs cut long lists of references, so whichever earlier mail is here says where the conversation began.
-    thread = (await sql.query<{ thread: string }>('select thread from sources where brain_id = $1 and key = any($2::text[]) and thread is not null and replaced_by is null order by at limit 1', [sql.brainId, refs])).rows[0]?.thread ?? refs[0] ?? input.key;
+    thread = (await sql.query<{ thread: string }>('select thread from sources where brain_id = $1 and key = any($2::text[]) and thread is not null and replaced_by is null order by at limit 1', [sql.brainId, refs])).rows[0]?.thread ?? refs[0] ?? (await answered(sql, title, people, at)) ?? input.key;
     // Only where the original is kept: what is taken out of the text must still be there for whoever needs it.
     if (ctx.file?.id && text) text = withoutRepeats({ kind: input.kind, text, author, people, trust, at }, (await sql.query<Kept>(
       'select id, author, at, text from sources where brain_id = $1 and thread = $2 and key <> $3 and replaced_by is null and not to_screen order by at desc limit 200', [sql.brainId, thread, input.key])).rows, ctx.domains);

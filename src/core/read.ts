@@ -7,7 +7,7 @@ import { basename, extname } from 'node:path';
 import type { Address } from 'postal-mime';
 import { MAX_SOURCE_CHARS, type FeedInput } from '../types.js';
 import { mailKey } from './feed.js';
-import { sha } from './text.js';
+import { oneLine, sha } from './text.js';
 import { kindByBytes, messages, oldSlides, oleKind, pixels, rtf, textOf, tnef, unescapeXml, untar, unzip, workbook, xmlText, type Inside } from './formats.js';
 
 type Read = Omit<FeedInput, 'key'> & {
@@ -253,8 +253,18 @@ async function toMarkdown(source: string): Promise<string> {
   t.remove(['script', 'style', 'noscript', 'title', 'head']);
   // Where a picture stood is worth a word. Its bytes, or an address that tells the sender it was opened, are not.
   t.addRule('picture', { filter: 'img', replacement: (_, node) => { const alt = (node as unknown as { getAttribute(n: string): string | null }).getAttribute('alt')?.trim(); return alt ? `[Picture: ${alt}]` : ''; } });
-  return t.turndown(source);
+  // Mail uses tables for data and to lay out a page. A row of short cells is data, and stays one line.
+  t.addRule('cell', { filter: ['td', 'th'], replacement: (content) => `${content.trim()}${CELL}` });
+  t.addRule('row', { filter: 'tr', replacement: (content) => {
+    const cells = content.split(CELL).slice(0, -1).map((c) => c.trim());
+    const said = cells.filter(Boolean);
+    if (cells.length > 1 && said.length && cells.every((c) => c.length <= 300 && !/^>/m.test(c))) return `\n${cells.map((c) => c.replace(/\s*\n\s*/g, ' ')).join(' | ').trim()}\n`;
+    return said.length ? `\n\n${said.join('\n\n')}\n\n` : '';
+  } });
+  t.addRule('rows', { filter: ['thead', 'tbody', 'tfoot'], replacement: (content) => `\n${content.replace(/^\n+|\n+$/g, '')}\n` });
+  return t.turndown(source.replaceAll(CELL, ''));
 }
+const CELL = '\u0001';
 async function html(bytes: Uint8Array, name: string): Promise<Read> {
   const source = utf8(bytes);
   return { kind: 'web', title: /<title[^>]*>([^<]+)<\/title>/i.exec(source)?.[1]?.trim() ?? stem(name), text: await toMarkdown(source) };
@@ -307,7 +317,15 @@ async function word(bytes: Uint8Array, name: string): Promise<Read> {
   const { default: mammoth } = await import('mammoth');
   const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(bytes) });
   const text = await toMarkdown(value.replace(/<img[^>]*>/g, ''));
-  return { kind: 'document', title: /^#\s+(.+)$/m.exec(text)?.[1]?.trim() ?? stem(name), text };
+  // A letterhead says whose paper it is, and a comment what someone thought of it.
+  const around = await unzip(bytes, (n) => /^word\/(?:header\d*|footer\d*|comments)\.xml$/.test(n));
+  const words = (xml: string) => oneLine(unescapeXml([...xml.matchAll(/<w:t\b[^>]*>([^<]*)<\/w:t>|<\/w:p>/g)].map((m) => m[1] ?? ' ').join('')), 2000);
+  const onEvery = new Set(Object.entries(around).filter(([n]) => !n.endsWith('comments.xml')).map(([, xml]) => words(utf8(xml))).filter((w) => /\p{L}{3}/u.test(w)));
+  const comments = utf8(around['word/comments.xml'] ?? new Uint8Array()).split(/(?=<w:comment )/).flatMap((c) => {
+    const said = words(c);
+    return said ? `Comment by ${unescapeXml(/w:author="([^"]*)"/.exec(c)?.[1] ?? '') || 'someone'}: ${said}` : [];
+  });
+  return { kind: 'document', title: /^#\s+(.+)$/m.exec(text)?.[1]?.trim() ?? stem(name), text: [text, ...[...onEvery].map((w) => `On every page: ${w}`), ...comments].filter(Boolean).join('\n\n') };
 }
 
 async function slides(bytes: Uint8Array, name: string): Promise<Read> {
