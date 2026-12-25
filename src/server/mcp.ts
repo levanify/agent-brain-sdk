@@ -13,7 +13,7 @@ import type { Brain, Opened } from '../core/brain.js';
 import { skillFile } from '../core/skills.js';
 import { clip, day, oneLine, passages, stretch, wrap } from '../core/text.js';
 import { dates } from '../core/pages.js';
-import { BrainError, MAX_SOURCE_CHARS, SourceKind, type Attached, type Claim, type DatedBy, type Entity, type SearchScope } from '../types.js';
+import { BrainError, MAX_SOURCE_CHARS, SourceKind, type Attached, type Claim, type DatedBy, type Entity, type SearchScope, type Source } from '../types.js';
 import { VERSION } from '../version.js';
 
 /** Some hosts read only the first 512 characters, so those must be enough on their own. */
@@ -111,13 +111,13 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
       ...(r.entities.length ? ['', 'ABOUT', ...r.entities.map(entityLine)] : []),
       ...(r.claims.length ? ['', 'CLAIMS', ...r.claims.map(claimLine)] : []),
       ...(r.passages.length ? ['', 'PASSAGES', ...r.passages.flatMap((p) => [
-        `--- ${p.title}${p.heading && p.heading !== p.title ? ` > ${p.heading}` : ''} (${p.kind}, ${day(p.at)}${p.author ? `, by ${oneLine(p.author, 80)}` : ''}, ${p.sourceId}#${p.n}${p.file ? `, file ${oneLine(p.file, 80)}` : ''}${p.trust === 'external' ? ', from outside' : ''})`, p.text,
+        `--- ${p.title}${p.heading && p.heading !== p.title ? ` > ${p.heading}` : ''} (${p.kind}, ${day(p.at)}${p.author ? `, by ${oneLine(p.author, 80)}` : ''}${p.to.length ? `, to ${several(p.to, 3)}` : ''}, ${p.sourceId}#${p.n}${p.file ? `, file ${oneLine(p.file, 80)}` : ''}${p.trust === 'external' ? ', from outside' : ''})`, p.text,
         ...p.changed.map((now) => `[Changed since this was written: ${now}]`), ...p.disputed.map((now) => `[Contradicted by a better source: ${now} That holds until an owner decides otherwise.]`)])] : []),
       ...(r.more.length ? ['', 'MORE THAT MATCHES, IN PART', ...r.more.map((p) => `- ${p.sourceId}#${p.n} ${p.title} (${p.kind}, ${day(p.at)}${p.file ? `, file ${oneLine(p.file, 80)}` : ''}${p.trust === 'external' ? ', from outside' : ''}): ${p.text}`)] : []),
     ];
     if (!lines.length && Object.keys(scope).length) return text('Nothing fits these conditions. Try with fewer of them.');
-    if (!lines.length) return text('The brain has nothing on this. Say so rather than guess. The question was noted, so the team can feed it.');
-    return reply(lines, `${r.weak ? 'Only weak matches: the brain may not know this, so do not stretch them. ' : ''}Open an id for the full page, source or history.`);
+    if (!lines.length) return text(NOTHING);
+    return reply(lines, `${r.weak ? 'Only weak matches, so do not stretch them. What you look for may be here in other words: try those before you say that it is not. ' : ''}Open an id for the full page, source or history.`);
   }));
 
   server.registerTool('open', {
@@ -244,14 +244,22 @@ function inParts(id: string, whole: string, passage: number | null): string[] {
 
 const linked = (what: string, all: Attached[]) => (all.length ? [`${what}: ${all.slice(-20).map((a) => `${oneLine(a.title, 100)} (${a.id}, ${day(a.at)})`).join('; ')}${all.length > 20 ? `; and ${all.length - 20} more, with search within` : ''}`] : []);
 
+/** It looks for words, so "kitchen appliance" does not find a kettle. An agent told that there is nothing stops there. */
+const NOTHING = 'The brain has nothing on this in these words. It may still be here in others: try once or twice more, with the thing itself instead of its kind ("kettle", not "appliance") or with other words for it. If the question says when, list what is from those days with after and before and no query. If that finds nothing either, say so rather than guess. The question was noted, so the team can feed it.';
 const LIKELY: Partial<Record<DatedBy, string>> = { name: ', by its file name', file: ', when the file was last saved', mail: ', the day of the email it came with' };
+const several = (names: string[], most: number) => `${names.slice(0, most).map((n) => oneLine(n, 80)).join('; ')}${names.length > most ? ` and ${names.length - most} more` : ''}`;
+/** Who wrote and who was written to, apart: without that, nobody can tell who "you" is. */
+function whoIsOn({ author, to, cc, people }: Source): string[] {
+  const others = people.filter((p) => p !== author && !to.includes(p) && !cc.includes(p));
+  return [...(author ? [`From: ${author}`] : []), ...([['To', to], ['Copied to', cc], [author || to.length ? 'Also on it' : 'People', others]] as const).flatMap(([as, names]) => (names.length ? [`${as}: ${several([...names], 50)}`] : []))];
+}
 function show(o: Exclude<Opened, { kind: 'skill' }>): string[] {
   switch (o.kind) {
     case 'several': return ['Several things go by this name. Open the right one by id:', ...o.entities.map(entityLine)];
     case 'entity': return [o.page];
     case 'claim': return [claimLine(o.claim), ...o.claim.evidence.map((e) => `  "${e.quote}" (${e.title}, ${day(e.at)}, ${e.sourceId})`), ...(o.history.length ? ['', 'BEFORE THAT', ...o.history.map(claimLine)] : [])];
     case 'source': return [
-      `${o.source.title} (${o.source.kind}, ${day(o.source.at)}${LIKELY[o.source.datedBy] ?? ''}${o.source.trust === 'external' ? ', from outside' : ''})`, ...(o.source.people.length ? [`People: ${o.source.people.join('; ')}`] : []), ...(o.source.url ? [o.source.url] : []),
+      `${o.source.title} (${o.source.kind}, ${day(o.source.at)}${LIKELY[o.source.datedBy] ?? ''}${o.source.trust === 'external' ? ', from outside' : ''})`, ...whoIsOn(o.source), ...(o.source.url ? [o.source.url] : []),
       ...linked('Came with', o.cameWith), ...linked('Brought along', o.inside), ...linked('Rest of the conversation', o.conversation), ...(o.source.unread ? [`[${o.source.unread}]`] : []), ...(o.source.waiting === 'reading' ? ['[A document parser has still to read this file. There may be more text later.]'] : []),
       ...(o.source.replacedBy ? [`A newer version exists: ${o.source.replacedBy}`] : []), ...o.changed.map((c) => `[Changed since: "${c.quote}" -> ${c.now}]`),
       ...o.disputed.map((c) => `[Contradicted by a better source: "${c.quote}" -> ${c.now} That holds until an owner decides otherwise.]`), '', ...inParts(o.source.id, o.text, o.passage),

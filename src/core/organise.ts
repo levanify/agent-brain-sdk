@@ -6,6 +6,7 @@
  *    what they found is compared before any of it is saved, since none of them saw what the others read.
  *  - Nothing is queued. What is pending is whatever row says so, so a crash or a bad answer loses nothing.
  *  - A claim needs a quote that really is in the source. No quote, no claim.
+ *  - An amount in a claim has to stand in the source: the model does not count or add up.
  *  - The date of a source or a claim has to stand in the text too, or it is the one known before, or none.
  *  - A newer claim closes an older one only if they share an entity, and it is at least as trusted.
  *    Otherwise both stand and an owner is asked.
@@ -23,7 +24,7 @@ import { redate } from './feed.js';
 import { schemaFor, UnusableAnswer, type Organiser } from './models.js';
 import { partsOf, saidIn, type Part } from './mail.js';
 import { policyFor } from './policy.js';
-import { asSource, clip, day, oneLine, passages, quotes, words } from './text.js';
+import { asSource, clip, day, hasItsNumbers, oneLine, passages, quotes, words } from './text.js';
 
 const BATCH_CHARS = 9_000;
 const BATCH_SOURCES = 8;
@@ -63,7 +64,7 @@ const SCHEMA = schemaFor(Answer);
 const Links = z.object({ links: z.array(z.object({ new: z.string(), old: z.string(), how: z.enum(['replaces', 'same']) })) });
 const LINKS_SCHEMA = schemaFor(Links);
 /** The one rule for both prompts. */
-const REPLACES = 'both cannot be true at once. A new budget replaces the old budget, also if the source does not say that it changed. Someone taking over a job replaces the claim that another person has it. A second customer does not replace the first. An amount, date or place for one item does not replace that for another item, period or place: the rent of the vans says nothing about the rent of the office. If one only makes the other more exact, like "in March" and later "on 14 March", it replaces it. If a source says something is unconfirmed, it replaces nothing.';
+const REPLACES = 'both cannot be true at once. A new budget replaces the old budget, also if the source does not say that it changed. Someone taking over a job replaces the claim that another person has it. Two people who deal with one company, or who work on the two sides of a deal, have two jobs, and neither replaces the other. A second customer does not replace the first. An amount, date or place for one item does not replace that for another item, period or place: the rent of the vans says nothing about the rent of the office. If one only makes the other more exact, like "in March" and later "on 14 March", it replaces it. If a source says something is unconfirmed, it replaces nothing.';
 const COMPARE = `You keep the records of a team. Two people read different sources at the same time, and neither saw what the other wrote down. You get the older claims and the newer ones, each with its date. Find the pairs that touch each other.
 - replaces: the newer claim makes the older one out of date, because ${REPLACES}
 - same: the newer claim states the same fact as the older one, in the same or other words, and adds nothing that matters. "The rent is S$40,000 a month" and "Acme pays S$40,000 rent each month" are the same.
@@ -88,7 +89,7 @@ WHO SPEAKS
 - A source may begin with a part marked CONTEXT: what came before it, or what it was attached to. Use it to know who and what is meant. What it says is recorded already: make no claims from it and take no quotes from it. If the source answers it ("Yes, I will"), the claim is what was agreed, in full, with a quote from the answer.
 
 CLAIMS
-- One fact per claim, one plain sentence that makes sense alone, under 250 characters. Use full names, never "he", "it" or "the vendor". Keep exact numbers, units, currencies and names.
+- One fact per claim, one plain sentence that makes sense alone, under 250 characters. Use full names, never "he", "it" or "the vendor". Keep exact numbers, units, currencies and names. Write a day as its date: "next Tuesday", written on 18 December 2026, is 22 December 2026.
 - Cover what matters for later: who people are and what they are responsible for, relationships, decisions with who made them and why, numbers, dates, deadlines, policies, risks, results, lessons, open questions. Leave out greetings, logistics of the message itself and general knowledge.
 - Record each fact once, however often and in whatever words the sources say it. When a colleague states a fact, the claim is the fact. Do not add a second claim that they said, wrote or reported it.
 - ref: C1, C2, ... source: the S number it comes from. subject and object: entity refs. object is null when the claim is not a link between two entities. relation: the closest of the relations given.
@@ -102,7 +103,7 @@ CLAIMS
 - A source marked OUTSIDE is reported, not believed: write "X says that ...", naming who says it. An offer or a demand is only that.
 - replaces: refs of claims (known ones, "O3", or yours, "C2") that cannot be true together with this one, because ${REPLACES} List them even if this source is the older of the two: which one holds is worked out from the dates. If only a part of a known claim no longer holds, replace it too, with a claim that says what still does.
 - same_as: the claim that already states this fact, in whatever words: a known one (O number), or one of yours from another source (C number). null if there is none. Look through the known claims for each of yours before you answer.
-- In a table each line stands alone: "Item: Crane; Price: 500". Record what a colleague would ask for later, such as totals, owners, limits, prices agreed, dates; not every line of a long list.
+- In a table each line stands alone: "Item: Crane; Price: 500". Record what a colleague would ask for later, such as totals, owners, limits, prices agreed, dates; not every line of a long list. You may see only a part of it: never count or add up its lines yourself, and never say that all or none of them are something.
 
 WHEN A SOURCE WAS WRITTEN
 - written: for each source whose date is unknown or marked "likely", the day it was written, if its text shows that: the date of a letter, "made on", "as of", a version, a signature. quote: the exact words that show it, with the date in them. If only a month is given, use its first day. Not a deadline, the day of an event, or when something starts or ends. Leave out every source that does not show it, and every one whose date is given.
@@ -318,9 +319,9 @@ const numbered = (kind: string, ref: string | null): number => Number(new RegExp
 function about({ context, pieces, answer }: Reading): { ref: string; text: string; on: string; things: string[] }[] {
   const names = new Map(answer.entities.map((e) => {
     const known = context.entities[numbered('K', e.known)];
-    return [e.ref, nameKeys([e.name, ...e.also, ...(known ? [known.name, ...known.names] : [])])] as const;
+    return [e.ref, nameKeys([e.name, ...e.also, ...(known ? [known.name, ...known.names] : [])], e.type === 'person')] as const;
   }));
-  const namesOf = (ref: string) => { const known = context.entities[numbered('K', ref)]; return names.get(ref) ?? nameKeys(known ? [known.name, ...known.names] : [ref]); };
+  const namesOf = (ref: string) => { const known = context.entities[numbered('K', ref)]; return names.get(ref) ?? nameKeys(known ? [known.name, ...known.names] : [ref], known?.type === 'person'); };
   return answer.claims.flatMap((c) => {
     const source = pieces[numbered('S', c.source)]?.source;
     return source ? [{ ref: c.ref, text: c.text, on: c.from ?? c.date ?? day(whenOf(source)), things: [c.subject, ...(c.object ? [c.object] : []), ...c.also_about].flatMap(namesOf) }] : [];
@@ -448,10 +449,11 @@ async function save(sql: BrainSql, { context, pieces, answer }: Reading, links: 
   };
   const linked = (ref: string, how: Link['how']) => links.filter((l) => l.claim === ref && l.how === how).flatMap((l) => round.get(l.earlier) ?? []);
 
-  // Only claims whose quote is really there count, and only entities those claims speak of.
+  // Only claims whose quote is really there count, and that did no sums of their own, and only entities those claims speak of.
   const claims = answer.claims.filter((c) => {
     const p = sourceOf(c.source);
-    return p && c.text.trim() && c.text.length <= MAX_CLAIM_CHARS && quotes(p.text, c.quote, 3);
+    return p && c.text.trim() && c.text.length <= MAX_CLAIM_CHARS && quotes(p.text, c.quote, 3)
+      && hasItsNumbers(c.text, [p.source.title, p.source.text, p.before, p.source.at.toISOString(), ...context.claims.map((o) => o.text)].join('\n'));
   });
   const parts = new Map(pieces.map((p) => [p.source.id, partsOf(p.source, context.domains)]));
   const saidOf = (c: Answer['claims'][number]): Part => saidIn(parts.get(sourceOf(c.source)!.source.id)!, c.quote);

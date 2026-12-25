@@ -58,8 +58,8 @@ export interface FileOptions { key?: string | undefined; external?: boolean | un
 export async function takeFile(door: Door, name: string, bytes: Uint8Array, options: FileOptions = {}, depth = 0): Promise<FileResult> {
   const read = await readFileAs(name, bytes);
   const hash = createHash('sha256').update(bytes).digest('hex');
-  // What came in something is known by that: every mail has an "image001.png". A mail in a mail is still itself.
-  const key = short(options.key ?? (options.attachedTo && !read.key.startsWith('mail:') ? attachmentKey(options.attachedTo, name) : read.key));
+  // What came in something is known by that: every mail has an "image001.png". A mail in a mail is still itself, and so is a meeting.
+  const key = short(options.key ?? (options.attachedTo && !/^(?:mail|event):/.test(read.key) ? attachmentKey(options.attachedTo, name) : read.key));
   // Whoever sent it can write a subject of any length, or to ten thousand people.
   const lines = (all: string[] | undefined) => (all ?? []).map((l) => oneLine(l, 300)).filter(Boolean).slice(0, 5000);
   const input: FeedInput = {

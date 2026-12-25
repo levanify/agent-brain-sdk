@@ -321,6 +321,8 @@ update sources set dated_by = 'added' where kind <> 'note' and at between fed_at
 -- The day a source said it, which in a log or in minutes is not the same for all of it.
 alter table evidence add column said_at timestamptz;
 update evidence e set said_at = s.at from sources s where s.brain_id = e.brain_id and s.id = e.source_id and s.dated_by <> 'added';
+-- What is not a person is also known by its name written as one word, as in the address of a company.
+insert into names (brain_id, entity_id, key, name, source_id) select n.brain_id, n.entity_id, replace(n.key, ' ', ''), n.name, n.source_id from names n join entities e on e.brain_id = n.brain_id and e.id = n.entity_id where e.type <> 'person' and position(' ' in n.key) > 0 and n.key not like '@%' on conflict do nothing;
 create index on sources (brain_id) where to_read;
 create index on sources (brain_id) where to_screen;
 create index on sources (brain_id, thread) where thread is not null;

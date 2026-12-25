@@ -1,0 +1,648 @@
+[
+ {
+  "id": "knowledge/06db6396",
+  "ask": "How many projects have I completed since starting painting classes?",
+  "expect": "5",
+  "answer": "You've completed 5 projects since starting painting classes, according to your 9 Oct 2023 chat with the assistant. That's the latest count; an earlier 16 Aug 2023 chat mentioned 4.",
+  "turns": 3,
+  "seconds": 2.147,
+  "tokens": 12617,
+  "cost": 0.00093483,
+  "calls": [
+   "search painting classes projects completed",
+   "search painting class"
+  ],
+  "mark": "right",
+  "why": "The answer gives 5 completed projects, matching the known answer. The earlier count of 4 is mentioned only as an outdated figure."
+ },
+ {
+  "id": "knowledge/cc5ded98",
+  "ask": "How much time do I dedicate to coding exercises each day?",
+  "expect": "about two hours",
+  "answer": "You dedicate about two hours each day to coding exercises, according to what you told the assistant on 27 May 2023. That is nearly four weeks old, so your current routine may differ.",
+  "turns": 3,
+  "seconds": 2.616,
+  "tokens": 13478,
+  "cost": 0.00112457,
+  "calls": [
+   "search coding exercises daily time",
+   "search coding practice minutes per day"
+  ],
+  "mark": "right",
+  "why": "The answer says about two hours each day, which matches the known answer. The date and the note that the routine may have changed are extra detail and do not contradict it."
+ },
+ {
+  "id": "knowledge/c7dc5443",
+  "ask": "What is my current record in the recreational volleyball league?",
+  "expect": "5-2",
+  "answer": "Your most recent record in the brain is 5-2 with the Net Ninjas, as of June 30, 2023. An earlier note from June 16, 2023 had your team at 3-2, but the brain has nothing newer than June 30.",
+  "turns": 3,
+  "seconds": 2.99,
+  "tokens": 14580,
+  "cost": 0.0013786500000000004,
+  "calls": [
+   "search volleyball league record",
+   "search recreational volleyball wins losses"
+  ],
+  "mark": "right",
+  "why": "The answer gives the current record as 5-2, matching the known answer. The 3-2 record is mentioned only as an earlier, superseded one, and the date and team name are extra detail."
+ },
+ {
+  "id": "knowledge/7401057b",
+  "ask": "How many free night's stays can I redeem at any Hilton property with my accumulated points?",
+  "expect": "Two",
+  "answer": "According to your chat with the assistant on 28 May 2023, you had accumulated enough Hilton Honors points for two free night's stays at any Hilton property. The brain doesn't say whether your balance has changed since then.",
+  "turns": 3,
+  "seconds": 2.741,
+  "tokens": 13722,
+  "cost": 0.00119304,
+  "calls": [
+   "search Hilton free night points redeem",
+   "search Hilton Honors points"
+  ],
+  "mark": "right",
+  "why": "The answer says the points are enough for two free night's stays at any Hilton property, which matches the known answer. The note that the balance may have changed since then is only added detail and does not contradict it."
+ },
+ {
+  "id": "knowledge/dfde3500",
+  "ask": "What day of the week did I meet with my previous language exchange tutor Juan?",
+  "expect": "Wednesday",
+  "answer": "You met Juan on Wednesday evenings. Your 26 May 2023 chat with the assistant says your language exchange class with him was every Wednesday evening.",
+  "turns": 3,
+  "seconds": 2.775,
+  "tokens": 13329,
+  "cost": 0.0011127200000000002,
+  "calls": [
+   "search Juan language exchange tutor",
+   "search Juan meeting"
+  ],
+  "mark": "right",
+  "why": "The answer says Wednesday (evenings), which matches the known answer; the extra detail is fine."
+ },
+ {
+  "id": "knowledge/69fee5aa",
+  "ask": "How many pre-1920 American coins do I have in my collection?",
+  "expect": "38",
+  "answer": "Your brain records 37 pre-1920 American coins as of 20 May 2023. You also added a 1915-S Barber quarter on 24 May 2023, which would bring it to 38 if that quarter wasn't already in the 37.",
+  "turns": 3,
+  "seconds": 2.905,
+  "tokens": 14155,
+  "cost": 0.0012843800000000001,
+  "calls": [
+   "search pre-1920 American coins collection",
+   "search coin collection"
+  ],
+  "mark": "partly",
+  "why": "The known answer is 38. The answer leads with 37 as the recorded count and gives 38 only conditionally, if the 1915-S Barber quarter added later wasn't already counted. It finds the right pieces and mentions 38 but does not commit to it."
+ },
+ {
+  "id": "knowledge/cf22b7bf",
+  "ask": "How much weight have I lost since I started going to the gym consistently?",
+  "expect": "10 pounds",
+  "answer": "You've lost 10 pounds since you started going to the gym consistently about three months before June 21, 2023, according to your chat with the assistant that day. The brain has no other weight records to check that figure against.",
+  "turns": 3,
+  "seconds": 2.643,
+  "tokens": 12018,
+  "cost": 0.0008524,
+  "calls": [
+   "search weight gym",
+   "search weigh-in kg lbs"
+  ],
+  "mark": "right",
+  "why": "The answer states a loss of 10 pounds since starting to go to the gym consistently, which matches the known answer. The extra detail on dates and lack of other records does not contradict it."
+ },
+ {
+  "id": "knowledge/a2f3aa27",
+  "ask": "How many followers do I have on Instagram now?",
+  "expect": "1300",
+  "answer": "The most recent count in your brain is 1,250 followers, from a chat on 28 May 2023. That same chat has your own estimate of \"close to 1300,\" so the number may have changed since then.",
+  "turns": 2,
+  "seconds": 2.749,
+  "tokens": 11911,
+  "cost": 0.0008234400000000002,
+  "calls": [
+   "search Instagram followers"
+  ],
+  "mark": "wrong",
+  "why": "The known answer is 1300, but the answer gives 1,250 as the most recent count. It mentions \"close to 1300\" only as an earlier estimate, not as the current number."
+ },
+ {
+  "id": "knowledge/3ba21379",
+  "ask": "What type of vehicle model am I currently working on?",
+  "expect": "Ford F-150 pickup truck",
+  "answer": "You're most recently working on a Ford F-150 pickup truck model, according to your 30 May 2023 chat with the assistant. Before that, you were building a Ford Mustang Shelby GT350R.",
+  "turns": 3,
+  "seconds": 1.965,
+  "tokens": 13291,
+  "cost": 0.0010840300000000001,
+  "calls": [
+   "search vehicle model",
+   "search working on car"
+  ],
+  "mark": "right",
+  "why": "The answer names the Ford F-150 pickup truck as the current model, matching the known answer. The earlier Mustang Shelby GT350R is given only as a past project, so it does not conflict."
+ },
+ {
+  "id": "knowledge/10e09553",
+  "ask": "How many largemouth bass did I catch with Alex on the earlier fishing trip to Lake Michigan before the 7/22 trip?",
+  "expect": "7",
+  "answer": "You caught 7 largemouth bass with Alex on the earlier Lake Michigan trip, on 7/10 (2023). You told the assistant this in a chat on 11 Aug 2023.",
+  "turns": 3,
+  "seconds": 2.431,
+  "tokens": 14362,
+  "cost": 0.0013364100000000001,
+  "calls": [
+   "search largemouth bass Lake Michigan Alex",
+   "search fishing trip 7/22 Lake Michigan"
+  ],
+  "mark": "right",
+  "why": "The answer gives 7 largemouth bass, which matches the known answer. The added dates are extra detail."
+ },
+ {
+  "id": "knowledge/9bbe84a2",
+  "ask": "What was my previous goal for my Apex Legends level before I updated my goal?",
+  "expect": "level 100",
+  "answer": "Your previous goal was to reach level 100 in Apex Legends before the end of 2023, as you said in June 2023. By 30 September 2023 you were aiming for level 150 eventually, with it not being the main focus that weekend.",
+  "turns": 2,
+  "seconds": 2.974,
+  "tokens": 11915,
+  "cost": 0.0008532400000000001,
+  "calls": [
+   "search Apex Legends level goal"
+  ],
+  "mark": "right",
+  "why": "The answer says the previous goal was level 100, which matches the known answer. The deadline and the updated goal of level 150 are extra detail that does not conflict with it."
+ },
+ {
+  "id": "knowledge/dad224aa",
+  "ask": "What time do I wake up on Saturday mornings?",
+  "expect": "7:30 am",
+  "answer": "You usually wake up at 7:30 am on Saturdays, according to your 28 May 2023 chat with the assistant. A 24 May chat mentioned 8:30 am, but the later note is the more recent one.",
+  "turns": 3,
+  "seconds": 2.456,
+  "tokens": 12726,
+  "cost": 0.0009822400000000001,
+  "calls": [
+   "search wake up Saturday morning",
+   "search wake up time"
+  ],
+  "mark": "right",
+  "why": "The answer gives 7:30 am as the Saturday wake-up time, matching the known answer. It mentions 8:30 am only as an older, superseded note."
+ },
+ {
+  "id": "knowledge/5c40ec5b",
+  "ask": "How many times have I met up with Alex from Germany?",
+  "expect": "We've met up twice.",
+  "answer": "You've met up with Alex twice, according to your 30 Sept 2023 chat with the assistant. That chat also mentioned a planned meetup in Berlin, and the brain has no record of whether it happened.",
+  "turns": 3,
+  "seconds": 2.129,
+  "tokens": 13627,
+  "cost": 0.00116146,
+  "calls": [
+   "search Alex Germany meet",
+   "search "
+  ],
+  "mark": "right",
+  "why": "The answer says the user has met up with Alex twice, which matches the known answer. The note about a planned Berlin meetup with no record of it happening is extra detail and does not change the count."
+ },
+ {
+  "id": "knowledge/c6853660",
+  "ask": "Did I mostly recently increase or decrease the limit on the number of cups of coffee in the morning?",
+  "expect": "You increased the limit (from one cup to two cups)",
+  "answer": "You most recently increased it. On 29 May 2023 you said you were thinking of raising your morning coffee limit from one cup to two.",
+  "turns": 2,
+  "seconds": 1.657,
+  "tokens": 11586,
+  "cost": 0.0007093900000000001,
+  "calls": [
+   "search limit cups of coffee morning"
+  ],
+  "mark": "right",
+  "why": "The answer says the limit was most recently increased, from one cup to two, which matches the known answer. The date and the \"thinking of raising\" wording are extra detail and do not contradict it."
+ },
+ {
+  "id": "knowledge/ba61f0b9",
+  "ask": "How many women are on the team led by my former manager Rachel?",
+  "expect": "6",
+  "answer": "Your brain has 6 women on Rachel's team of 10, from your 20 July 2023 chat. An earlier chat from 18 January 2023 said half, or 5 of 10, so the more recent figure is likely the current one.",
+  "turns": 3,
+  "seconds": 2.37,
+  "tokens": 12873,
+  "cost": 0.00101478,
+  "calls": [
+   "search Rachel team",
+   "search Rachel manager"
+  ],
+  "mark": "right",
+  "why": "The answer gives 6 women on Rachel's team as the current figure, which matches the known answer. The earlier figure of 5 is mentioned only as older and superseded."
+ },
+ {
+  "id": "knowledge/42ec0761",
+  "ask": "Do I have a spare screwdriver for opening up my laptop?",
+  "expect": "Yes",
+  "answer": "Yes, according to a note from your chat with the assistant on 15 Aug 2023, you have a spare screwdriver from when you organised your computer desk, which you can use to open your laptop. The note doesn't say whether it's the right tip type (such as Torx or Pentalobe) for your laptop model, so check that before you start.",
+  "turns": 3,
+  "seconds": 2.437,
+  "tokens": 12826,
+  "cost": 0.00101569,
+  "calls": [
+   "search screwdriver",
+   "search laptop repair toolkit"
+  ],
+  "mark": "right",
+  "why": "The answer says yes, there is a spare screwdriver that can be used to open the laptop, which matches the known answer. The note about checking the tip type is extra detail and does not contradict it."
+ },
+ {
+  "id": "knowledge/26bdc477",
+  "ask": "How many trips have I taken my Canon EOS 80D camera on?",
+  "expect": "five",
+  "answer": "You have taken your Canon EOS 80D on five trips, according to your 30 May 2023 chat with the assistant. That is the latest figure in the brain, so it may be out of date.",
+  "turns": 3,
+  "seconds": 2.4,
+  "tokens": 13286,
+  "cost": 0.0010982,
+  "calls": [
+   "search Canon EOS 80D camera trip",
+   "search 80D"
+  ],
+  "mark": "right",
+  "why": "The answer says five trips, which matches the known answer. The date and the note that it may be out of date are extra detail and do not contradict it."
+ },
+ {
+  "id": "knowledge/0977f2af",
+  "ask": "What new kitchen gadget did I invest in before getting the Air Fryer?",
+  "expect": "Instant Pot",
+  "answer": "The brain doesn't say you invested in any other kitchen gadget before the Air Fryer. The only purchase it records is the Air Fryer itself, bought on 2023-05-20, from your chat with the assistant on 21 May 2023.",
+  "turns": 4,
+  "seconds": 2.881,
+  "tokens": 17906,
+  "cost": 0.0008901800000000001,
+  "calls": [
+   "search Air Fryer",
+   "search kitchen gadget invest",
+   "search bought kitchen appliance purchase"
+  ],
+  "mark": "wrong",
+  "why": "The known answer is the Instant Pot. The answer never names it and instead says no other kitchen gadget purchase before the Air Fryer is recorded."
+ },
+ {
+  "id": "knowledge/07741c45",
+  "ask": "Where do I currently keep my old sneakers?",
+  "expect": "in a shoe rack in my closet",
+  "answer": "Your most recent note, from 26 May 2023, says you planned to store your old sneakers in a shoe rack because they were taking up space. Earlier, on 20 May, you said you had been keeping them under your bed, so the brain doesn't confirm whether the move happened.",
+  "turns": 3,
+  "seconds": 2.263,
+  "tokens": 13056,
+  "cost": 0.00106152,
+  "calls": [
+   "search old sneakers",
+   "search sneakers storage"
+  ],
+  "mark": "partly",
+  "why": "The answer mentions the shoe rack, but only as a plan, and says it is not confirmed whether the sneakers moved from under the bed. It also leaves out that the rack is in the closet. The known answer states they are in a shoe rack in the closet."
+ },
+ {
+  "id": "temporal-/b46e15ee",
+  "ask": "What charity event did I participate in a month ago?",
+  "expect": "the 'Walk for Hunger' charity event",
+  "answer": "A month ago, around 19 March 2023, you took part in the Walk for Hunger charity event, a 5-kilometre walk that raised money for the local food bank.",
+  "turns": 3,
+  "seconds": 2.285,
+  "tokens": 14828,
+  "cost": 0.00141963,
+  "calls": [
+   "search charity event",
+   "search charity fundraiser volunteer run walk donation"
+  ],
+  "mark": "right",
+  "why": "The answer names the Walk for Hunger charity event, which matches the known answer. The date, distance and food bank details are extra and do not contradict it."
+ },
+ {
+  "id": "temporal-/2ebe6c92",
+  "ask": "Which book did I finish a week ago?",
+  "expect": "'The Nightingale' by Kristin Hannah",
+  "answer": "You finished *The Nightingale* by Kristin Hannah on 31 January 2023, exactly a week ago. Your notes also say you were halfway through *The Song of Achilles* at the end of January, but they don't record when you finished it.",
+  "turns": 3,
+  "seconds": 2.75,
+  "tokens": 12652,
+  "cost": 0.00101042,
+  "calls": [
+   "search finished book",
+   "search book finished reading"
+  ],
+  "mark": "right",
+  "why": "The answer names The Nightingale by Kristin Hannah as the book finished a week ago, matching the known answer. The note about The Song of Achilles is extra detail and does not contradict it."
+ },
+ {
+  "id": "temporal-/gpt4_e061b84g",
+  "ask": "I mentioned participating in a sports event two weeks ago. What was the event?",
+  "expect": "The company's annual charity soccer tournament.",
+  "answer": "Two weeks ago (around 17 June 2023) you took part in your company's annual charity soccer tournament. The brain has a chat from that day where you said you were playing in it that day.",
+  "turns": 3,
+  "seconds": 2.768,
+  "tokens": 12750,
+  "cost": 0.00102657,
+  "calls": [
+   "search sports event race marathon tournament",
+   "search participated event competition"
+  ],
+  "mark": "right",
+  "why": "The answer names the company's annual charity soccer tournament, which matches the known answer. The date and chat reference are only added detail."
+ },
+ {
+  "id": "knowledge/89941a94",
+  "ask": "Before I purchased the gravel bike, do I have other bikes in addition to my mountain bike and my commuter bike?",
+  "expect": "Yes. (You have a road bike too.)",
+  "answer": "Before the gravel bike, your brain lists four bikes: a road bike, a mountain bike, a commuter bike, and a hybrid bike you bought shortly before 29 May 2023. It doesn't mention a gravel bike at all, so I can't confirm when you bought it or whether it's a separate bike.",
+  "turns": 3,
+  "seconds": 2.798,
+  "tokens": 14585,
+  "cost": 0.0014115500000000001,
+  "calls": [
+   "search bike",
+   "search gravel bike purchase"
+  ],
+  "mark": "right",
+  "why": "The known answer is yes, there were other bikes. The answer conveys this by listing a road bike (and a hybrid) alongside the mountain and commuter bikes before the gravel bike. Its caveat is only about the gravel bike's purchase date and does not deny the other bikes."
+ },
+ {
+  "id": "temporal-/gpt4_d6585ce9",
+  "ask": "Who did I go with to the music event last Saturday?",
+  "expect": "my parents",
+  "answer": "I couldn't find a record of who you went with to a music event last Saturday (April 15, 2023). The only related notes are from an April 15 chat where you talked about the Panorama Music Festival, and you said you were interested in it, but nothing says you attended or who came with you.",
+  "turns": 4,
+  "seconds": 3.673,
+  "tokens": 21355,
+  "cost": 0.0014154500000000002,
+  "calls": [
+   "search music event",
+   "search concert gig festival show",
+   "search went with went to the festival concert"
+  ],
+  "mark": "wrong",
+  "why": "The known answer is \"my parents\". The answer says no record was found of who the user went with, so the companions are missing entirely."
+ },
+ {
+  "id": "temporal-/gpt4_1e4a8aec",
+  "ask": "What gardening-related activity did I do two weeks ago?",
+  "expect": "planting 12 new tomato saplings",
+  "answer": "Two weeks ago (April 21, 2023), you planted 12 new tomato saplings, and that day you also asked the assistant about watering tomatoes during a dry spell.",
+  "turns": 3,
+  "seconds": 2.456,
+  "tokens": 14281,
+  "cost": 0.0013317300000000002,
+  "calls": [
+   "search gardening",
+   "search garden planting weeding compost"
+  ],
+  "mark": "right",
+  "why": "The answer says the user planted 12 new tomato saplings two weeks ago, which matches the known answer in full. The date and the note about watering are extra detail and do not conflict with it."
+ },
+ {
+  "id": "temporal-/71017277",
+  "ask": "I received a piece of jewelry last Saturday from whom?",
+  "expect": "my aunt",
+  "answer": "The brain has no record of you receiving a piece of jewelry last Saturday (4 March 2023). The only item it has from that day is a crystal chandelier from an aunt, which you mentioned in a chat on 4 March.",
+  "turns": 5,
+  "seconds": 3.925,
+  "tokens": 18526,
+  "cost": 0.0011244800000000002,
+  "calls": [
+   "search jewelry",
+   "search necklace bracelet ring earrings gift",
+   "search jewelry received gift",
+   "search jewellery necklace ring bracelet earrings"
+  ],
+  "mark": "wrong",
+  "why": "The known answer is that the jewelry came from the user's aunt. The answer says there is no record of any jewelry received that day. It mentions an aunt only as the giver of a different item, a crystal chandelier, and never says the jewelry came from her."
+ },
+ {
+  "id": "temporal-/gpt4_59149c78",
+  "ask": "I mentioned that I participated in an art-related event two weeks ago. Where was that event held at?",
+  "expect": "The Metropolitan Museum of Art.",
+  "answer": "You attended the Ancient Civilizations exhibit at the Metropolitan Museum of Art on January 15, 2023, which is about two and a half weeks before today (February 1). The brain has no other art event from around two weeks ago.",
+  "turns": 3,
+  "seconds": 2.495,
+  "tokens": 14631,
+  "cost": 0.00138622,
+  "calls": [
+   "search art event exhibition gallery",
+   "search art opening venue"
+  ],
+  "mark": "right",
+  "why": "The answer names the Metropolitan Museum of Art as the location of the event, which matches the known answer. The exhibit name and date are extra detail."
+ },
+ {
+  "id": "temporal-/gpt4_e414231f",
+  "ask": "Which bike did I fixed or serviced the past weekend?",
+  "expect": "road bike",
+  "answer": "Over the past weekend (March 18-19), you upgraded the pedals on your **road bike** to Shimano Ultegra clipless pedals, according to your March 19 chat. Your mountain bike's flat-tire fix was on March 15, which was before that weekend.",
+  "turns": 3,
+  "seconds": 3.075,
+  "tokens": 13884,
+  "cost": 0.00128271,
+  "calls": [
+   "search bike fixed serviced repair",
+   "search bike service"
+  ],
+  "mark": "right",
+  "why": "The answer names the road bike as the one worked on over the past weekend, matching the known answer. It mentions the mountain bike only to rule it out as before that weekend."
+ },
+ {
+  "id": "temporal-/gpt4_f420262d",
+  "ask": "What was the airline that I flied with on Valentine's day?",
+  "expect": "American Airlines",
+  "answer": "You flew American Airlines on Valentine's Day: your 14 Feb 2023 chat notes an American flight from LAX to JFK that was delayed 2 hours by bad weather. The same day's chat also has a JetBlue Boston–Fort Lauderdale trip, but that was for a later flight.",
+  "turns": 3,
+  "seconds": 3.818,
+  "tokens": 17950,
+  "cost": 0.0021243,
+  "calls": [
+   "search Valentine's day flight airline",
+   "search flight booking February 14"
+  ],
+  "mark": "right",
+  "why": "The answer names American Airlines as the airline flown on Valentine's Day, matching the known answer. The JetBlue trip is mentioned only as a different, later flight, so it does not contradict this."
+ },
+ {
+  "id": "temporal-/gpt4_4929293b",
+  "ask": "What was the the life event of one of my relatives that I participated in a week ago?",
+  "expect": "my cousin's wedding",
+  "answer": "You were a bridesmaid at a cousin's wedding, which you mentioned in a chat with the assistant on 15 June 2023. The brain doesn't record the exact date of the wedding itself.",
+  "turns": 3,
+  "seconds": 3.173,
+  "tokens": 13648,
+  "cost": 0.0012452499999999998,
+  "calls": [
+   "search wedding funeral birthday family event",
+   "search family relative celebration ceremony"
+  ],
+  "mark": "right",
+  "why": "The answer identifies the event as a cousin's wedding, in which the user took part as a bridesmaid. This matches the known answer. The note about the exact date not being recorded does not contradict it."
+ },
+ {
+  "id": "temporal-/gpt4_468eb064",
+  "ask": "Who did I meet with during the lunch last Tuesday?",
+  "expect": "Emma",
+  "answer": "You had lunch with Emma, a freelance writer, on Tuesday 11 April 2023, according to your chat with the assistant that day. You said she is now a potential collaborator on a project you're working on. The brain has no other record of who attended that lunch.",
+  "turns": 3,
+  "seconds": 2.81,
+  "tokens": 11602,
+  "cost": 0.00081521,
+  "calls": [
+   "search lunch",
+   "search lunch meeting"
+  ],
+  "mark": "right",
+  "why": "The answer names Emma as the person met at lunch on Tuesday, which matches the known answer. The rest is added detail."
+ },
+ {
+  "id": "temporal-/9a707b82",
+  "ask": "I mentioned cooking something for my friend a couple of days ago. What was it?",
+  "expect": "a chocolate cake",
+  "answer": "You baked a chocolate cake for your friend's birthday party the weekend before April 10, using a new online recipe that included espresso powder. Your April 10 chat with the assistant is the source.",
+  "turns": 3,
+  "seconds": 2.3,
+  "tokens": 12286,
+  "cost": 0.00090903,
+  "calls": [
+   "search cooking friend",
+   "search cook dinner for friend"
+  ],
+  "mark": "right",
+  "why": "The answer says the user baked a chocolate cake for their friend, which matches the known answer. The rest is extra detail."
+ },
+ {
+  "id": "temporal-/gpt4_fa19884d",
+  "ask": "What is the artist that I started to listen to last Friday?",
+  "expect": "a bluegrass band that features a banjo player",
+  "answer": "The brain doesn't name the artist. On Friday, 31 March 2023, you told the assistant you had recently discovered a bluegrass band with a banjo player and had started enjoying its music, but the band's name isn't in the chat (source: s_64c47b6454e1a10c).",
+  "turns": 4,
+  "seconds": 4.318,
+  "tokens": 27700,
+  "cost": 0.00260731,
+  "calls": [
+   "search started listening artist",
+   "search listening to music artist",
+   "open s_64c47b6454e1a10c"
+  ],
+  "mark": "right",
+  "why": "The answer identifies the artist as a bluegrass band with a banjo player that the user started enjoying on that Friday, which is all the known answer gives. Noting that the band's name isn't recorded does not conflict with it."
+ },
+ {
+  "id": "temporal-/6e984302",
+  "ask": "I mentioned an investment for a competition four weeks ago? What did I buy?",
+  "expect": "I got my own set of sculpting tools.",
+  "answer": "The brain has no record of an investment you made for a competition four weeks ago. The closest entry is a 4 Mar 2023 chat where you were considering a local art competition with a sculpture category and said you'd been experimenting with polymer clay and resin, but it doesn't mention buying anything.",
+  "turns": 3,
+  "seconds": 2.785,
+  "tokens": 12859,
+  "cost": 0.00104992,
+  "calls": [
+   "search investment competition",
+   "search bought shares invest competition"
+  ],
+  "mark": "wrong",
+  "why": "The known answer is that the user bought their own set of sculpting tools. The answer says there is no record of any purchase and never mentions sculpting tools."
+ },
+ {
+  "id": "temporal-/eac54add",
+  "ask": "What was the significant buisiness milestone I mentioned four weeks ago?",
+  "expect": "I signed a contract with my first client.",
+  "answer": "Four weeks ago (around 1 March 2023), you told the assistant you had just signed a contract with your first freelance client. That is the most likely milestone you meant. The brain also has you launching your website on 10 February, but that was about seven weeks ago.",
+  "turns": 5,
+  "seconds": 4.071,
+  "tokens": 21224,
+  "cost": 0.00149233,
+  "calls": [
+   "search milestone",
+   "search significant business milestone",
+   "search launched signed first client revenue milestone achieved",
+   "search milestone"
+  ],
+  "mark": "right",
+  "why": "The answer says the user had just signed a contract with their first freelance client four weeks ago, which matches the known answer. The website launch is mentioned only as an earlier event and ruled out by its date."
+ },
+ {
+  "id": "temporal-/gpt4_b5700ca0",
+  "ask": "Where did I attend the religious activity last week?",
+  "expect": "the Episcopal Church",
+  "answer": "You attended the Maundy Thursday service at the Episcopal Church, as you mentioned in a chat on 6 April 2023.",
+  "turns": 3,
+  "seconds": 2.462,
+  "tokens": 11784,
+  "cost": 0.00081888,
+  "calls": [
+   "search church service worship",
+   "search religious mass temple mosque synagogue prayer"
+  ],
+  "mark": "right",
+  "why": "The answer names the Episcopal Church as the place, which matches the known answer. The Maundy Thursday service and the chat date are extra detail."
+ },
+ {
+  "id": "temporal-/gpt4_8279ba03",
+  "ask": "What kitchen appliance did I buy 10 days ago?",
+  "expect": "a smoker",
+  "answer": "I couldn't find anything in the brain about a kitchen appliance you bought around 2023/03/15 (10 days ago). Searches for kitchen appliances, purchases and receipts from that period came back empty, so if you tell me what it was, I can note it.",
+  "turns": 5,
+  "seconds": 3.976,
+  "tokens": 17052,
+  "cost": 0.00087609,
+  "calls": [
+   "search bought kitchen appliance purchase order receipt",
+   "search purchase kitchen appliance blender toaster microwave oven coffee maker",
+   "search kitchen appliance bought",
+   "search purchase order receipt"
+  ],
+  "mark": "wrong",
+  "why": "The known answer is a smoker. The answer says it found nothing about a kitchen appliance purchase and never names a smoker."
+ },
+ {
+  "id": "temporal-/4dfccbf8",
+  "ask": "What did I do with Rachel on the Wednesday two months ago?",
+  "expect": "I started taking ukulele lessons with Rachel.",
+  "answer": "On Wednesday, 1 February 2023, you chatted with the assistant about your ukulele lessons with your friend Rachel, where you said you were struggling with fingerpicking. The brain has no other record of what you did with Rachel that day.",
+  "turns": 3,
+  "seconds": 4.078,
+  "tokens": 11999,
+  "cost": 0.00095401,
+  "calls": [
+   "search Rachel",
+   "search Rachel Wednesday"
+  ],
+  "mark": "partly",
+  "why": "The answer names ukulele lessons with Rachel, but only as the topic of a chat that day. It does not say the user started the lessons then, and it says there is no other record of what they did with Rachel."
+ },
+ {
+  "id": "temporal-/0bc8ad93",
+  "ask": "I mentioned visiting a museum two months ago. Did I visit with a friend or not?",
+  "expect": "No, you did not visit with a friend.",
+  "answer": "The brain doesn't say definitively. Two months before 11 March 2023 is around January, and the only museum visit I can find from then is a lecture at the History Museum on 11 January 2023, which doesn't mention a companion. The friend was on the Science Museum behind-the-scenes tour, which was recorded in October 2022, and your Natural History Museum tour in February 2023 was with your dad.",
+  "turns": 3,
+  "seconds": 3.342,
+  "tokens": 15505,
+  "cost": 0.00162598,
+  "calls": [
+   "search museum visit",
+   "search museum"
+  ],
+  "mark": "partly",
+  "why": "The known answer is a plain \"No\". The answer finds a museum visit from about two months earlier, notes that no companion is mentioned, and places the friend on a different visit, all of which points to \"no\". But it says the matter isn't definitive and never states that the user did not go with a friend."
+ },
+ {
+  "id": "temporal-/gpt4_68e94288",
+  "ask": "What was the social media activity I participated 5 days ago?",
+  "expect": "You participated in a social media challenge called #PlankChallenge.",
+  "answer": "Five days ago (15 March 2023), you took part in the #PlankChallenge, a social media challenge, and mentioned it in a chat with the assistant that day. The brain has no other social media activity from that date.",
+  "turns": 3,
+  "seconds": 2.22,
+  "tokens": 12089,
+  "cost": 0.0008787900000000002,
+  "calls": [
+   "search social media",
+   "search post twitter linkedin instagram facebook"
+  ],
+  "mark": "right",
+  "why": "The answer names the #PlankChallenge and says it was a social media challenge the user took part in, which is all the known answer gives. The date and chat details are extra and do not conflict with it."
+ }
+]

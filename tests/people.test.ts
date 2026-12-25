@@ -158,6 +158,23 @@ describe('what an email says about "you" and "I"', () => {
   });
 });
 
+it('a company is one, whether its name is two words or the one in its address', async () => {
+  const model = new Scripted();
+  const { brain } = await newBrain(db, { organiser: model });
+  await brain.feed({ key: 'a', title: 'Lease', text: 'Harrow Bay Logistics rents a yard.', at: '2026-01-01' });
+  model.say(answer([{ ref: 'E1', name: 'Harrow Bay Logistics', also: ['Harrow Bay'] }], [{ ref: 'C1', subject: 'E1', text: 'Harrow Bay Logistics rents a yard.', quote: 'Harrow Bay Logistics rents a yard' }]));
+  await brain.tend({ skills: false });
+  await brain.feed({ key: 'b', title: 'Staff', text: 'We have 57 people.', author: 'Mei <mei@harrowbay.example>', at: '2026-01-02' });
+  model.say((p: string) => { expect(p).toMatch(/K\d+\. Harrow Bay Logistics/); return answer([{ ref: 'E1', name: 'Harrowbay' }], [{ ref: 'C1', subject: 'E1', text: 'Harrowbay has 57 people.', quote: 'We have 57 people' }]); });
+  await brain.tend({ skills: false });
+  expect((await brain.entities()).map((e) => [e.name, e.claims])).toEqual([['Harrow Bay Logistics', 2]]);
+  // Only the first word is the same: that is for an owner to say.
+  await brain.feed({ key: 'c', title: 'Staff', text: 'Kestrel Bay sells rope. Kestrelbay Marine sells sails.', at: '2026-01-03' });
+  model.say(answer([{ ref: 'E1', name: 'Kestrel Bay' }, { ref: 'E2', name: 'Kestrelbay Marine' }], [{ ref: 'C1', subject: 'E1', text: 'Kestrel Bay sells rope.', quote: 'Kestrel Bay sells rope' }, { ref: 'C2', subject: 'E2', text: 'Kestrelbay Marine sells sails.', quote: 'Kestrelbay Marine sells sails' }]));
+  await brain.tend({ skills: false });
+  expect((await brain.entities()).length).toBe(3);
+});
+
 describe('a claim', () => {
   it('is kept when the organiser names what it is about by the known one\'s number or by its name', async () => {
     const { brain } = await told(

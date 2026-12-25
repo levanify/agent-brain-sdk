@@ -210,9 +210,16 @@ async function invitation(bytes: Uint8Array, name: string): Promise<Read> {
   const when = (v: string | undefined) => v?.replace(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z?))?$/, (_, y, m, d, h, min, _s, z) => `${y}-${m}-${d}${h ? ` ${h}:${min}${z ? ' UTC' : ''}` : ''}`);
   const one = (e: ReturnType<typeof fields>, n: string) => e.find((f) => f.name === n)?.value;
   const people = [...new Set(events.flat().filter((f) => f.name === 'ORGANIZER' || f.name === 'ATTENDEE').map(who))].slice(0, 500);
-  const start = when(events[0] && one(events[0], 'DTSTART'))?.slice(0, 10);
+  const [only] = events;
+  const start = dated(when(only && one(only, 'DTSTART'))?.slice(0, 10));
+  // Written when it was last changed. A calendar that is saved as a file may put the day of saving there: then it is from the day it was held.
+  const changed = when(only && (one(only, 'LAST-MODIFIED') ?? one(only, 'DTSTAMP')))?.replace(' UTC', 'Z').replace(' ', 'T');
+  const written = [changed && !Number.isNaN(Date.parse(changed)) ? new Date(changed) : undefined, start].filter((d) => d !== undefined).sort((a, b) => a.getTime() - b.getTime())[0];
+  const uid = only && events.length === 1 ? one(only, 'UID') : undefined;
   return {
-    kind: 'meeting', title: (events.length === 1 && one(events[0]!, 'SUMMARY')) || stem(name), people, ...(dated(start) && dated(start)! < new Date() ? { at: dated(start)! } : {}),
+    kind: 'meeting', title: (events.length === 1 && one(events[0]!, 'SUMMARY')) || stem(name), people, ...(written && written < new Date() ? { at: written } : {}),
+    // The same meeting, moved or called off, is a new version of it and not a second meeting.
+    ...(uid ? { key: `event:${sha([uid, one(only!, 'RECURRENCE-ID') ?? ''].join('|')).slice(0, 32)}` } : {}),
     text: events.map((e) => [`# ${one(e, 'SUMMARY') ?? 'Event'}${one(e, 'STATUS') === 'CANCELLED' ? ' (cancelled)' : ''}`, `When: ${when(one(e, 'DTSTART')) ?? 'not given'}${one(e, 'DTEND') ? ` to ${when(one(e, 'DTEND'))}` : ''}`,
       ...(one(e, 'LOCATION') ? [`Where: ${one(e, 'LOCATION')}`] : []), ...e.filter((f) => f.name === 'ORGANIZER').map((f) => `Organiser: ${who(f)}`), ...(e.some((f) => f.name === 'ATTENDEE') ? [`Invited: ${e.filter((f) => f.name === 'ATTENDEE').map(who).join('; ')}`] : []),
       ...(one(e, 'DESCRIPTION') ? ['', one(e, 'DESCRIPTION')!] : [])].join('\n')).join('\n\n'),

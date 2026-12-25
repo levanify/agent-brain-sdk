@@ -92,7 +92,9 @@ export const isForward = (title: string): boolean => /^(?:\s*\[(?:external|ext)\
 /** The part a quote is from: the best trusted that holds it, or the least when it runs across several. */
 export function saidIn(parts: Part[], quote: string): Part {
   const byTrust = [...parts].sort((a, b) => b.trust - a.trust || Number(b.own) - Number(a.own));
-  return byTrust.find((p) => quotes(p.text, quote, 1)) ?? byTrust.at(-1)!;
+  const least = byTrust.at(-1)!;
+  // An answer between the lines it answers was given when the mail was written.
+  return byTrust.find((p) => quotes(p.text, quote, 1)) ?? { ...least, at: parts.find((p) => p.own && p.text.trim())?.at ?? least.at };
 }
 
 interface Line { depth: number; text: string }

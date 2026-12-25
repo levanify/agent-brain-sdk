@@ -88,7 +88,7 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
     return { id: same.id, status: 'unchanged' };
   }
 
-  const old = (await sql.query<{ id: SourceId; version: number }>(`select id, version from sources where brain_id = $1 and key = $2 and replaced_by is null`, [sql.brainId, input.key])).rows[0];
+  let old = (await sql.query<{ id: SourceId; version: number; at: Date; trust: Trust }>(`select id, version, at, trust from sources where brain_id = $1 and key = $2 and replaced_by is null`, [sql.brainId, input.key])).rows[0];
   const id = ctx.file?.id ?? newId('source');
   const line = (s: string) => oneLine(clean(s, 300));
   const title = line(input.title) || 'Untitled';
@@ -101,6 +101,12 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
   // A file is no better known than the mail it came with, whoever its own properties name.
   const own = trustOf({ ...input, author: author ?? undefined }, ctx.domains);
   const trust = carrier ? Math.min(carrier.trust, input.kind === 'email' ? own : carrier.trust) as Trust : own;
+  let { key } = input;
+  if (old && key.startsWith('event:')) {
+    // An invitation that came late says what was planned before. And an outsider who knows of a meeting cannot move the team's.
+    if (trust < old.trust) { key = `${key}#${hash.slice(0, 12)}`; old = undefined; }
+    else if (at < old.at) { await attach(old.id, true); return { id: old.id, status: 'unchanged' }; }
+  }
   let thread: string | null = null;
   if (input.kind === 'email' && input.key.startsWith('mail:')) {
     const refs = input.thread.map(mailKey);
@@ -114,7 +120,7 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
   await sql.query(
     `insert into sources (brain_id, id, key, version, kind, title, author, people, at, url, text, text_hash, trust, why, fed_by, sent_to, copied_to, thread, file_name, media_type, file_size, file_hash, stored, unread, to_read, to_screen, dated_by, organised_at)
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, case when $28 then now() end)`,
-    [sql.brainId, id, input.key, (old?.version ?? 0) + 1, input.kind, title, author, people, at, input.url ?? null, text, hash, trust, clean(input.why, 500), ctx.memberId, to, cc, thread,
+    [sql.brainId, id, key, (old?.version ?? 0) + 1, input.kind, title, author, people, at, input.url ?? null, text, hash, trust, clean(input.why, 500), ctx.memberId, to, cc, thread,
       ctx.file?.name ?? null, ctx.file?.type ?? null, ctx.file?.size ?? null, ctx.file?.hash ?? null, Boolean(ctx.file?.id), unread, Boolean(ctx.toRead), toScreen, day.by, !text && !ctx.toRead]);
   if (ctx.file?.id) await sql.query('delete from loose_files where brain_id = $1 and id = $2', [sql.brainId, id]);
   if (old) {

@@ -234,3 +234,16 @@ function pieces(block: string, max: number): string[] {
   if (rest) out.push(rest);
   return out;
 }
+
+/** "1,250.50", "1.250,50" and "1 250.5" are one number. */
+const numbersIn = (text: string): number[] => (text.normalize('NFKC').replace(/(?<=\d)[.,'\u202f ](?=\d{3}(?!\d))/g, '').replace(/(?<=\d),(?=\d)/g, '.').match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+/**
+ * Are the amounts in this sentence taken from the source, and not counted or added up by whoever wrote it? "1.2 million"
+ * may stand there as 1,200,000. Small numbers and years are let through: they come from dates and from words like "three".
+ */
+export function hasItsNumbers(sentence: string, source: string): boolean {
+  const asked = numbersIn(sentence).filter((n) => n > 31 && !(n >= 1900 && n < 2100 && Number.isInteger(n)));
+  if (!asked.length) return true;
+  const there = new Set(numbersIn(source));
+  return asked.every((n) => [0, 2, 3, 6, 9, -2, -3, -6, -9].some((power) => there.has(Number((n * 10 ** power).toPrecision(12)))));
+}

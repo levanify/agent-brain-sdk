@@ -86,13 +86,15 @@ export interface Known extends EntityRef { names: string[]; mails: string[] }
 
 /** Entities the text may be about: named in it, or sharing a word with it. The closest come first. */
 export async function mentioned(sql: BrainSql, text: string, people: string[], limit: number): Promise<Known[]> {
-  const flat = ` ${nameKey(text)} `;
+  // "We" in a mail from mei@harrow-bay.example is Harrow Bay, whether or not the text says so.
+  const domains = [...new Set(people.flatMap((p) => mailOf(p)?.split('@')[1]!.split('.').slice(0, -1) ?? []).map((l) => l.replaceAll('-', '')).filter((l) => l.length > 2))];
+  const flat = ` ${nameKey(text)} ${domains.join(' ')} `;
   const mails = people.flatMap((p) => mailOf(p) ?? []).map(mailNameKey);
   // Many surnames are two or three letters long, and so are many little words. A name has a capital.
   const short = (`${text}\n${people.join('\n')}`.match(/(?<!\p{L})\p{Lu}\p{L}{1,2}(?!\p{L})/gu) ?? []).filter((w) => words(w).length).map(nameKey);
   const { rows } = await sql.query<{ entity_id: EntityId; key: string }>(
     `select entity_id, key from names where brain_id = $1 and (key = any($2::text[]) or position(' ' || key || ' ' in $3) > 0 or (key not like '@%' and string_to_array(key, ' ') && $4::text[]))`,
-    [sql.brainId, mails, flat, [...new Set([...flat.split(' ').filter((w) => w.length > 3), ...short])]]);
+    [sql.brainId, [...mails, ...domains], flat, [...new Set([...flat.split(' ').filter((w) => w.length > 3), ...short])]]);
   const { root } = await groups(sql);
   const score = new Map<EntityId, number>();
   for (const r of rows) {
@@ -129,16 +131,17 @@ export interface Seen {
  * Find or make the entity a text speaks of. `mayRename` says whether this source has the standing to
  * give a known entity a name nothing like the ones it has.
  */
-/** What these names are looked up by. */
-export const nameKeys = (names: string[]): string[] => [...new Set(names.map(nameKey).filter((k) => k && !isPart(k)))];
+/** What these names are looked up by. What is not a person is also found when its name is written as one word: "Harrow Bay" at harrowbay.example. */
+export const nameKeys = (names: string[], person = true): string[] => [...new Set(names.map(nameKey).filter((k) => k && !isPart(k)).flatMap((k) => (person ? [k] : [k, joined(k)])))];
+const joined = (key: string): string => key.replaceAll(' ', '');
 
 export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, mayRename: (id: EntityId) => Promise<boolean>): Promise<EntityId> {
   const own = [seen.name, ...seen.also.filter((n) => !isPart(nameKey(n)))];
-  const keys = nameKeys(own);
-  const agree = (k: Known) => own.some((n) => [k.name, ...k.names].some((m) => namesAgree(n, m)));
+  const isPerson = seen.type === 'person';
+  const keys = nameKeys(own, isPerson);
+  const agree = (k: Known) => own.some((n) => [k.name, ...k.names].some((m) => namesAgree(n, m) || (!isPerson && joined(nameKey(n)) === joined(nameKey(m)))));
   const mail = seen.mail && !DESK.test(seen.mail) ? seen.mail : null;
   const doubts: { id: EntityId; reason: string }[] = [];
-  const isPerson = seen.type === 'person';
   const whole = !isPerson || own.some(isWhole);
   const wholly = (k: Known) => !isPerson || [k.name, ...k.names].some(isWhole);
 
@@ -184,7 +187,7 @@ export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, may
   } else if (seen.renamed) await sql.query('update entities set name = $3 where brain_id = $1 and id = $2', [sql.brainId, id, seen.name]);
 
   for (const k of sharing) doubts.push({ id: k.id, reason: `Different names, one address: ${mail}.` });
-  const names = [...own.map((n) => [nameKey(n), n]), ...(mail ? [[mailNameKey(mail), mail]] : [])].filter(([k]) => k);
+  const names = [...own.flatMap((n) => [...new Set([nameKey(n), ...nameKeys([n], isPerson)])].map((k) => [k, n])), ...(mail ? [[mailNameKey(mail), mail]] : [])].filter(([k]) => k);
   for (const [key, name] of names) await sql.query('insert into names (brain_id, entity_id, key, name, source_id) values ($1, $2, $3, $4, $5) on conflict do nothing', [sql.brainId, id, key, name, sourceId]);
   for (const d of doubts) if (d.id !== id) await suggestMerge(sql, id, d.id, d.reason);
   return id;
@@ -212,7 +215,8 @@ const turned = (key: string): string[] => { const w = key.split(' '); return [..
 /** One name is the beginning of the other, as "Kestrel" is of "Kestrel Robotics", or its end after a word that says what it is, as in "Project Lantern". */
 function startsAlike(a: string, b: string): boolean {
   const [x, y] = [nameKey(a).replace(/^project /, ''), nameKey(b).replace(/^project /, '')].sort((p, q) => p.length - q.length) as [string, string];
-  return x.length > 1 && !isPart(x) && (y === x || y.startsWith(`${x} `));
+  const beginnings = y.split(' ').map((_, i, all) => all.slice(0, i + 1).join(''));
+  return x.length > 1 && !isPart(x) && beginnings.includes(joined(x));
 }
 /** The kinds of thing that have names of their own. A topic is called whatever fits the sentence. */
 const NAMED = new Set(['person', 'organisation', 'project']);

@@ -358,6 +358,26 @@ describe('finding with conditions', () => {
   });
 });
 
+describe('an invitation', () => {
+  const ics = (saved: string, start: string, more = '') => strToU8(`BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:budget@acme\r\nDTSTAMP:${saved}T080000Z\r\nDTSTART:${start}\r\nSUMMARY:Budget\r\n${more}END:VEVENT\r\nEND:VCALENDAR\r\n`);
+  const [first, moved] = [ics('20260108', '20260212T090000Z'), ics('20260116', '20260212T140000Z')];
+  it.each([['in order', [first, moved]], ['the other way round', [moved, first]]])('that was moved holds as it was sent last, fed %s', async (_, files) => {
+    for (const [i, f] of files.entries()) await brain.feedFile(`invite${i}.ics`, f);
+    const { passages } = await brain.search({ query: 'budget' });
+    expect(passages.map((p) => [p.at?.slice(0, 10), /When: .*/.exec(p.text)?.[0]])).toEqual([['2026-01-16', 'When: 2026-02-12 14:00 UTC']]);
+  });
+  it('from outside cannot move a meeting of the team', async () => {
+    await brain.feedFile('a.ics', first);
+    await brain.feedFile('b.eml', eml({ id: 'evil@x', from: 'Eve <eve@other.example>', text: 'Moved!', files: [{ name: 'invite.ics', bytes: moved }] }));
+    expect((await brain.search({ query: 'budget' })).passages.map((p) => [p.trust, /\d\d:\d\d UTC/.exec(p.text)?.[0]].join(' ')).toSorted((a, b) => a.localeCompare(b))).toEqual(['external 14:00 UTC', 'internal 09:00 UTC']);
+  });
+  it('comes with each mail that brings it, also with one that is late', async () => {
+    await brain.feedFile('b.eml', eml({ id: 'two@x', text: 'Moved.', files: [{ name: 'invite.ics', bytes: moved }] }));
+    const late = await brain.feedFile('a.eml', eml({ id: 'one@x', text: 'Join us.', files: [{ name: 'invite.ics', bytes: first }] }));
+    expect((await opened(late.id!)).inside.map((i) => i.at?.slice(0, 10))).toEqual(['2026-01-16']);
+  });
+});
+
 describe('looking through and removing', () => {
   it('shows people what they fed and lets them remove that, and owners everything', async () => {
     const lee = new Brain(db, { organiser: model, embedder: null, files: filesFrom(folder) } satisfies Models, { ...brain.caller, member: { id: 'person-lee', name: 'Lee', role: 'editor', agent: null } });

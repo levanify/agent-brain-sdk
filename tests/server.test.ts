@@ -68,6 +68,16 @@ describe('an agent', () => {
     const found = (await call('search', { query: 'inspection drones' })).text;
     expect(found).toMatch(/Kestrel Robotics makes inspection drones\. .*Kestrel intro, 5 Jan 2026, s_/);
     expect((await call('open', { id: 'Kestrel Robotics' })).text).toContain('## Products');
+    expect(found).toMatch(/drones\. \(said 5 Jan 2026\)/);
+  });
+  it('sees whom an email was written to, and when nobody knows how old something is', async () => {
+    const { call } = await agent(keys.editor);
+    const fed = (await call('feed', { items: [{ key: 'mail:<you@acme>', kind: 'email', title: 'Corvane', author: 'Mei <mei@acme.example>', to: ['Nadia <nadia@acme.example>'], cc: ['Arjun <arjun@acme.example>'], at: '2026-01-05', text: 'You take over the Corvane account.' },
+      { key: 'doc:loose', kind: 'document', title: 'Loose page', text: 'The Tidewater code is on the blue card.' }] })).text;
+    expect((await call('search', { query: 'Corvane account' })).text).toContain('by Mei <mei@acme.example>, to Nadia <nadia@acme.example>,');
+    expect((await call('open', { id: /Corvane: added \((s_\w+)/.exec(fed)![1] })).text).toMatch(/From: Mei .*\nTo: Nadia .*\nCopied to: Arjun /);
+    expect(fed).toContain('its date stays unknown');
+    expect((await call('search', { query: 'Tidewater code' })).text).toContain('Loose page (document, date unknown');
   });
   it('can read every part of a source too long to show at once', async () => {
     const { call } = await agent(keys.editor);

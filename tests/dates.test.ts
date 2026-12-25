@@ -128,6 +128,13 @@ describe('the date of a fact', () => {
   });
 });
 
+it('an answer between the lines it answers is of the day of the mail', async () => {
+  await brain.feed({ key: 'mail:3', kind: 'email', title: 'Re: Film', author: 'Dan <dan@foss.example>', at: '2025-05-05', text: '> What does a roll of film cost?\n6.40 pounds.\n> And how fast?\nTwo days.' });
+  model.say(answer([{ ref: 'E1', name: 'Foss Films' }], [{ ref: 'C1', subject: 'E1', text: 'Dan says a roll of film costs 6.40 pounds.', quote: 'What does a roll of film cost? 6.40 pounds.' }]));
+  await brain.tend({ skills: false });
+  expect(await dates()).toEqual({ 'Dan says a roll of film costs 6.40 pounds.': '2025-05-05' });
+});
+
 describe('a file that came with a mail', () => {
   const mail = (name: string, bytes: Uint8Array) => strToU8(`From: Mei <mei@acme.example>\r\nSubject: Papers\r\nMessage-ID: <p@x>\r\nDate: Mon, 05 May 2025 10:00:00 +0000\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="b"\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\nHere it is.\r\n--b\r\nContent-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename="${name}"\r\n\r\n${Buffer.from(bytes).toString('base64')}\r\n--b--\r\n`);
   it('has its own date if it shows one, and else that of the mail', async () => {

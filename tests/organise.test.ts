@@ -15,6 +15,17 @@ const claims = async (brain: Awaited<ReturnType<typeof newBrain>>['brain'], name
 };
 
 describe('claims', () => {
+  it('may not hold an amount that the organiser worked out itself', async () => {
+    const model = new Scripted();
+    const { brain } = await newBrain(db, { organiser: model });
+    const quote = 'HB-1,Kestrel,Delivered';
+    await brain.feed({ key: 'list', title: 'Shipments', at: '2026-01-05', text: `Shipment,Customer,Status\n${quote}\nHB-2,Kestrel,Held\nThey weigh 1,250.50 kg and are worth S$1,200,000, about 40% more than in 2025.` });
+    const said = ['Kestrel has 749 shipments, all delivered.', 'The shipments weigh 1250.5 kg.', 'They are worth S$1.2 million.', 'They are worth 40% more than in 2025.', 'Kestrel had two shipments on 5 January 2026.', 'Kestrel has 90 shipments.'];
+    model.say(answer([{ ref: 'E1', name: 'Kestrel' }], said.map((text, i) => ({ ref: `C${i + 1}`, subject: 'E1', text, quote }))));
+    const r = await brain.tend({ skills: false });
+    expect((await brain.look({ show: 'facts' })).claims.map((c) => c.text).toSorted((a, b) => a.localeCompare(b))).toEqual(said.slice(1, 5).toSorted((a, b) => a.localeCompare(b)));
+    expect(r.organised?.dropped).toBe(2);
+  });
   it('need a quote that is really in the source', async () => {
     const model = new Scripted().say(answer([{ ref: 'E1', name: 'Kestrel' }, { ref: 'E2', name: 'Ghost' }], [
       { ref: 'C1', subject: 'E1', text: 'Kestrel has 34 people.', quote: 'We have **34** people' },
