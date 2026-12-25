@@ -111,7 +111,7 @@ export class Brain {
   }
 
   entities(options: { type?: string | undefined; limit?: number | undefined } = {}): Promise<Entity[]> { return this.in((sql) => listEntities(sql, { type: options.type, limit: Math.min(options.limit ?? 200, 1000) })); }
-  graph(limit = 80): Promise<Drawing> { return this.in((sql) => drawing(sql, limit)); }
+  graph(options: { sources?: number | undefined; crowded?: boolean | undefined } = {}): Promise<Drawing> { return this.in((sql) => drawing(sql, options)); }
   sources(limit = 100): Promise<Source[]> { return this.in((sql) => latestSources(sql, limit)); }
   skills(): Promise<Skill[]> { return this.in((sql) => listSkills(sql, ['approved'])); }
   terms(): Promise<Term[]> { return this.in(listTerms); }

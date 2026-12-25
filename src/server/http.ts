@@ -149,7 +149,7 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
   one.get('/open/:id', async (c) => c.json(await c.var.brain.open(c.req.param('id'))));
   one.get('/related', async (c) => { const q = z.object({ from: z.string().min(1), to: z.string().optional(), hops: z.coerce.number().int().min(1).max(3).optional() }).parse(c.req.query()); return c.json(await c.var.brain.related(q.from, q)); });
   one.get('/entities', async (c) => c.json({ entities: await c.var.brain.entities(z.object({ type: z.string().optional(), limit: z.coerce.number().int().min(1).max(1000).optional() }).parse(c.req.query())) }));
-  one.get('/graph', async (c) => c.json(await c.var.brain.graph()));
+  one.get('/graph', async (c) => { const q = z.object({ sources: z.coerce.number().int().min(1).max(100).optional(), crowded: z.stringbool().optional() }).parse(c.req.query()); return c.json(await c.var.brain.graph(q)); });
   one.get('/sources', async (c) => c.json({ sources: await c.var.brain.sources(500) }));
   one.get('/skills', async (c) => c.json({ skills: await c.var.brain.skills() }));
   one.get('/gaps', async (c) => c.json({ gaps: await c.var.brain.gaps() }));

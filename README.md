@@ -307,6 +307,8 @@ Agents are told whose word counts: the team's about the team, a firm's about its
 
 For people, yes. For agents, we could not show it. On 28 questions that take two to four emails to answer, agents got 26 to 27 with the tool that walks the links, 27 without it, and 26 with search only ([evals/links](evals/links)). In 252 questions on real mail they never used it. They search again instead.
 
+People see it on the Map page of the dashboard. On those 1,000 real emails all of it, 1,066 things and 2,525 links, is a tangle. So the page shows the links that two or more sources support, and leaves out what is linked to almost everything, such as the owner of the mailbox. Both can be changed there. Open one thing to see its links and the words behind them, or ask how two things are linked.
+
 ## Not there yet
 
 - **No connectors of its own** to Microsoft 365 or Google. Feeding goes through people's agents.

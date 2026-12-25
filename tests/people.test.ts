@@ -265,6 +265,36 @@ describe('a claim', () => {
     for (const s of await brain.sources()) await brain.erase(s.id);
     expect(await brain.overview()).toMatchObject({ entities: 0, claims: 0 });
   });
+  it('is drawn with how many sources each link has, and without what is linked to everything', async () => {
+    const pair = (a: string, b: string, text: string, more: object = {}): [string, () => unknown] => [text, () => answer([{ ref: 'E1', name: a }, { ref: 'E2', name: b, ...more }], [{ ref: 'C1', subject: 'E1', object: 'E2', text, quote: text }])];
+    // Sam deals with 24 firms. Two of them also deal with each other, as two mails say, and two more only through a city.
+    const firms = ['Acme', 'Borealis', 'Corvid', 'Dunlin', 'Egret', 'Fulmar', 'Gannet', 'Heron', 'Ibis', 'Jacana', 'Kestrel', 'Lapwing', 'Merlin', 'Nightjar', 'Osprey', 'Petrel', 'Quail', 'Redstart', 'Siskin', 'Tern', 'Umbrella', 'Vireo', 'Wagtail', 'Yaffle'];
+    const { brain } = await told(...firms.map((f) => pair('Sam Reed', f, `Sam Reed deals with ${f}.`)),
+      pair('Acme', 'Borealis', 'Acme buys from Borealis.'), pair('Acme', 'Borealis', 'Acme owes Borealis money.'), pair('Corvid', 'Borealis', 'Corvid rents from Borealis.'));
+    const names = (g: Awaited<ReturnType<Brain['graph']>>) => { const of = new Map(g.nodes.map((n) => [n.id, n.name])); return g.links.map((l) => [[of.get(l.from), of.get(l.to)].toSorted((a, b) => a!.localeCompare(b!)).join(' and '), l.sources]); };
+    const g = await brain.graph();
+    expect(g).toMatchObject({ sources: 1, crowded: [{ name: 'Sam Reed' }], all: { nodes: 25, links: 26 } });
+    expect(names(g)).toEqual([['Acme and Borealis', 2], ['Borealis and Corvid', 1]]);
+    expect(names(await brain.graph({ sources: 2 }))).toEqual([['Acme and Borealis', 2]]);
+    expect(await brain.graph({ sources: 3 })).toMatchObject({ nodes: [], links: [] });
+    expect((await brain.graph({ crowded: true })).links).toHaveLength(26);
+    // A claim that no longer holds is no link.
+    const old = (await brain.search({ query: 'Corvid rents' })).claims.find((c) => c.text.startsWith('Corvid'))!;
+    await brain.correct(old.id, { wrong: true });
+    expect(names(await brain.graph())).toEqual([['Acme and Borealis', 2]]);
+  });
+  it('two are linked around a city where that is possible, and through it where it is not', async () => {
+    const pair = (a: string, b: string, type: string, text: string): [string, () => unknown] => [text, () => answer([{ ref: 'E1', name: a }, { ref: 'E2', name: b, type }], [{ ref: 'C1', subject: 'E1', object: 'E2', text, quote: text }])];
+    const { brain, model } = await told(pair('Acme', 'Oslo', 'place', 'Acme sits in Oslo.'), pair('Borealis', 'Oslo', 'place', 'Borealis sits in Oslo.'));
+    const way = async () => (await brain.related('Acme', { to: 'Borealis' })).links.map((l) => l.claim.text);
+    expect(await way()).toEqual(['Acme sits in Oslo.', 'Borealis sits in Oslo.']);
+    const add = async ([text, reply]: [string, () => unknown]) => { await brain.feed(mail(text)); model.next = [reply]; await brain.tend({ skills: false }); };
+    await add(pair('Acme', 'Corvid', 'organisation', 'Acme owns Corvid.'));
+    await add(pair('Corvid', 'Dunlin', 'organisation', 'Corvid hired Dunlin.'));
+    await add(pair('Dunlin', 'Borealis', 'organisation', 'Dunlin supplies Borealis.'));
+    expect(await way()).toEqual(['Acme owns Corvid.', 'Corvid hired Dunlin.', 'Dunlin supplies Borealis.']);
+    expect((await brain.related('Acme', { to: 'Oslo' })).links).toHaveLength(1);
+  });
   it('said twice in one reading is one claim with both sources', async () => {
     const model = new Scripted();
     const { brain } = await newBrain(db, { organiser: model });

@@ -59,6 +59,7 @@ This is the list to check work against before calling it done.
       (`evals/longmem.ts`), a help centre (`evals/more`).
 - [x] False claims planted by outsiders: an agent does not repeat them, and still believes real changes. (`evals/planted`)
 - [x] Whether a graph helps agents, measured. (`evals/links`)
+- [x] A map of the people and things and how they are linked, on the dashboard: all of it, one thing, or the way between two. (`web/map.js`, `tests/map.test.ts`)
 - [x] The earlier benchmarks run again after each larger change.
 - [x] Every test can be repeated: ours are in the repo, the others are fetched by one command, always the same version.
       ([evals/README.md](../evals/README.md))

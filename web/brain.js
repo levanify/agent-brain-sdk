@@ -1,7 +1,7 @@
 /** The pages of one brain: ask, look around, feed, decide. */
 import { filters, look, removing } from './audit.js';
 import { api as call, day, doing, h, likely, plural, spaced, toast, top } from './dom.js';
-import { kind, map } from './map.js';
+import { chain, draw, kind, ring, spread } from './map.js';
 
 /**
  * One function per page. All of them, and every button on them, belong to the brain in `me` (its overview: who is asking,
@@ -56,10 +56,60 @@ export function pagesOf(me, show) {
       r.more.length > 0 && h('section', h('h2', 'Also mentioned in'), h('ul.list', r.more.map((p) => h('li', sourceLink(p.sourceId, p.title), h('span.soft', `, ${day(p.at)}${p.trust === 'external' ? ', from outside' : ''}`)))))];
     },
 
-    async map() {
-      const g = await api('GET', '/graph');
-      return [top('Map', 'The best-connected people, organisations, projects and things. Point at one to see its links, open it to read about it.'),
-        g.nodes.length ? h('div.scroll', map(g, (id) => go(`thing/${id}`))) : h('p', 'Nothing is linked yet. Feed the brain some mail or notes first.')];
+    /** The whole map, one thing (`of`), or the way from one to another (`of` and `to`). The address says which, so Back works. */
+    async map(query) {
+      const [of, other, sources, crowded] = [query.get('of') ?? '', query.get('to') ?? '', query.get('sources') ?? '', query.get('crowded') === '1'];
+      const { entities } = await api('GET', '/entities?limit=1000');
+      const here = (id) => go(`map?of=${encodeURIComponent(id)}`);
+      const named = (e) => h(`a.of.${kind(e.type)}`, { href: to(`map?of=${e.id}`) }, e.name);
+      // Of two with one name, the better known. The page of either says who else is called that.
+      const idOf = (name) => entities.find((e) => e.name.toLowerCase() === name.trim().toLowerCase())?.id ?? name.trim();
+      const nameOf = (id) => entities.find((e) => e.id === id)?.name ?? id;
+      const form = h('form.finder', { role: 'search', onsubmit: (e) => {
+        e.preventDefault();
+        const [a, b] = [form.elements.of.value, form.elements.to.value].map(idOf);
+        go(a || b ? `map?of=${encodeURIComponent(a || b)}${a && b ? `&to=${encodeURIComponent(b)}` : ''}` : 'map');
+      } }, h('label', 'Find', h('input', { name: 'of', list: 'things', autocomplete: 'off', value: of && nameOf(of) })), h('label', 'How is it linked to ', h('span.soft', '(optional)'), h('input', { name: 'to', list: 'things', autocomplete: 'off', value: other && nameOf(other) })),
+      h('datalist', { id: 'things' }, entities.map((e) => h('option', { value: e.name }))), h('button.go', 'Show'), of && h('a.button', { href: to('map') }, 'Whole map'));
+      const page = (about, picture, count, side) => [top('Map', about), form,
+        h('div.two.wide', h('div.sheet', h('div.legend', ['person', 'organisation', 'project', 'thing'].map((k) => h(`span.of.${k}`, k === 'thing' ? 'Other' : `${k[0].toUpperCase()}${k.slice(1)}`)), h('span.soft', count)), picture), h('div.beside', side))];
+
+      if (of && other) {
+        const { from, to: goal, links } = await api('GET', `/related?from=${encodeURIComponent(of)}&to=${encodeURIComponent(other)}`);
+        const which = [from, goal].find((e) => e.length > 1);
+        if (which) return [top('Map', 'Several share this name. Which one?'), form, h('ul.list', which.map((e) => h('li', named(e), h('div.soft.small', e.also.join(', ')))))];
+        if (!links.length) return [top('Map', 'How two are linked'), form, h('p', from[0]?.id === goal[0]?.id ? 'These are one and the same.' : `Nothing here links ${from[0].name} and ${goal[0].name}.`)];
+        // Each claim of the way is about the thing before it and the one after it.
+        const about = links.map(({ claim: c }) => [c.subject, c.object, ...c.also].filter(Boolean));
+        const steps = [from[0], ...about.map((a, i) => (i + 1 < about.length ? a.find((x) => about[i + 1].some((y) => y.id === x.id) && x.id !== from[0].id) : null) ?? goal[0])];
+        const way = { nodes: steps, links: links.map((_l, i) => ({ from: steps[i].id, to: steps[i + 1].id, sources: links[i].claim.evidence.length })) };
+        return page('How the two are linked, and why each step is there. The more steps, the more it may be chance.', draw(chain(way), way.links, here, 'all'), plural(links.length, 'step'),
+          links.map(({ claim: c }, i) => h('section', h('h2', named(steps[i]), h('span.soft', ' and '), named(steps[i + 1])), h('ul.claims', claim(c)))));
+      }
+      if (of) {
+        const o = await api('GET', `/open/${encodeURIComponent(of)}`);
+        if (o.kind === 'several') return [top('Map', 'Several share this name. Which one?'), form, h('ul.list', o.entities.map((e) => h('li', named(e), h('div.soft.small', e.also.join(', ')))))];
+        const near = new Map();
+        for (const c of o.claims) if (c.status !== 'past') for (const x of [c.subject, c.object, ...c.also]) if (x && x.id !== o.entity.id) {
+          const n = near.get(x.id) ?? { x, claims: [], by: new Set() };
+          near.set(x.id, n);
+          n.claims.push(c);
+          for (const e of c.evidence) n.by.add(e.sourceId);
+        }
+        const best = [...near.values()].sort((a, b) => b.by.size - a.by.size || b.claims.length - a.claims.length).slice(0, 36);
+        const one = { nodes: [o.entity, ...best.map((n) => n.x)], links: best.map((n) => ({ from: o.entity.id, to: n.x.id, sources: n.by.size })) };
+        return page('What one thing is linked to. A thicker line has more sources.', draw(ring(o.entity, one), one.links, here, 'all'), near.size > best.length ? `The ${best.length} strongest of ${plural(near.size, 'link')}` : plural(near.size, 'link'),
+          [h('section', h('h2', o.entity.name), h('p.soft', [spaced(o.entity.type), plural(o.entity.claims, 'claim')].join(', ')), h('p', h('a', { href: to(`thing/${o.entity.id}`) }, 'Open its page'))),
+            best.slice(0, 12).map((n) => h('section', h('h2', named(n.x)), h('ul.claims', n.claims.slice(0, 3).map((c) => claim(c))), n.claims.length > 3 && h('p.soft.small', `and ${plural(n.claims.length - 3, 'more claim')}`)))]);
+      }
+      const g = await api('GET', `/graph?${new URLSearchParams({ ...(sources && { sources }), ...(crowded && { crowded: 'true' }) })}`);
+      if (!g.all.links) return [top('Map', 'How people, organisations, projects and things are linked.'), h('p', 'Nothing is linked yet. Feed the brain some mail or notes first.')];
+      const again = (over) => { const q = new URLSearchParams(Object.entries({ sources: String(g.sources), crowded: crowded ? '1' : '', ...over }).filter(([, v]) => v)); go(`map?${q}`); };
+      const nameOn = new Map(g.nodes.map((n) => [n.id, n]));
+      form.append(h('label', 'Show links with', h('select', { onchange: (e) => again({ sources: e.target.value }) }, [...new Set([1, 2, 3, 5, g.sources])].sort((a, b) => a - b).map((n) => h('option', { value: n, selected: n === g.sources }, `${plural(n, 'source')} or more`)))),
+        ...(g.crowded.length ? [h('label.check', h('input', { type: 'checkbox', checked: crowded, onchange: (e) => again({ crowded: e.target.checked ? '1' : '' }) }), ` Also ${g.crowded.map((c) => c.name).join(', ')}, linked to almost everything`)] : []));
+      return page('The people, organisations, projects and things that several sources link. Open one to see its links and why.', g.nodes.length ? draw(spread(g), g.links, here) : h('p', 'No link has that many sources.'), `${g.nodes.length.toLocaleString('en-GB')} of ${plural(g.all.nodes, 'thing')}, ${g.links.length.toLocaleString('en-GB')} of ${plural(g.all.links, 'link')}`,
+        [h('section', h('h2', 'The strongest links'), h('ul.list', g.links.slice(0, 14).map((l) => h('li', named(nameOn.get(l.from)), h('span.soft', ' and '), named(nameOn.get(l.to)), h('div.soft.small', plural(l.sources, 'source'))))))]);
     },
 
     async things(query) {

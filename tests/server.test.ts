@@ -53,6 +53,14 @@ async function agent(key: string, path = '/mcp') {
   return { client, call, tools };
 }
 
+it('gives the map to whoever may read the brain, and refuses what makes no sense', async () => {
+  const graph = await send('GET', at('/graph?sources=2&crowded=true'), as(sofia));
+  expect(graph.status).toBe(200);
+  expect(await graph.json()).toMatchObject({ sources: 2, crowded: [], nodes: [], links: [] });
+  expect((await send('GET', at('/graph?sources=0'), as(sofia))).status).toBe(400);
+  expect((await send('GET', at('/graph'), as(zed))).status).toBeGreaterThanOrEqual(403);
+});
+
 describe('an agent', () => {
   it('feeds, then finds what it fed, with the source', async () => {
     const { call } = await agent(keys.editor);

@@ -51,6 +51,7 @@ A relationship is a claim between two entities, so the graph is already in the c
 - On 500 enterprise-style questions, plain word search (BM25) scored 74.7, the best graph system 66.2, and Microsoft's GraphRAG 45.9. The graph systems used 7 to 35 million tokens to build, word search none ([2607.26497](https://arxiv.org/abs/2607.26497)).
 - Graphs help with several-step questions by a few points in those papers. In ours they did not: 26 to 27 of 28 right with `related`, 27 without, 26 with search only (`evals/links`). The agent searches again and joins the steps itself. The firm in that test is small, 150 mails, so this may differ where one thing has hundreds of links.
 - On 1,000 real emails 73% of the links rest on one email, and two in three only say `related_to`. So a path of three steps is often a coincidence.
+- So the map draws only links with two sources or more, once at least 30 things are left that way, and hides whatever is linked to over a tenth of all things (and to at least 20). A path between two goes around cities and around anything with more than 150 claims, if it can: "both are in Houston" explains nothing.
 
 *Would change it:* questions about the shape of the whole graph, such as communities or influence.
 
