@@ -5,6 +5,7 @@ import { AccessError, type People } from '@agent-access/client';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '../src/core/db.js';
+import { filesFrom } from '../src/core/files.js';
 import { createApp } from '../src/server/http.js';
 import { due } from '../src/server/worker.js';
 import { answer, crew, newBrain, ORIGIN, Scripted, testDb } from './helpers.js';
@@ -33,7 +34,7 @@ beforeAll(async () => {
   db = await testDb();
   const webDir = await mkdtemp(join(tmpdir(), 'brain-web-'));
   await writeFile(join(webDir, 'index.html'), '<h1>hello</h1>');
-  app = await createApp({ db, models: { organiser: model, embedder: null }, people, origin: ORIGIN, webDir });
+  app = await createApp({ db, models: { organiser: model, embedder: null, files: filesFrom(await mkdtemp(join(tmpdir(), 'brain-files-'))) }, people, origin: ORIGIN, webDir });
   emerging = await made(mei, { name: 'Emerging tech', domains: ['acme.example'] });
   await shares(mei, emerging, arjun.in(acme), 'editor');
   await shares(mei, emerging, sofia.in(acme), 'viewer');
@@ -97,6 +98,28 @@ describe('an agent', () => {
     await call('feeding_plan', { done: id });
     expect((await call('feeding_plan')).text).toMatch(/last finished \d{4}-/);
   });
+  it('sends a whole file by a link, and gets the original back by another, without its key', async () => {
+    const { call } = await agent(keys.editor);
+    const link = (text: string) => /http:\/\/brain\.test(\/files\/[\w-]+)/.exec(text)![1]!;
+    const up = link((await call('feed', { files: true })).text);
+    const bytes = new TextEncoder().encode('Berth,Crane\n4,K118\n');
+    const [fed] = [await (await send('POST', `${up}?name=berths.csv`, {}, bytes)).json() as { id: string; status: string }];
+    expect(fed.status).toBe('added');
+    // Who may only read gets the original too: it is what they can read anyway.
+    const down = link((await (await agent(keys.viewer)).call('open', { id: fed.id })).text);
+    const got = await send('GET', down);
+    expect(new Uint8Array(await got.arrayBuffer())).toEqual(bytes);
+    // Saved, never shown as a page of ours, whatever is in it.
+    expect(got.headers.get('content-disposition')).toMatch(/^attachment; filename="berths\.csv"/);
+    expect(got.headers.get('content-security-policy')).toContain('sandbox');
+    // A link does its one errand, and only for a while.
+    expect((await send('GET', up)).status).toBe(400);
+    expect((await send('POST', `${down}?name=x.txt`, {}, bytes)).status).toBe(400);
+    expect((await send('GET', `/files/${'a'.repeat(32)}`)).status).toBe(404);
+    await db.admin.query(`update tickets set expires_at = now() - interval '1 second'`);
+    expect((await send('GET', down)).status).toBe(404);
+    expect((await send('POST', `${up}?name=x.txt`, {}, bytes)).status).toBe(404);
+  });
   it('that may only read is offered only reading, whether its person or the brain says so', async () => {
     const reading = ['open', 'related', 'search'];
     const readOnly = people.allow(mei.id, { scopes: ['read'] });
@@ -109,7 +132,8 @@ describe('an agent', () => {
   it('cannot decide, share, erase or delete, even for an owner', async () => {
     const { sources } = await (await send('GET', at('/sources'), by(keys.owner))).json() as { sources: { id: string }[] };
     const tries = [['GET', '/review'], ['POST', '/review', { id: 'm_1', approve: true }], ['GET', '/sharing'], ['POST', '/sharing', { principal: zed.in(acme), role: 'viewer' }],
-      ['DELETE', `/sources/${sources[0]!.id}`], ['PATCH', '', { name: 'Mine' }], ['POST', '/terms', { of: 'entity', name: 'vessel', about: 'A ship' }], ['DELETE', '']] as const;
+      ['DELETE', `/sources/${sources[0]!.id}`], ['PATCH', '', { name: 'Mine' }], ['POST', '/terms', { of: 'entity', name: 'vessel', about: 'A ship' }], ['DELETE', ''],
+      ['PUT', '/policies/mine', { filters: [] }], ['PUT', '/policies/brain', { filters: [] }], ['POST', '/allow', { key: 'mail:x' }], ['DELETE', '/claims/c_1111111111111111']] as const;
     for (const [m, p, b] of tries) expect([p, (await send(m, at(p), by(keys.owner), b)).status]).toEqual([p, 403]);
     expect((await send('POST', '/v1/brains', by(keys.owner), { name: 'Mine' })).status).toBe(403);
     expect((await send('GET', '/v1/connecting', by(keys.owner))).status).toBe(403);
@@ -293,6 +317,34 @@ describe('people', () => {
     expect((await send('DELETE', `/v1/brains/${id}`, as(mei))).status).toBe(200);
     expect((await send('GET', `/v1/brains/${id}/overview`, as(mei))).status).toBe(404);
     for (const table of ['shares', 'sources', 'claims', 'people']) expect((await db.admin.query(`select 1 from ${table} where brain_id = $1`, [id])).count).toBe(0);
+  });
+  it('look through what is there, set rules for what they bring, and remove it with what is linked', async () => {
+    const id = await made(mei, { name: 'Looked after', domains: ['acme.example'] });
+    await shares(mei, id, arjun.in(acme), 'editor');
+    await shares(mei, id, sofia.in(acme), 'viewer');
+    const here = (path: string) => `/v1/brains/${id}${path}`;
+    const get = async <T>(who: { cookie: string }, path: string) => await (await send('GET', here(path), as(who))).json() as T;
+    const eml = (n: number, more = '') => new TextEncoder().encode(`From: Pat <pat@kestrel.example>\r\nSubject: Part ${n}\r\nMessage-ID: <p${n}@kestrel>\r\n${more}\r\nPart ${n} is here.\r\n`);
+    const first = await (await send('POST', here('/files?name=1.eml'), as(arjun), eml(1))).json() as { id: string };
+    await send('POST', here('/files?name=2.eml'), as(arjun), eml(2, 'In-Reply-To: <p1@kestrel>\r\nReferences: <p1@kestrel>\r\n'));
+    interface Seen { total: number; sources: { title: string; fedByName: string }[]; leftOut: { key: string; reason: string }[] }
+    expect(await get<Seen>(mei, '/look?show=emails&words=part')).toMatchObject({ total: 2, sources: [{ fedByName: 'Arjun' }, {}] });
+    expect((await get<Seen>(mei, '/look?mine=true')).total).toBe(0);
+
+    expect((await send('PUT', here('/policies/brain'), as(arjun), { filters: [] })).status).toBe(403);
+    expect((await send('PUT', here('/policies/mine'), as(sofia), { filters: [] })).status).toBe(403);
+    expect((await send('PUT', here('/policies/mine'), as(arjun), { filters: [{ do: 'leave_out', from: ['kestrel.example'] }] })).status).toBe(200);
+    expect(await (await send('POST', here('/files?name=3.eml'), as(arjun), eml(3))).json()).toMatchObject({ status: 'left_out', id: null });
+    const [out] = (await get<Seen>(arjun, '/look?show=left_out')).leftOut;
+    expect((await get<Seen>(sofia, '/look?show=left_out')).leftOut).toEqual([]);
+    await send('POST', here('/allow'), as(arjun), { key: out!.key });
+    expect(await (await send('POST', here('/files?name=3.eml'), as(arjun), eml(3))).json()).toMatchObject({ status: 'added' });
+
+    expect((await get<{ around: unknown[] }>(arjun, `/sources/${first.id}/linked`)).around).toHaveLength(1);
+    expect((await send('DELETE', here(`/sources/${first.id}`), as(sofia))).status).toBe(403);
+    expect((await send('DELETE', here(`/sources/${first.id}`), as(arjun))).status).toBe(200);
+    expect((await get<Seen>(mei, '/look')).sources.map((x) => x.title)).toEqual(['Part 3']);
+    await send('DELETE', here(''), as(mei));
   });
   it('upload files as they are', async () => {
     const eml = new TextEncoder().encode('From: Pat <pat@kestrel.example>\r\nTo: mei@acme.example\r\nSubject: Quote\r\nMessage-ID: <q1@kestrel>\r\nDate: Tue, 06 Jan 2026 10:00:00 +0000\r\n\r\nThe price is S$9,000.\r\n');

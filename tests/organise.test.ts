@@ -226,6 +226,18 @@ describe('who is who', () => {
 });
 
 describe('the worker', () => {
+  it('stops after what it is busy with when the server stops, and goes on at once when it is back', async () => {
+    const stop = new AbortController();
+    const model = new Scripted();
+    const { brain } = await newBrain(db, { organiser: model, callsAtOnce: 1 });
+    // Far more than fits in one call.
+    for (let i = 1; i <= 6; i++) await brain.feed(mail(i, MEI, `Crane ${i} came. ${'It lifts boxes all day long. '.repeat(900)}`));
+    model.say(() => { stop.abort(); return answer([], []); });
+    await expect(brain.tend({ skills: false, signal: stop.signal })).rejects.toThrow(/abort/i);
+    expect(model.asked).toHaveLength(1);
+    expect((await brain.tend({ skills: false })).organised!.sources).toBeGreaterThan(3);
+    expect((await brain.look()).sources.every((s) => s.organised)).toBe(true);
+  });
   it('keeps everything pending when the model fails, and waits before trying again', async () => {
     const model = new Scripted().say(() => { throw new Error('server down'); });
     const { brain } = await newBrain(db, { organiser: model });

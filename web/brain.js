@@ -1,4 +1,5 @@
 /** The pages of one brain: ask, look around, feed, decide. */
+import { filters, look, removing } from './audit.js';
 import { api as call, day, doing, h, plural, spaced, toast, top } from './dom.js';
 import { kind, map } from './map.js';
 
@@ -33,6 +34,8 @@ export function pagesOf(me, show) {
       h('button.quiet', { 'aria-expanded': 'false', onclick: toggle(quotes) }, c.evidence.length === 1 ? 'Show the source' : `Show ${c.evidence.length} sources`),
       c.status !== 'past' && may('editor') && h('button.quiet', { 'aria-expanded': 'false', onclick: toggle(form) }, 'Correct')), quotes, form);
   }
+
+  const kit = { me, may, api, go, show, sourceLink, claim };
 
   // Pages
 
@@ -83,24 +86,20 @@ export function pagesOf(me, show) {
         merged.length > 0 && [h('h2', 'Includes'), h('ul.list', merged.map((m) => h('li.apart', m.name, may('owner') && h('button.quiet', { onclick: doing(async () => { await api('POST', `/entities/${m.id}/separate`); toast('Separated.'); show(); }) }, 'Separate'))))]))];
     },
 
-    async sources() {
-      const { sources } = await api('GET', '/sources');
-      return [top('Sources', 'Every email, meeting and document, kept word for word.'),
-        sources.length ? h('ul.list.sheet', sources.map((s) => h('li.apart', h('div', sourceLink(s.id, s.title), h('div.soft.small', [s.author, s.trust === 'external' && 'from outside', !s.organised && 'not organised yet'].filter(Boolean).join(', '))), h('span.soft.small', `${spaced(s.kind)}, ${day(s.at)}`)))) : h('p', 'Nothing has been fed yet. ', h('a', { href: to('feeding') }, 'Feed the brain'), '.')];
-    },
+    sources: (query) => look(kit, query),
+    filters: () => filters(kit),
 
     async source(_q, id) {
-      const { source: s, text, claims, changed, disputed } = await api('GET', `/open/${encodeURIComponent(id)}`);
-      const erase = h('button.bad', { onclick: doing(async () => {
-        if (!confirm(`Erase “${s.title}”? Everything only it supports goes too, and it will not be taken back if someone feeds it again. This cannot be undone.`)) return;
-        await api('DELETE', `/sources/${id}`); toast('Erased.'); go('sources');
-      }) }, 'Erase');
-      return [top(s.title, [s.author, spaced(s.kind), day(s.at), s.trust === 'external' && 'from outside', s.fedByName && `brought by ${s.fedByName}`].filter(Boolean).join(', '), may('editor') && erase),
+      const { source: s, text, claims, changed, disputed, inside, cameWith, conversation } = await api('GET', `/open/${encodeURIComponent(id)}`);
+      const erase = h('button.bad', { onclick: doing(async () => { if (await removing(kit, [[id, s.title]])) go('sources'); }) }, 'Remove');
+      const others = (title, list) => list?.length > 0 && h('section', h('h2', title), h('ul.list', list.map((x) => h('li', sourceLink(x.id, x.title), h('span.soft', `, ${day(x.at)}`), x.unread && h('div.small.mark', `Not read: ${x.unread}`)))));
+      return [top(s.title, [s.author, spaced(s.kind), day(s.at), s.trust === 'external' && 'from outside', s.fedByName && `brought by ${s.fedByName}`].filter(Boolean).join(', '), s.file && h('a.button', { href: `/v1/brains/${me.brain.id}/sources/${id}/file` }, `Original (${size(s.file.size)})`), may('editor') && erase),
+        s.unread && h('p.changed', `Its text could not be read: ${s.unread}. The original is kept.`),
         s.replacedBy && h('p.changed', 'There is a newer version: ', sourceLink(s.replacedBy, 'open it'), '.'),
         changed.length > 0 && h('div', changed.map((c) => h('p.changed', `“${c.quote}” Since then: ${c.now}`))),
         disputed.length > 0 && h('div', disputed.map((c) => h('p.changed', `“${c.quote}” A better source says: ${c.now}`))),
         h('div.two', h('div.sheet.original', marked(text, claims.flatMap((c) => c.evidence.filter((e) => e.sourceId === id).map((e) => e.quote)))),
-          h('div', h('h2', 'What the brain took from it'), claims.length ? h('ul.claims', claims.map((c) => claim(c, { subject: true }))) : h('p.soft', s.organised ? 'Nothing lasting.' : 'Not organised yet.')))];
+          h('div', others('Files inside', inside), others('Came with', cameWith), others('In the same conversation', conversation), h('h2', 'What the brain took from it'), claims.length ? h('ul.claims', claims.map((c) => claim(c, { subject: true }))) : h('p.soft', s.organised ? 'Nothing lasting.' : 'Not organised yet.')))];
     },
 
     async feeding() {
@@ -111,11 +110,12 @@ export function pagesOf(me, show) {
         for (const f of files) {
           const line = h('li', `${f.name}: sending`);
           done.append(line);
-          try { const r = await api('POST', `/files?name=${encodeURIComponent(f.name)}${outside.checked ? '&external=true' : ''}`, f); line.replaceChildren(r.id ? sourceLink(r.id, r.title) : r.title, `: ${r.status}`); } catch (e) { line.replaceChildren(`${f.name}: ${e.message}`); }
+          try { const r = await api('POST', `/files?name=${encodeURIComponent(f.name)}${outside.checked ? '&external=true' : ''}`, f); line.replaceChildren(...became(r)); } catch (e) { line.replaceChildren(`${f.name}: ${e.message}`); }
         }
       };
+      const became = (r) => [r.id ? sourceLink(r.id, r.title) : r.title, `: ${r.status === 'left_out' ? `left out. ${r.reason}` : spaced(r.status)}${r.unread ? `, not read: ${r.unread}` : ''}`, r.inside?.length > 0 && h('ul.list.small', r.inside.map((x) => h('li', became(x))))].filter(Boolean);
       const drop = h('label.drop', { ondragover: (e) => { e.preventDefault(); drop.classList.add('over'); }, ondragleave: () => drop.classList.remove('over'), ondrop: (e) => { e.preventDefault(); drop.classList.remove('over'); take(e.dataTransfer.files); } },
-        h('input', { type: 'file', multiple: true, onchange: (e) => { take([...e.target.files]); e.target.value = ''; } }), h('strong', 'Drop files here, or choose them'), h('div.soft.small', 'Emails (.eml, .msg), transcripts, Word, PowerPoint, PDF, text'));
+        h('input', { type: 'file', multiple: true, onchange: (e) => { take([...e.target.files]); e.target.value = ''; } }), h('strong', 'Drop files here, or choose them'), h('div.soft.small', 'Any file: emails with what is attached to them, PDF, scans, pictures, Word, Excel, PowerPoint, archives'));
       const note = h('form.stack', { onsubmit: doing(async () => { const v = Object.fromEntries(new FormData(note)); await api('POST', '/feed', { key: `note:${crypto.randomUUID?.() ?? Date.now()}`, kind: 'note', title: v.title, text: v.text, author: me.me.name }); toast('Added.'); note.reset(); }) },
         h('label', 'Title', h('input', { name: 'title', required: true, maxlength: 300, placeholder: 'Coffee with Priya' })), h('label', 'What happened', h('textarea', { name: 'text', required: true })), h('button.go', 'Add the note'));
       const rule = h('form.stack', { onsubmit: doing(async () => { await api('POST', '/rules', Object.fromEntries(new FormData(rule))); toast('Rule added.'); show(); }) },
@@ -176,6 +176,8 @@ export function pagesOf(me, show) {
 
   return pages;
 }
+
+const size = (n) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} kB` : `${(n / 1e6).toFixed(1)} MB`);
 
 /** The original with the words that claims rest on marked. */
 function marked(text, quotes) {

@@ -120,7 +120,7 @@ const betterRead = (parser: DocParser | null, read: ReadFile, name: string): boo
 const READ_AT_ONCE = 8;
 const READING = '90 minutes';
 /** Files a document parser has still to read. Those from before there was one are read now too. */
-export async function readPending(db: Db, brainId: string, files: FileStore, parser: DocParser): Promise<number> {
+export async function readPending(db: Db, brainId: string, files: FileStore, parser: DocParser, signal?: AbortSignal): Promise<number> {
   let done = 0;
   for (;;) {
     interface Row { id: SourceId; file_name: string }
@@ -133,7 +133,7 @@ export async function readPending(db: Db, brainId: string, files: FileStore, par
     const all = await Promise.allSettled(rows.map(async ({ id, file_name }) => {
       try {
         const bytes = await files.get(blob(brainId, id));
-        const read = !bytes ? { unread: 'The original file is missing from the store.' } : await parsed(parser, file_name, bytes);
+        const read = !bytes ? { unread: 'The original file is missing from the store.' } : await parsed(parser, file_name, bytes, signal);
         await db.inBrain(brainId, (sql) => setText(sql, id, read));
         done++;
       } catch (e) {
@@ -146,11 +146,11 @@ export async function readPending(db: Db, brainId: string, files: FileStore, par
     if (failed) throw failed.reason;
   }
 }
-async function parsed(parser: DocParser, name: string, bytes: Uint8Array): Promise<{ text: string } | { unread: string }> {
+async function parsed(parser: DocParser, name: string, bytes: Uint8Array, signal?: AbortSignal): Promise<{ text: string } | { unread: string }> {
   // A file without an ending, or with a wrong one, is sent under the one it should have.
   const { ending } = await readFileAs(name, bytes);
   try {
-    const { text, pages } = await parser.parse(name.toLowerCase().endsWith(ending) ? name : `${name}${ending}`, bytes);
+    const { text, pages } = await parser.parse(name.toLowerCase().endsWith(ending) ? name : `${name}${ending}`, bytes, signal);
     // The page is what a person looks for in the original.
     return { text: pages && pages.length > 1 ? pages.map((p, i) => (p ? `# Page ${i + 1}\n\n${p.replace(/^# /gm, '## ')}` : '')).filter(Boolean).join('\n\n') : text };
   } catch (e) {

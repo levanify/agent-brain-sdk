@@ -21,17 +21,20 @@ export async function due(db: Db): Promise<{ id: string; skills: boolean }[]> {
 
 export function startWorker(db: Db, models: Models, log: (message: string) => void): () => Promise<void> {
   if (!models.organiser && !models.embedder && !models.parser && !models.files) return async () => {};
+  const stop = new AbortController();
   let running: Promise<void> | null = null;
   const round = async () => {
     for (const { id, skills } of await due(db)) {
+      if (stop.signal.aborted) return;
       try {
-        const r = await new Brain(db, models, await systemCaller(db, id)).tend({ skills });
+        const r = await new Brain(db, models, await systemCaller(db, id)).tend({ skills, signal: stop.signal });
         if (r.read) log(`${id}: read ${r.read} files`);
         if (r.notRead) log(`${id}: files are waiting for the document parser: ${r.notRead}`);
         if (r.organised) log(`${id}: organised ${r.organised.sources} sources into ${r.organised.claims} claims${r.skillsProposed ? `, proposed ${r.skillsProposed} skills` : ''}`);
-      } catch (e) { log(`${id}: ${(e as Error).message}`); }
+      } catch (e) { if (!stop.signal.aborted) log(`${id}: ${(e as Error).message}`); }
     }
   };
   const timer = setInterval(() => { running ??= round().catch((e: Error) => log(e.message)).finally(() => { running = null; }); }, EVERY_MS);
-  return async () => { clearInterval(timer); await running; };
+  // Hosts kill what does not stop soon, so it finishes what it is busy with and no more.
+  return async () => { clearInterval(timer); stop.abort(); await running; };
 }

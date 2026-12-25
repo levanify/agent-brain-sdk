@@ -128,7 +128,7 @@ export class OrganiseWorker {
   constructor(private readonly db: Db, private readonly model: Organiser, private readonly atOnce: number = AT_ONCE) {}
 
   /** Work through everything a brain has pending. Returns null if another worker has it. */
-  async run(brainId: string): Promise<OrganiseResult | null> {
+  async run(brainId: string, signal?: AbortSignal): Promise<OrganiseResult | null> {
     const lease = randomUUID();
     const taken = await this.db.admin.query<{ domains: string[] }>(
       `update brains set lease = $2, lease_until = now() + make_interval(secs => $3) where id = $1 and (lease_until is null or lease_until < now()) returning domains`, [brainId, lease, LEASE_SECONDS]);
@@ -139,12 +139,15 @@ export class OrganiseWorker {
       for (let sources = await this.next(brainId); sources.length; sources = await this.next(brainId)) {
         const groups = batches(sources).flatMap(split);
         const unread = new Set<SourceId>();
-        for (let i = 0; i < groups.length; i += this.atOnce) await this.round(turn, groups.slice(i, i + this.atOnce), unread, done);
+        for (let i = 0; i < groups.length; i += this.atOnce) {
+          signal?.throwIfAborted();
+          await this.round(turn, groups.slice(i, i + this.atOnce), unread, done);
+        }
       }
       await this.db.admin.query('update brains set lease_until = null, failures = 0, retry_at = null, last_error = null where id = $1 and lease = $2', [brainId, lease]);
     } catch (e) {
-      // Whoever asked may not spend that much. That is no fault of the brain's, so it does not have to wait.
-      if (e instanceof AccessError) await this.db.admin.query('update brains set lease_until = null where id = $1 and lease = $2', [brainId, lease]);
+      // Whoever asked may not spend that much, or the server is stopping. That is no fault of the brain's, so it does not have to wait.
+      if (e instanceof AccessError || signal?.aborted) await this.db.admin.query('update brains set lease_until = null where id = $1 and lease = $2', [brainId, lease]);
       // Wait longer after each failure, up to a day. The sources stay pending, and stay searchable.
       else await this.db.admin.query(
         `update brains set lease_until = null, failures = failures + 1, last_error = $3, retry_at = now() + make_interval(mins => least(1440, 2 ^ least(failures + 1, 11))::int) where id = $1 and lease = $2`,

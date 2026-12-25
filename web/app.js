@@ -36,7 +36,7 @@ async function agents() {
 
 // The frame
 
-const NAV = [['', 'Ask'], ['map', 'Map'], ['things', 'People and things'], ['sources', 'Sources'], ['feeding', 'Feeding'], ['review', 'Review'], ['settings', 'Settings']];
+const NAV = [['', 'Ask'], ['map', 'Map'], ['things', 'People and things'], ['sources', 'Sources'], ['feeding', 'Feeding'], ['filters', 'What comes in'], ['review', 'Review'], ['settings', 'Settings']];
 const UNDER = { thing: 'things', source: 'sources', skill: '' };
 const link = (href, label, current, count = 0) => h('a', { href, 'aria-current': current ? 'page' : null }, label, count > 0 && h('span.count', String(count)));
 const share = (brain) => h('agent-share', { src: `/v1/brains/${brain.id}/sharing` });

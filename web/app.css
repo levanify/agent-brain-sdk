@@ -22,6 +22,7 @@
   font: 400 16px/1.5 var(--own);
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--page); color: var(--ink); }
 a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--line); }
 a:hover { text-decoration-color: currentColor; }
@@ -63,7 +64,7 @@ input[type=checkbox] { width: auto; accent-color: var(--press); }
 label { display: block; font-weight: 500; }
 label > input, label > textarea, label > select { margin-top: 5px; font-weight: 400; }
 label .soft { font-weight: 400; }
-form.stack > * + * { margin-top: 14px; }
+form.stack > * + *, fieldset.stack > * + * { margin-top: 14px; }
 p + form { margin-top: 12px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
@@ -75,6 +76,7 @@ p + form { margin-top: 12px; }
 .sheet { background: var(--sheet); border-radius: 10px; padding: 20px 24px; }
 .sheet > * + * { margin-top: 14px; }
 .two { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 34px; align-items: start; }
+section + h2, .two > div > section + section { margin-top: 26px; }
 .list > li { padding: 9px 0; border-top: 1px solid var(--line); }
 .list > li:first-child { border-top: 0; padding-top: 0; }
 .apart { display: flex; justify-content: space-between; gap: 14px; }
@@ -118,6 +120,35 @@ blockquote footer { font: 14px/1.5 var(--own); color: var(--soft); margin-top: 2
 pre { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--page); padding: 12px 14px; border-radius: 6px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 .skill { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 74ch; font-size: 15px; max-height: 340px; overflow: auto; }
 
+.bar { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+main > .bar + .sheet { margin-top: 14px; }
+.tabs { display: flex; gap: 2px; flex-wrap: wrap; }
+.tabs a { text-decoration: none; padding: 6px 12px; border-radius: 6px; }
+.tabs a:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.tabs a[aria-current] { background: var(--ink); color: var(--page); }
+.ask.small { padding: 2px; border-width: 1px; border-radius: 8px; }
+.ask.small input { font-size: 15px; padding: 5px 10px; min-width: 210px; }
+.ask.small button { border: 0; padding: 4px 12px; }
+.heading { border-bottom: 1px solid var(--line); padding-bottom: 12px; align-items: center; }
+.heading label { font-weight: 400; margin-right: 12px; }
+.pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.pick > input { margin-top: 6px; }
+.pick > :last-child:not(div, ul) { text-align: right; }
+.pick.fact { grid-template-columns: auto minmax(0, 1fr); }
+.pick .claim { border: 0; padding: 0; }
+dialog { background: var(--sheet); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 24px; width: min(560px, 92vw); max-height: 86vh; overflow: auto; }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog .list { margin-top: 8px; }
+dialog .list > li { padding: 5px 0; }
+button.danger, button.danger:hover { background: var(--bad); border-color: var(--bad); color: var(--sheet); }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.rules > li { padding: 14px 0; border-top: 1px solid var(--line); }
+.rules > li:first-child { border-top: 0; padding-top: 0; }
+.rules select { width: auto; }
+.conditions .row { margin-top: 8px; flex-wrap: nowrap; }
+.conditions .row > input { flex: 1; min-width: 0; }
+.rules .soft { margin: 8px 0 2px; }
+
 .door { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
 .door > div { max-width: 420px; }
 .door p { margin-top: 14px; }
@@ -136,6 +167,8 @@ pre { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; backgr
   .two { grid-template-columns: minmax(0, 1fr); }
   .sheet { padding: 16px; }
   .map { min-width: 720px; }
+  .conditions .row { flex-wrap: wrap; }
+  .conditions .row > input { flex: 1 0 100%; }
   .scroll { overflow-x: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -299,11 +299,12 @@ export class Brain {
   // Learning
 
   /** One round of upkeep: end what has ended, read files, apply filters, understand what is new, embed it, and unless told not to, look for skills. Cheap when nothing changed. */
-  async tend(options: { skills?: boolean; payer?: Payer | null } = {}): Promise<TendResult> {
+  async tend(options: { skills?: boolean; payer?: Payer | null; /** Stops it after what it is busy with. The rest keeps waiting. */ signal?: AbortSignal | undefined } = {}): Promise<TendResult> {
     this.need('editor');
     const suspended = await this.in(async (sql) => { await expire(sql); return suspendStale(sql); });
     const model = this.models.organiser && metered(this.db, this.id, this.models.organiser, this.models.monthlyTokenLimit ?? null, options.payer);
     const { files, parser } = this.models;
+    const { signal } = options;
     let [read, screened, notRead]: [number, number, string | null] = [0, 0, null];
     if (model) screened = await screen(this.db, this.id, model, (id) => this.in((sql) => admit(sql, id)), (id, why) => this.in(async (sql) => {
       const found = await readSource(sql, id);
@@ -311,12 +312,13 @@ export class Brain {
       const { source: s } = found;
       await erase(sql, id, { linked: false, forget: true });
       await noteLeftOut(sql, { key: s.key, title: s.title, author: s.author, at: new Date(s.at), member: s.fedBy, reason: why });
-    }));
+    }), signal);
     if (files) await sweep(this.db, this.id, files);
     // A parser that is down keeps its files waiting, and nothing else.
-    if (files && parser) read = await readPending(this.db, this.id, files, parser).catch((e: unknown) => { if (!(e instanceof DocParserError)) throw e; notRead = e.message; return 0; });
-    const organised = model && await new OrganiseWorker(this.db, model, this.models.callsAtOnce).run(this.id);
-    const embedded = this.models.embedder ? await embedPending(this.db, this.id, this.models.embedder) : 0;
+    if (files && parser) read = await readPending(this.db, this.id, files, parser, signal).catch((e: unknown) => { if (!(e instanceof DocParserError)) throw e; notRead = e.message; return 0; });
+    const organised = model && await new OrganiseWorker(this.db, model, this.models.callsAtOnce).run(this.id, signal);
+    const embedded = this.models.embedder ? await embedPending(this.db, this.id, this.models.embedder, signal) : 0;
+    signal?.throwIfAborted();
     // Not organised here means another worker has this brain: it will look for skills when it is done.
     const skillsProposed = model && organised && options.skills !== false
       ? await seekSkills(this.db, this.id, model, this.me).catch((e: unknown) => { if (e instanceof LimitReached || e instanceof AccessError) return 0; throw e; }) : 0;
