@@ -182,7 +182,7 @@ export const ClaimStatus = z.enum(['current', 'past', 'disputed']);
 export type ClaimStatus = z.infer<typeof ClaimStatus>;
 
 /** `at` is the day this was said there: that of the source, or of the entry it stands in. */
-export interface Evidence { sourceId: SourceId; title: string; kind: SourceKind; at: string | null; trust: TrustName; quote: string }
+export interface Evidence { sourceId: SourceId; title: string; kind: SourceKind; author: string | null; at: string | null; trust: TrustName; quote: string }
 export interface Claim {
   id: ClaimId; subject: EntityRef; relation: string; object: EntityRef | null; text: string;
   /** What else it is about, besides subject and object. */

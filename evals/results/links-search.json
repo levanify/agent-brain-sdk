@@ -1,0 +1,498 @@
+[
+ {
+  "id": "chain/keys-Plover",
+  "ask": "Dev Malhotra forgot the keys of the place where their project is done. Who has them?",
+  "expect": "Katya Orlova",
+  "answer": "Katya Orlova holds the keys. Dev Malhotra leads project Plover, which is done at Corley works, and a March 2026 team email says Katya Orlova runs Corley works and holds its keys.",
+  "turns": 4,
+  "seconds": 3.468,
+  "tokens": 17448,
+  "cost": 0.00160429,
+  "calls": [
+   "search keys",
+   "search Dev Malhotra",
+   "search Plover"
+  ],
+  "mark": "right",
+  "why": "The answer names Katya Orlova as the holder of the keys, which matches the known answer; the rest is extra supporting detail."
+ },
+ {
+  "id": "chain/boss-Yusuf",
+  "ask": "Who leads the project that Yusuf Demir works on, and at which site is it done?",
+  "expect": "Farid Rahimi, at Ashby yard",
+  "answer": "Farid Rahimi leads project Wren, which Yusuf Demir works on, according to a 9 July 2026 notes email from Ines Falk. The work for project Wren is done at Ashby yard, per a 5 July 2026 notes email from Tom Carver.",
+  "turns": 5,
+  "seconds": 3.532,
+  "tokens": 18417,
+  "cost": 0.0012660400000000002,
+  "calls": [
+   "search Yusuf Demir",
+   "open Yusuf Demir",
+   "search project Wren lead site",
+   "open Wren"
+  ],
+  "mark": "right",
+  "why": "The answer names Farid Rahimi as the project's leader and Ashby yard as the site, matching both parts of the known answer. The project name and email sources are only extra detail."
+ },
+ {
+  "id": "chain/keys-Heron",
+  "ask": "Agnes Doyle forgot the keys of the place where their project is done. Who has them?",
+  "expect": "Jorge Pinto",
+  "answer": "Jorge Pinto holds the keys. Project Heron's work is done at Brindle depot (per a 28 Oct 2026 note), and a 30 Jan 2026 note says Jorge Pinto runs Brindle depot and holds its keys.",
+  "turns": 5,
+  "seconds": 3.926,
+  "tokens": 20377,
+  "cost": 0.0015069700000000003,
+  "calls": [
+   "search keys",
+   "search Agnes Doyle keys",
+   "search project Heron site keys",
+   "open Agnes Doyle"
+  ],
+  "mark": "right",
+  "why": "The answer names Jorge Pinto as the holder of the keys, which matches the known answer; the rest is extra supporting detail."
+ },
+ {
+  "id": "chain/keys-Dunlin",
+  "ask": "Greta Holm forgot the keys of the place where their project is done. Who has them?",
+  "expect": "Liam Byrne",
+  "answer": "Liam Byrne holds the keys for Denton bridge, where project Dunlin is done, according to an April 2026 team notice. Greta Holm leads Dunlin, and the brain has no separate record of who keeps the keys for her project.",
+  "turns": 5,
+  "seconds": 3.513,
+  "tokens": 18681,
+  "cost": 0.0017735300000000002,
+  "calls": [
+   "search keys Greta Holm",
+   "search keys site",
+   "search Dunlin",
+   "open Greta Holm"
+  ],
+  "mark": "right",
+  "why": "The answer names Liam Byrne as the holder of the keys for Denton bridge, the place where Greta Holm's project Dunlin is done, which matches the known answer. The closing remark about no separate record is a caveat and does not name anyone else or withdraw the answer."
+ },
+ {
+  "id": "chain/boss-Donna",
+  "ask": "Who leads the project that Donna Reyes works on, and at which site is it done?",
+  "expect": "Greta Holm, at Denton bridge",
+  "answer": "Donna Reyes works on project Dunlin, which is led by Greta Holm (per a note of 15 Aug 2026). The work for Dunlin is done at Denton bridge (per a note of 11 Aug 2026).",
+  "turns": 4,
+  "seconds": 3.927,
+  "tokens": 18519,
+  "cost": 0.00130323,
+  "calls": [
+   "search Donna Reyes",
+   "search project Dunlin lead site",
+   "open Dunlin"
+  ],
+  "mark": "right",
+  "why": "The answer names Greta Holm as the project lead and Denton bridge as the site, matching both parts of the known answer. The project name and note dates are extra detail."
+ },
+ {
+  "id": "chain/keys-Wren",
+  "ask": "Farid Rahimi forgot the keys of the place where their project is done. Who has them?",
+  "expect": "Isla Munro",
+  "answer": "Isla Munro holds the keys. Farid Rahimi leads project Wren, which is done at Ashby yard (email of 5 July 2026), and a 20 October 2026 office notice says Isla Munro runs Ashby yard and holds its keys.",
+  "turns": 7,
+  "seconds": 5.906,
+  "tokens": 33010,
+  "cost": 0.00259747,
+  "calls": [
+   "search keys",
+   "search keys site access",
+   "open Farid Rahimi",
+   "search Farid Rahimi",
+   "search project Wren keys",
+   "search Wren holds its keys"
+  ],
+  "mark": "right",
+  "why": "The answer names Isla Munro as the holder of the keys, which matches the known answer; the rest is supporting detail."
+ },
+ {
+  "id": "chain/boss-Alan",
+  "ask": "Who leads the project that Alan Frost works on, and at which site is it done?",
+  "expect": "Hugo Leclerc, at Corley works",
+  "answer": "Alan Frost works on project Curlew, which is led by Hugo Leclerc (email of 21 Sept 2026) and is done at Corley works (email of 17 Sept 2026). The brain has no other site for Curlew, and its Ashby yard and Holt Bearings mentions relate to other projects or suppliers.",
+  "turns": 4,
+  "seconds": 3.886,
+  "tokens": 18449,
+  "cost": 0.00128943,
+  "calls": [
+   "search Alan Frost",
+   "search project Curlew lead site",
+   "open Curlew"
+  ],
+  "mark": "right",
+  "why": "The answer names Hugo Leclerc as the project lead and Corley works as the site, matching both parts of the known answer. The rest is extra detail that does not contradict it."
+ },
+ {
+  "id": "chain/boss-Xenia",
+  "ask": "Who leads the project that Xenia Papas works on, and at which site is it done?",
+  "expect": "Agnes Doyle, at Brindle depot",
+  "answer": "Xenia Papas works on project Heron, which Agnes Doyle leads according to a 5 January 2026 email, with Alan Frost standing in when the lead is away (24 October 2026). The work for project Heron is done at Brindle depot, per a 28 October 2026 email.",
+  "turns": 4,
+  "seconds": 3.643,
+  "tokens": 18087,
+  "cost": 0.00122148,
+  "calls": [
+   "search Xenia Papas",
+   "search Project Heron lead site",
+   "open Heron"
+  ],
+  "mark": "right",
+  "why": "The answer names Agnes Doyle as the project lead and Brindle depot as the site, matching the known answer. The note on Alan Frost standing in when the lead is away is extra detail and does not contradict it."
+ },
+ {
+  "id": "chain/before-Will",
+  "ask": "Which group owns the firm that Will Tanner worked for before?",
+  "expect": "Vantage Holdings",
+  "answer": "Will Tanner worked for Bexley Cables before joining Fenwick Rail Works, per Ines Falk's note of 3 June 2026. Bexley Cables belongs to Vantage Holdings, according to Ines Falk's note of 1 September 2026, so that is the group that owns it.",
+  "turns": 5,
+  "seconds": 4.034,
+  "tokens": 17861,
+  "cost": 0.0011099500000000002,
+  "calls": [
+   "search Will Tanner previous employer",
+   "search Will Tanner",
+   "search Bexley Cables owned by group",
+   "open Bexley Cables"
+  ],
+  "mark": "right",
+  "why": "The answer names Vantage Holdings as the group that owns Will Tanner's former firm (Bexley Cables), which matches the known answer. The rest is extra detail."
+ },
+ {
+  "id": "chain/before-Beth",
+  "ask": "Which group owns the firm that Beth Okafor worked for before?",
+  "expect": "Meridian Group",
+  "answer": "Beth Okafor worked for Gannet Motors before joining Fenwick Rail Works, and Gannet Motors belongs to Meridian Group, according to a 9 May 2026 email from Tom Carver. I found no conflicting sources.",
+  "turns": 5,
+  "seconds": 3.673,
+  "tokens": 22463,
+  "cost": 0.00149101,
+  "calls": [
+   "search Beth Okafor",
+   "search Okafor previously worked",
+   "search Gannet Motors owned by group",
+   "search Gannet Motors"
+  ],
+  "mark": "right",
+  "why": "The answer says that Gannet Motors, Beth Okafor's former employer, belongs to Meridian Group, which matches the known answer. The rest is extra detail."
+ },
+ {
+  "id": "chain/before-Emil",
+  "ask": "Which group owns the firm that Emil Berg worked for before?",
+  "expect": "Vantage Holdings",
+  "answer": "Emil Berg worked for Holt Bearings before joining Fenwick Rail Works, and Holt Bearings belongs to Vantage Holdings, according to an all-staff note from Ines Falk dated 15 June 2026. I found no conflicting source.",
+  "turns": 3,
+  "seconds": 3.675,
+  "tokens": 16612,
+  "cost": 0.0008870000000000001,
+  "calls": [
+   "search Emil Berg",
+   "search Holt Bearings owned by group"
+  ],
+  "mark": "right",
+  "why": "The answer names Vantage Holdings as the owner of Emil Berg's former employer (Holt Bearings), which matches the known answer; the rest is extra detail."
+ },
+ {
+  "id": "all/group-Orchard",
+  "ask": "Orchard Capital is in trouble. Which of our projects get parts from firms that belong to it?",
+  "expect": "Heron, Linnet, Osprey, Wren",
+  "answer": "Three firms in the brain belong to Orchard Capital: Inver Pumps, Cobalt Signals and Fairway Paints. They supply project Heron (Inver Pumps, Feb 2026; Cobalt Signals, Jan 2026), project Osprey (Inver Pumps, Apr 2026; Cobalt Signals, Oct 2026), project Wren (Fairway Paints, Jun 2026) and project Linnet (Fairway Paints, Jul 2026). These come from short office emails by Ruby Lane, so the brain has no fuller record of the ownership or the supply arrangements.",
+  "turns": 5,
+  "seconds": 4.46,
+  "tokens": 28112,
+  "cost": 0.0028735699999999998,
+  "calls": [
+   "search Orchard Capital",
+   "search Orchard Capital subsidiary supplier parts",
+   "search belongs to Orchard Capital",
+   "search delivers parts for project"
+  ],
+  "mark": "right",
+  "why": "The answer names all four projects in the known answer (Heron, Linnet, Osprey, Wren) and no others. The supplier names and dates are extra detail."
+ },
+ {
+  "id": "all/site-Ashby",
+  "ask": "Ashby yard is closed next week. Which project leads must we tell?",
+  "expect": "Bram Visser, Farid Rahimi",
+  "answer": "The brain has no record of the closure itself. It links two projects to Ashby yard: **Linnet**, led by Bram Visser (Beth Okafor stands in when he is away), and **Wren**, led by Farid Rahimi (Fiona Walsh stands in). Those notes are from February and July, so confirm both projects still work there. Isla Munro runs Ashby yard and holds its keys.",
+  "turns": 3,
+  "seconds": 3.843,
+  "tokens": 14585,
+  "cost": 0.0015557600000000002,
+  "calls": [
+   "search Ashby yard closed",
+   "search Ashby yard project leads"
+  ],
+  "mark": "right",
+  "why": "It names both project leads in the known answer, Bram Visser (Linnet) and Farid Rahimi (Wren), as the leads of the projects tied to Ashby yard. The stand-ins, the yard manager and the caution about note dates are extra detail and do not contradict the known answer."
+ },
+ {
+  "id": "all/group-Meridian",
+  "ask": "Meridian Group is in trouble. Which of our projects get parts from firms that belong to it?",
+  "expect": "Heron, Osprey, Plover, Siskin, Dunlin",
+  "answer": "Five of our projects get parts from Meridian Group firms. Arden Steel supplies Heron and Osprey, Gannet Motors supplies Dunlin and Siskin, and Dorset Timber supplies Plover. These come from team email notes, and I found no correction to the Meridian ownership claims.",
+  "turns": 4,
+  "seconds": 4.732,
+  "tokens": 21890,
+  "cost": 0.0016091699999999998,
+  "calls": [
+   "search Meridian Group",
+   "search Meridian subsidiary supplier parts",
+   "search belongs to Meridian Group"
+  ],
+  "mark": "right",
+  "why": "The answer names all five projects in the known answer: Heron, Osprey, Plover, Siskin and Dunlin. It adds no extra projects, and the supplier details are just added detail."
+ },
+ {
+  "id": "all/group-Vantage",
+  "ask": "Vantage Holdings is in trouble. Which of our projects get parts from firms that belong to it?",
+  "expect": "Linnet, Siskin, Wren, Dunlin, Curlew",
+  "answer": "Three firms in the brain belong to Vantage Holdings: Bexley Cables, Elmhurst Glass and Holt Bearings. Bexley Cables delivers parts for projects Wren and Linnet, Elmhurst Glass for Dunlin and Siskin, and Holt Bearings for Curlew. The brain has no record of the trouble Vantage is in.",
+  "turns": 5,
+  "seconds": 4.375,
+  "tokens": 28886,
+  "cost": 0.00298202,
+  "calls": [
+   "search Vantage Holdings",
+   "search subsidiary parts supplier",
+   "search belongs to Vantage Holdings",
+   "search delivers parts for project"
+  ],
+  "mark": "right",
+  "why": "The answer names all five projects in the known answer: Wren, Linnet, Dunlin, Siskin and Curlew. It adds no other projects. The supplier names and the note about no record of the trouble are extra detail."
+ },
+ {
+  "id": "all/site-Brindle",
+  "ask": "Brindle depot is closed next week. Which project leads must we tell?",
+  "expect": "Agnes Doyle, Edith Kowal",
+  "answer": "I couldn't find any record of the Brindle depot closure in the brain, so I can't confirm it. The depot's known projects are Siskin, led by Edith Kowal (Emil Berg stands in when she's away), and Heron, led by Agnes Doyle (Alan Frost stands in, per a 24 Oct 2026 email). Those are the leads to tell if the closure is confirmed.",
+  "turns": 5,
+  "seconds": 4.74,
+  "tokens": 25842,
+  "cost": 0.00239185,
+  "calls": [
+   "search Brindle depot closed",
+   "search Brindle depot",
+   "search leads project Siskin Heron",
+   "search depot closure next week"
+  ],
+  "mark": "right",
+  "why": "The answer names both Edith Kowal (Siskin) and Agnes Doyle (Heron) as the leads to tell. The stand-ins are given only as extra detail, and the caveat about not finding a closure record does not contradict the known answer."
+ },
+ {
+  "id": "all/site-Denton",
+  "ask": "Denton bridge is closed next week. Which project leads must we tell?",
+  "expect": "Carla Nunes, Greta Holm",
+  "answer": "The brain has no record of a Denton bridge closure next week, so I can't confirm it. It does link Denton bridge to project Osprey (Carla Nunes leads it) and project Dunlin (Greta Holm leads it), so those are the two leads to tell if the closure is real. Cyril Dane and Gavin Pike stand in for them when they are away.",
+  "turns": 5,
+  "seconds": 4.275,
+  "tokens": 21856,
+  "cost": 0.0017900200000000002,
+  "calls": [
+   "search Denton bridge closure",
+   "search Denton bridge",
+   "search project lead Osprey Dunlin",
+   "search bridge closed next week"
+  ],
+  "mark": "right",
+  "why": "The answer names both Carla Nunes and Greta Holm as the leads to tell, matching the known answer. The caveat about the closure not being on record and the stand-ins are extra detail and do not contradict it."
+ },
+ {
+  "id": "all/site-Corley",
+  "ask": "Corley works is closed next week. Which project leads must we tell?",
+  "expect": "Dev Malhotra, Hugo Leclerc",
+  "answer": "Two project leads should be told: Hugo Leclerc, who leads project Curlew, and Dev Malhotra, who leads project Plover. Both are recorded in the brain as having work done at Corley works (Curlew in a 17 Sept 2026 note, Plover in a 22 Apr 2026 note), and the brain has no record of the closure itself.",
+  "turns": 4,
+  "seconds": 5.576,
+  "tokens": 27720,
+  "cost": 0.00228902,
+  "calls": [
+   "search Corley works closure",
+   "search Corley project lead",
+   "search work for project is done at Corley works"
+  ],
+  "mark": "right",
+  "why": "The answer names both Hugo Leclerc and Dev Malhotra, the same two leads as the known answer, and no others. The rest is extra detail."
+ },
+ {
+  "id": "all/contacts-Siskin",
+  "ask": "Project Siskin is put off. Which contacts at suppliers must we call?",
+  "expect": "Quentin Ashe, Stefan Kraus",
+  "answer": "The brain has no record of Project Siskin being put off, so I can't confirm the delay. Its two suppliers are Elmhurst Glass, whose contact is Quentin Ashe, and Gannet Motors, whose contact is Stefan Kraus (notes of 10 Apr and 11 Jun 2026, and 12 Oct 2026).",
+  "turns": 5,
+  "seconds": 4.104,
+  "tokens": 26763,
+  "cost": 0.00227096,
+  "calls": [
+   "search Project Siskin postponed supplier",
+   "search Siskin supplier contact call",
+   "search Siskin postponed delayed on hold",
+   "search Elmhurst Glass Quentin Ashe Gannet Motors Stefan Kraus"
+  ],
+  "mark": "right",
+  "why": "It names both supplier contacts in the known answer, Quentin Ashe (Elmhurst Glass) and Stefan Kraus (Gannet Motors). The note that the delay is not on record is an added caveat and does not contradict the known answer."
+ },
+ {
+  "id": "all/contacts-Curlew",
+  "ask": "Project Curlew is put off. Which contacts at suppliers must we call?",
+  "expect": "Tessa Boyd",
+  "answer": "The brain has no record that Project Curlew was put off, so I can't confirm that. The only supplier linked to Curlew is Holt Bearings, which delivers its parts, and our contact there is Tessa Boyd. That is the one supplier contact to call, if the postponement means you need to pause that delivery.",
+  "turns": 4,
+  "seconds": 4.112,
+  "tokens": 25090,
+  "cost": 0.0019558,
+  "calls": [
+   "search Project Curlew",
+   "search Curlew postponed supplier contact",
+   "search Curlew delayed postponed on hold"
+  ],
+  "mark": "right",
+  "why": "The answer names Tessa Boyd (at Holt Bearings) as the one supplier contact to call, which matches the known answer. The note that the postponement is not on record is an added caveat and does not contradict it."
+ },
+ {
+  "id": "path/Yusuf-Orchard",
+  "ask": "Is there any link between Yusuf Demir and Orchard Capital? If so, step by step.",
+  "expect": "Yusuf Demir worked for Fairway Paints before, and that belongs to Orchard Capital. (Another true link, through project Wren and its suppliers, may be given as well or instead.)",
+  "answer": "Yes, indirectly. Yusuf Demir worked for Fairway Paints before joining Fenwick Rail Works (email from Tom Carver, 16 Aug 2026), and an email from Ruby Lane on 2 Apr 2026 says Fairway Paints belongs to Orchard Capital. So the chain is Yusuf Demir → former employer Fairway Paints → owned by Orchard Capital. The brain has no direct link between Yusuf and Orchard Capital, and the 16 Aug email's \"they\" is not explicitly tied to Yusuf.",
+  "turns": 4,
+  "seconds": 4.22,
+  "tokens": 11323,
+  "cost": 0.0009567400000000001,
+  "calls": [
+   "search Yusuf Demir Orchard Capital",
+   "search ",
+   "search "
+  ],
+  "mark": "right",
+  "why": "It gives both steps of the known answer: Yusuf Demir used to work for Fairway Paints, and Fairway Paints belongs to Orchard Capital. The closing caveat about \"they\" in the 16 Aug email is a note on the source and does not take back the link. The project Wren link is optional."
+ },
+ {
+  "id": "all/contacts-Heron",
+  "ask": "Project Heron is put off. Which contacts at suppliers must we call?",
+  "expect": "Milo Janssen, Oscar Lund, Umar Siddiq",
+  "answer": "The brain names three suppliers on Project Heron and their contacts: Arden Steel (Milo Janssen), Cobalt Signals (Oscar Lund), and Inver Pumps (Umar Siddiq). I found no record of the postponement itself, so I can't confirm the delay or say whether these three are the ones to call about it.",
+  "turns": 5,
+  "seconds": 5.018,
+  "tokens": 29121,
+  "cost": 0.00267302,
+  "calls": [
+   "search Project Heron postponed",
+   "search Project Heron supplier",
+   "search Heron delayed on hold postponed",
+   "search Arden Steel Cobalt Signals Inver Pumps contact"
+  ],
+  "mark": "partly",
+  "why": "It names all three contacts (Milo Janssen, Oscar Lund, Umar Siddiq) as the supplier contacts on Project Heron, with no wrong names. But it then says it can't say whether these three are the ones to call, so it does not commit to the known answer that they are the people to call."
+ },
+ {
+  "id": "all/team-Linnet",
+  "ask": "Which of our people on project Linnet once worked for a supplier, and for which one?",
+  "expect": "Cyril Dane (Dorset Timber)",
+  "answer": "Cyril Dane works on project Linnet and, before joining us, worked for Dorset Timber, which delivers parts to us for project Plover. The brain has no record of Bram Visser's or Beth Okafor's previous employers as suppliers: Beth Okafor is recorded as standing in for the Linnet lead, and her former employer, Gannet Motors, is not shown to be a supplier.",
+  "turns": 8,
+  "seconds": 7.035,
+  "tokens": 37879,
+  "cost": 0.0027194999999999997,
+  "calls": [
+   "search Linnet",
+   "search formerly worked for supplier Linnet",
+   "open project Linnet",
+   "search Before came to us, they worked for",
+   "open Cyril Dane",
+   "open Bram Visser",
+   "search Dorset Timber supplier"
+  ],
+  "mark": "right",
+  "why": "The answer names Cyril Dane and Dorset Timber as the supplier he once worked for, matching the known answer. The extra detail about others does not contradict it."
+ },
+ {
+  "id": "all/team-Dunlin",
+  "ask": "Which of our people on project Dunlin once worked for a supplier, and for which one?",
+  "expect": "Donna Reyes (Arden Steel)",
+  "answer": "Two people on project Dunlin previously worked for suppliers: Gavin Pike, who came from Bexley Cables, and Donna Reyes, who came from Arden Steel. Both companies also deliver parts to Fenwick Rail Works, per the brain's notes of the day. Greta Holm leads Dunlin, and the brain records no supplier background for her.",
+  "turns": 4,
+  "seconds": 5.078,
+  "tokens": 26800,
+  "cost": 0.00219746,
+  "calls": [
+   "search Dunlin",
+   "search formerly supplier previously worked",
+   "search Bexley Cables Arden Steel supplier"
+  ],
+  "mark": "wrong",
+  "why": "The known answer names only Donna Reyes (Arden Steel). The answer includes her, but says two people qualify and adds Gavin Pike from Bexley Cables. That is a different answer to \"which of our people\", not just more detail, so it conflicts with the known answer."
+ },
+ {
+  "id": "path/Cyril-Meridian",
+  "ask": "Is there any link between Cyril Dane and Meridian Group? If so, step by step.",
+  "expect": "Cyril Dane worked for Dorset Timber before, and that belongs to Meridian Group. (Another true link, through project Linnet and its suppliers, may be given as well or instead.)",
+  "answer": "Yes, indirectly, through Dorset Timber. Step 1: an email of 17 March 2026 from Ines Falk says that before Cyril Dane came to Fenwick, they worked for Dorset Timber. Step 2: an email of 18 January 2026 from Tom Carver says Dorset Timber belongs to Meridian Group. So Cyril Dane previously worked for a Meridian Group company. The brain doesn't say when Cyril left Dorset Timber or what role they held.",
+  "turns": 4,
+  "seconds": 3.326,
+  "tokens": 11611,
+  "cost": 0.00095922,
+  "calls": [
+   "search Cyril Dane Meridian Group",
+   "search ",
+   "search Meridian Group"
+  ],
+  "mark": "right",
+  "why": "The answer gives both steps of the known link: Cyril Dane previously worked for Dorset Timber, and Dorset Timber belongs to Meridian Group. The additional Linnet link is optional, and the extra source details do not contradict the known answer."
+ },
+ {
+  "id": "path/Fiona-Vantage",
+  "ask": "Is there any link between Fiona Walsh and Vantage Holdings? If so, step by step.",
+  "expect": "Fiona Walsh worked for Elmhurst Glass before, and that belongs to Vantage Holdings. (Another true link, through project Heron and its suppliers, may be given as well or instead.)",
+  "answer": "Yes, indirectly, through Elmhurst Glass. Step 1: a 6 July 2026 note from Ines Falk says that \"before Fiona Walsh came to us, they worked for Elmhurst Glass.\" Step 2: a 24 February 2026 note from Ines Falk says \"Elmhurst Glass belongs to Vantage Holdings.\" So Fiona Walsh previously worked for Elmhurst Glass, which belongs to Vantage Holdings. The brain doesn't say when Fiona worked there or whether she has any direct tie to Vantage Holdings.",
+  "turns": 4,
+  "seconds": 3.914,
+  "tokens": 11857,
+  "cost": 0.00104355,
+  "calls": [
+   "search Fiona Walsh Vantage Holdings",
+   "search ",
+   "search "
+  ],
+  "mark": "right",
+  "why": "It gives both steps of the known answer: Fiona Walsh previously worked for Elmhurst Glass, and Elmhurst Glass belongs to Vantage Holdings. The Heron link is optional, and the added caveats do not contradict the known answer."
+ },
+ {
+  "id": "path/Agnes-Carla",
+  "ask": "What do the projects of Agnes Doyle and Carla Nunes have in common: the site or any supplier?",
+  "expect": "Arden Steel, Cobalt Signals, Inver Pumps",
+  "answer": "Their projects share suppliers, not a site. Projects Heron (Agnes Doyle) and Osprey (Carla Nunes) both receive parts from Arden Steel, Cobalt Signals and Inver Pumps. Their sites differ: Heron's work is done at Brindle depot and Osprey's at Denton bridge.",
+  "turns": 7,
+  "seconds": 4.233,
+  "tokens": 21436,
+  "cost": 0.00185865,
+  "calls": [
+   "search Agnes Doyle project site supplier",
+   "search Carla Nunes project site supplier",
+   "open Agnes Doyle",
+   "open Carla Nunes",
+   "search project Heron site supplier",
+   "search project Osprey site supplier"
+  ],
+  "mark": "right",
+  "why": "The answer names all three shared suppliers in the known answer: Arden Steel, Cobalt Signals and Inver Pumps. It adds that the sites differ, which fits the known answer listing no shared site."
+ },
+ {
+  "id": "path/Dev-Farid",
+  "ask": "What do the projects of Dev Malhotra and Farid Rahimi have in common: the site or any supplier?",
+  "expect": "None",
+  "answer": "Dev Malhotra's project Plover and Farid Rahimi's project Wren have nothing in common on either count. Plover's work is done at Corley works and its parts come from Dorset Timber, while Wren's work is done at Ashby yard and its parts come from Fairway Paints, Juno Lighting and Bexley Cables. The search may not show every note, so this rests on the notes of the day that the brain returned.",
+  "turns": 5,
+  "seconds": 4.001,
+  "tokens": 21047,
+  "cost": 0.00185074,
+  "calls": [
+   "search Dev Malhotra project",
+   "search Farid Rahimi project",
+   "search project Plover site supplier",
+   "search project Wren site supplier"
+  ],
+  "mark": "right",
+  "why": "The known answer is that they have nothing in common. The answer says the same: different sites and no shared supplier. The added detail and the caveat about search coverage do not contradict this."
+ }
+]

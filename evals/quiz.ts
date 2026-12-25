@@ -9,11 +9,11 @@ export interface Asked { id: string; brain: string; ask: string; expect: string;
 export type Marked = Answer & { q: Asked; mark: 'right' | 'partly' | 'wrong'; why: string };
 const MARKER = `You mark an answer against the known answer to the same question. "right": it gives all that the known answer gives, in any wording. More detail is fine. "partly": only some of it. "wrong": it is missing, or says otherwise, or gives as true what is said to be wrong. What stands in brackets in the known answer may be left out.`;
 
-export async function quiz(db: Db, questions: Asked[], options: { model: string; label: string; parallel?: number }): Promise<Marked[]> {
+export async function quiz(db: Db, questions: Asked[], options: { model: string; label: string; parallel?: number; without?: string[] }): Promise<Marked[]> {
   const server = await serveTo(db);
   const done: Marked[] = [];
   const failed = await each(questions, options.parallel ?? 8, async (q) => {
-    const a = await ask(server.at(q.brain), q.ask, { model: options.model, system: q.system });
+    const a = await ask(server.at(q.brain), q.ask, { model: options.model, system: q.system, without: options.without });
     const m = await mark<Pick<Marked, 'mark' | 'why'>>('opus', MARKER, `Question: ${q.ask}\nKnown answer: ${q.expect}\n${q.not ? `Wrong: ${q.not}\n` : ''}Answer to mark: ${a.answer}`, { mark: { enum: ['right', 'partly', 'wrong'] }, why: { type: 'string' } });
     done.push({ ...a, q, ...m });
   });

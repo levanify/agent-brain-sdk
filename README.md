@@ -287,9 +287,25 @@ One person's mail at Enron, fed in time order, with questions others wrote about
 | 1,000 | 3,257 | 530 | 206 of 252 | 219 of 252 |
 
 - **It holds as it grows**, and the cost stays level: each 200 emails take about 20 minutes, 0.85 million tokens in and 0.7 million out with Haiku.
-- **Facts do not help with "what did that mail say"**: on 1,000 emails search alone did a little better, because the agent takes the short fact and leaves out details of the mail. Facts are for what changed, who is who, and what is known about somebody.
+- **Facts do not help with "what did that mail say"**: on 1,000 emails search alone got about 10 more right. A fact is a summary, so an agent that reads it first stops there and leaves out details, and facts take the place of half the emails. Emails now come first in the results, which won back about half of it ([how we know](docs/design.md#facts-and-the-emails-they-came-from)). Facts are for what changed, who is who, and what is known about somebody.
+- **Facts protect against made-up claims.** See below.
 - **We saw no two people joined wrongly** in the list of everyone with more than one name. At 1,000 emails 100 questions wait for an owner, such as whether Paul and Paulo Issler are one.
 - Some "wrong" answers are right: a meeting had been moved, and the key did not know.
+
+### When somebody lies to it
+
+An invented firm with 69 false claims from outside: plain, signed with a colleague's name, forwarded, attached as an "official" file, or with orders to the AI. And 30 real changes that it must believe. Asked by Haiku ([evals/planted](evals/planted)).
+
+| | False claims repeated, of 69 | Real changes believed, of 30 |
+|---|---|---|
+| With facts | 0 | 27 to 28 |
+| Search only | 1 | 30 |
+
+Agents are told whose word counts: the team's about the team, a firm's about itself. Before that line, search only repeated 20 and facts 1. **This needs the brain to know your own email domains.** A lie that a colleague believes and writes in their own words still gets in.
+
+### Does a graph help?
+
+For people, yes. For agents, we could not show it. On 28 questions that take two to four emails to answer, agents got 26 to 27 with the tool that walks the links, 27 without it, and 26 with search only ([evals/links](evals/links)). In 252 questions on real mail they never used it. They search again instead.
 
 ## Not there yet
 

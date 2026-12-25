@@ -20,11 +20,11 @@ async function claude(args: string[], prompt: string, timeout: number): Promise<
 }
 
 /** Ask with only the brain's reading tools. */
-export async function ask(brain: { address: string; key: string }, question: string, options: { model: string; system: string; effort?: string | undefined }): Promise<Answer> {
+export async function ask(brain: { address: string; key: string }, question: string, options: { model: string; system: string; effort?: string | undefined; without?: string[] | undefined }): Promise<Answer> {
   const config = join(cwd, `mcp.${randomUUID()}.json`);
   await writeFile(config, JSON.stringify({ mcpServers: { brain: { type: 'http', url: brain.address, headers: { Authorization: `Bearer ${brain.key}` } } } }), { mode: 0o600 });
   const events = (await claude(['--output-format', 'stream-json', '--verbose', '--mcp-config', config, '--model', options.model, ...(options.effort ? ['--effort', options.effort] : []), '--system-prompt', options.system,
-    '--tools', '', '--allowedTools', 'mcp__brain__search,mcp__brain__open,mcp__brain__related', '--max-turns', '60'], question, 900_000)).trim().split('\n').map((l) => JSON.parse(l) as Event);
+    '--tools', '', '--allowedTools', ['search', 'open', 'related'].filter((t) => !options.without?.includes(t)).map((t) => `mcp__brain__${t}`).join(','), ...(options.without?.length ? ['--disallowedTools', options.without.map((t) => `mcp__brain__${t}`).join(',')] : []), '--max-turns', '60'], question, 900_000)).trim().split('\n').map((l) => JSON.parse(l) as Event);
   // Claude starts without a server that is too slow to greet it, and then answers with nothing to go on. That is no answer of the brain's.
   if (!events.some((e) => e.type === 'system' && e.subtype === 'init' && e.tools?.includes('mcp__brain__search'))) throw new Error('The brain was not connected. Run this again to ask what is missing.');
   const r = events.find((e) => e.type === 'result') as Out;

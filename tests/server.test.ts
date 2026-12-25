@@ -66,6 +66,9 @@ describe('an agent', () => {
     model.say(answer([{ ref: 'E1', name: 'Kestrel Robotics' }], [{ ref: 'C1', subject: 'E1', relation: 'makes', text: 'Kestrel Robotics makes inspection drones.', quote: 'makes inspection drones' }]));
     expect((await send('POST', at('/tend'), by(keys.editor))).status).toBe(200);
     const found = (await call('search', { query: 'inspection drones' })).text;
+    // An agent that reads the claims first leaves out what only the originals say.
+    expect(found.indexOf('\nPASSAGES')).toBeGreaterThan(-1);
+    expect(found.indexOf('\nCLAIMS')).toBeGreaterThan(found.indexOf('\nPASSAGES'));
     expect(found).toMatch(/Kestrel Robotics makes inspection drones\. .*Kestrel intro, 5 Jan 2026, s_/);
     expect((await call('open', { id: 'Kestrel Robotics' })).text).toContain('## Products');
     expect(found).toMatch(/drones\. \(said 5 Jan 2026\)/);

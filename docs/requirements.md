@@ -57,6 +57,8 @@ This is the list to check work against before calling it done.
       `evals/corners`: 43 hard cases, 59 questions. Also asked with 3,778 other papers in the same brain.
 - [x] Data from elsewhere, not written by us: Enron mail (`evals/mailbox.ts`), chats in which facts change
       (`evals/longmem.ts`), a help centre (`evals/more`).
+- [x] False claims planted by outsiders: an agent does not repeat them, and still believes real changes. (`evals/planted`)
+- [x] Whether a graph helps agents, measured. (`evals/links`)
 - [x] The earlier benchmarks run again after each larger change.
 - [x] Every test can be repeated: ours are in the repo, the others are fetched by one command, always the same version.
       ([evals/README.md](../evals/README.md))

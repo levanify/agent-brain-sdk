@@ -49,9 +49,30 @@ A relationship is a claim between two entities, so the graph is already in the c
 
 - In our own test, three steps over a million entities and five million links took about 25 ms on Postgres, when well-known names are capped.
 - On 500 enterprise-style questions, plain word search (BM25) scored 74.7, the best graph system 66.2, and Microsoft's GraphRAG 45.9. The graph systems used 7 to 35 million tokens to build, word search none ([2607.26497](https://arxiv.org/abs/2607.26497)).
-- Graphs do help with several-step questions, by a few points. We get that from `related`, and from the agent searching again.
+- Graphs help with several-step questions by a few points in those papers. In ours they did not: 26 to 27 of 28 right with `related`, 27 without, 26 with search only (`evals/links`). The agent searches again and joins the steps itself. The firm in that test is small, 150 mails, so this may differ where one thing has hundreds of links.
+- On 1,000 real emails 73% of the links rest on one email, and two in three only say `related_to`. So a path of three steps is often a coincidence.
 
 *Would change it:* questions about the shape of the whole graph, such as communities or influence.
+
+### Facts, and the emails they came from
+
+On 252 questions about 1,000 real emails, an agent with facts got fewer right than one that could only search. We asked all of them again under each layout, on the same day:
+
+| Shown for a search | Right, each run |
+|---|---|
+| 5 emails, facts above them (as it was) | 206, 209 |
+| 10 emails, facts above | 210 |
+| **5 emails, facts below (now)** | 215, 210 |
+| 10 emails, facts below | 211, 215 |
+| 5 emails, facts hidden | 211 |
+| 10 emails, no facts | 216, 219 |
+
+- **The right email was nearly always there**: in 235 of 252. The answers were not false but short: 15 of the 20 questions that facts made worse were partly right, 5 were wrong. A fact is a summary, and the agent stops at the first thing that answers.
+- **Two causes of about the same size**: facts stood first, and they took the place of half the emails.
+- In a few the facts were right and the key was not: a meeting had been moved.
+- Runs differ by about 4 by chance. That facts below is better than above is likely, not proven (p = 0.08). It costs nothing, and all other tests stayed as they were.
+
+*Would change it:* showing 10 emails as well costs 15% more tokens for each question, and did not add anything we could measure.
 
 ### Vectors are optional
 
@@ -249,5 +270,5 @@ For a few hundred files that one person holds, you may not need any of this. A g
 - "It could not answer" is a guess from how well the words matched, and is sometimes wrong. Anyone who can feed can dismiss a question.
 - Search has been tested on half a million documents, organising on 1,000 real emails of one mailbox. The next step is a real team's month of mail.
 - On real mail an owner gets about 10 questions per 100 emails on whether two names are one.
-- Facts do not make an agent better at "what did that mail say": on 1,000 real emails it got 206 of 252 right with facts and 219 with search alone. It takes the short fact and leaves out details. Telling it to open the mail did not change that. They help where names differ, where something changed, and to see who is who.
+- Facts do not make an agent better at "what did that mail say": on 1,000 real emails search alone got about 10 of 252 more right ([why](#facts-and-the-emails-they-came-from)). Telling it to open the mail did not change that. They help where names differ, where something changed, and to see who is who.
 - A small model leaves out some facts, mostly remarks made in passing. The text itself is still found.

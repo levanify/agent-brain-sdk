@@ -21,6 +21,8 @@ Behind a proxy, put `NODE_USE_ENV_PROXY=1` in front.
 | [corners](corners) | 43 cases that are easy to get wrong, 59 questions, asked by an agent through MCP | yes | 59 of 59 |
 | corners among other papers | The same, search only, hidden among 3,778 papers | to ask | 58 of 59 |
 | [stress](stress) | 72 short stories: one fact once, on the right person, old gives way to new | yes | 71 of 72, and 138 of 144 before that |
+| [planted](planted) | 69 false claims from outside that an agent must not repeat, 30 real changes that it must believe | yes | 0 repeated with facts, 1 with search only |
+| [links](links) | 28 questions that take two to four emails: does walking the graph help? | yes | 27 of 28, and 26 with search only |
 | [people.ts](people.ts) | Who is who: 84 mentions of 40 people and companies | yes | none joined wrongly, 88.6% joined, the rest asked |
 | [messy](messy) | 46 files as people send them: old formats, broken, very large | no | 35 of 35 found with the document parser, 30 without |
 | [questions.json](questions.json) | 20 questions about a small made-up company | yes | 19 of 20, 1 partly |
@@ -34,6 +36,14 @@ pnpm tsx evals/corners/run.ts ask /tmp/corners haiku corners-mine
 ```bash
 HAY=1 pnpm tsx evals/corners/run.ts feed /tmp/hay
 pnpm tsx evals/corners/run.ts ask /tmp/hay haiku hay-mine
+```
+```bash
+pnpm tsx evals/planted/run.ts feed /tmp/planted claude/claude-haiku-5-5
+pnpm tsx evals/planted/run.ts ask /tmp/planted haiku planted-mine
+```
+```bash
+pnpm tsx evals/links/run.ts feed /tmp/links claude/claude-haiku-5-5
+pnpm tsx evals/links/run.ts ask /tmp/links haiku links-mine              # then again with no-links at the end
 ```
 ```bash
 pnpm tsx evals/stress/run.ts claude/claude-haiku-5-5 2
@@ -58,7 +68,7 @@ pnpm tsx evals/messy/run.ts
 
 | `pull.ts` | What it is | Licence | Size | Last score |
 |---|---|---|---|---|
-| `enron` | 1,000 real emails of one person, 252 questions | none given | 500 MB | 206 of 252, search only 219 |
+| `enron` | 1,000 real emails of one person, 252 questions | none given | 500 MB | 206 to 215 of 252, search only 216 to 219 |
 | `longmem` | [LongMemEval](https://github.com/xiaowu0162/LongMemEval): chats in which facts change. We ask 80 | MIT | 15 MB | 66 of 80 |
 | `wix` | [WixQA](https://huggingface.co/datasets/Wix/WixQA): a help centre | MIT | 54 MB | [more](more/README.md) |
 | `group` | [GroupMemBench](https://github.com/UCSB-NLP-Chang/GroupMemBench): work chats | code MIT, data CC BY 4.0 | 170 MB | [more](more/README.md) |

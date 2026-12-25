@@ -51,8 +51,8 @@ interface ClaimRow { id: ClaimId; subject: EntityId; relation: string; object: E
 export async function loadClaims(sql: BrainSql, ids: ClaimId[]): Promise<Claim[]> {
   if (!ids.length) return [];
   const rows = (await sql.query<ClaimRow>('select id, subject, relation, object, text, status, valid_from, valid_until, replaced_by, disputes, trust from claims where brain_id = $1 and id = any($2::text[])', [sql.brainId, ids])).rows;
-  const evidence = (await sql.query<{ claim_id: ClaimId; source_id: SourceId; title: string; kind: SourceKind; at: Date | null; trust: Trust; quote: string }>(
-    `select e.claim_id, e.source_id, s.title, s.kind, e.said_at as at, s.trust, e.quote from evidence e join sources s on s.brain_id = e.brain_id and s.id = e.source_id
+  const evidence = (await sql.query<{ claim_id: ClaimId; source_id: SourceId; title: string; kind: SourceKind; author: string | null; at: Date | null; trust: Trust; quote: string }>(
+    `select e.claim_id, e.source_id, s.title, s.kind, s.author, e.said_at as at, s.trust, e.quote from evidence e join sources s on s.brain_id = e.brain_id and s.id = e.source_id
       where e.brain_id = $1 and e.claim_id = any($2::text[]) order by s.trust desc, e.said_at desc nulls last, s.at desc`, [sql.brainId, ids])).rows;
   const others = (await sql.query<{ claim_id: ClaimId; entity_id: EntityId }>('select claim_id, entity_id from claim_entities where brain_id = $1 and claim_id = any($2::text[]) and place > 1 order by place', [sql.brainId, ids])).rows;
   const { root } = await groups(sql);
@@ -61,7 +61,7 @@ export async function loadClaims(sql: BrainSql, ids: ClaimId[]): Promise<Claim[]
   return ids.flatMap((id) => {
     const r = byId.get(id);
     if (!r) return [];
-    const said = evidence.filter((e) => e.claim_id === id).map((e) => ({ sourceId: e.source_id, title: e.title, kind: e.kind, at: e.at?.toISOString() ?? null, trust: trustName(e.trust), quote: e.quote }));
+    const said = evidence.filter((e) => e.claim_id === id).map((e) => ({ sourceId: e.source_id, title: e.title, kind: e.kind, author: e.author, at: e.at?.toISOString() ?? null, trust: trustName(e.trust), quote: e.quote }));
     return [{
       id, date: said.flatMap((e) => e.at ?? []).sort().at(-1) ?? null, subject: refs.get(root(r.subject))!, relation: r.relation, object: r.object ? refs.get(root(r.object)) ?? null : null, text: r.text, status: r.status,
       also: [...new Set(others.filter((o) => o.claim_id === id).map((o) => root(o.entity_id)))].filter((e) => e !== root(r.subject) && (!r.object || e !== root(r.object))).flatMap((e) => refs.get(e) ?? []),
