@@ -150,3 +150,13 @@ it('something without a date is found, says so, and is left out when a date is a
   expect((await brain.search({ query: 'cranes yard' })).passages[0]).toMatchObject({ at: null });
   expect((await brain.search({ query: 'cranes yard', after: '2020-01-01' })).passages).toEqual([]);
 });
+
+it('what is said in the afternoon beats what was said that morning, also when it holds "from today"', async () => {
+  const mail = (key: string, at: string, text: string) => brain.feed({ key, kind: 'email', title: 'Review', author: 'Mei <mei@acme.example>', at, text });
+  await mail('mail:1', '2026-06-01T10:21:00Z', 'The review is at 4:00.');
+  await mail('mail:2', '2026-06-01T15:02:00Z', 'The review is at 5:00 instead.');
+  const claim = (n: number, text: string, more: object) => ({ ref: `C${n}`, source: `S${n}`, subject: 'E1', text, quote: text, ...more });
+  model.say(answer([{ ref: 'E1', name: 'Review', type: 'event' }], [claim(1, 'The review is at 4:00.', { date: '2026-06-01' }), claim(2, 'The review is at 5:00 instead.', { date: '2026-06-01', from: '2026-06-01', replaces: ['C1'] })]));
+  await brain.tend({ skills: false });
+  expect((await brain.search({ query: 'when is the review' })).claims.map((c) => c.text)).toEqual(['The review is at 5:00 instead.']);
+});

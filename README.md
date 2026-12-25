@@ -263,6 +263,34 @@ We made our own test: 3,778 documents of a made-up investment firm, from deal pa
 
 We check changes on three more public tests, of work chats, a help centre and who may be told what, so that nothing is kept because it suits one of them: [evals/more](evals/more).
 
+### On hard cases, and on mail that is not ours
+
+All asked by Claude Haiku through the MCP server, and marked by Claude Opus against known answers. The facts were made by Haiku too.
+
+| | Right |
+|---|---|
+| 44 cases that are easy to get wrong: files without a date, moved meetings, namesakes, fraud, a line deep in a handbook ([evals/corners](evals/corners)) | 59 of 59 |
+| The same, search only, among 3,778 other papers | 58 of 59 |
+| Chats in which facts change over months ([LongMemEval](https://github.com/xiaowu0162/LongMemEval), 80 questions) | 66 of 80 |
+
+We fixed what the first set showed, so it says that those cases work now, not how the next ones will go. The other half of the chats, 40 questions we had not looked at, gave 37.
+
+### On a real mailbox
+
+One person's mail at Enron, fed in time order, with questions others wrote about it.
+
+| Emails | Facts | People | Right, with facts | Right, search only |
+|---|---|---|---|---|
+| 200 | 779 | 192 | 58 of 67 | |
+| 400 | 1,451 | 272 | 99 to 101 of 117 | 100, 102 of 117 |
+| 600 | 2,018 | 358 | 138, 142 of 167 | |
+| 1,000 | | | | 219 of 252 |
+
+- **It holds as it grows**, and the cost stays level: each 200 emails take about 20 minutes, 0.85 million tokens in and 0.7 million out with Haiku.
+- **Facts do not help with "what did that mail say"**: search alone is as good. They are for what changed, who is who, and what is known about somebody.
+- **We saw no two people joined wrongly** in the list of everyone with more than one name. At 600 emails 78 questions wait for an owner, such as whether Paul and Paulo Issler are one.
+- Some "wrong" answers are right: a meeting had been moved, and the key did not know.
+
 ## Not there yet
 
 - **No connectors of its own** to Microsoft 365 or Google. Feeding goes through people's agents.

@@ -57,7 +57,7 @@ A relationship is a claim between two entities, so the graph is already in the c
 
 Word search is the default and costs nothing. It also finds "Skylark" in emails that only say "Kestrel", because the brain knows both names. A code name leads to what it stands for in the same way (`code_name_for`): on a deal's papers that brought the documents found by one search from 77% to 93% ([evals/firm](../evals/firm/README.md)). Set an embedding model and results from both are combined, with meaning counting half: as equals, a small model pushed good word matches out of the first ten.
 
-Whole documents are ranked first and their best passage is added and shown. Ranking passages alone missed questions whose words are spread over a document. On half a million documents a needed one is in the first ten results 76% of the time, up from 47% ([evals/enterprise](../evals/enterprise)).
+Whole documents are ranked first and their best passage is added and shown. In a thick handbook one line hardly counts that way, so a passage can also carry its document alone, and documents that hold most of what was asked are always looked at. Before that, one line of a handbook of 2,400 rules was not found among 3,800 other papers; now it is, and the scores on the other sets are the same. Ranking passages alone missed questions whose words are spread over a document. On half a million documents a needed one is in the first ten results 76% of the time, up from 47% ([evals/enterprise](../evals/enterprise)).
 
 How often each word is in a document lives in its own small table, `source_words`. The word index chooses 2,000 documents and that table scores them. Reading the counts from the index's own column meant 5.4 GB scattered over the disk for half a million documents; the table is 760 MB and stays in memory. Results are the same.
 
@@ -93,6 +93,7 @@ One model call reads a batch of sources next to what the brain already knows, an
 | Trust comes from the sender's real address | the text cannot promote itself |
 | Quoted and forwarded words are worth what their own writer is, from the day they were written | a colleague's reply must not turn a vendor's claim into the team's |
 | An outsider can rename only their own organisation | same |
+| Someone at a customer does not lose their job to whoever looks after that customer here | both "deal with Corvane", at two companies |
 | Merge only on the same full name, or the same address when the names agree; different addresses stay apart | a wrong merge is worse than a duplicate |
 | "the Company", "Customer B" and the like are not names | in the next document they are somebody else |
 | Merges are links and can be undone | same |
@@ -141,6 +142,8 @@ Three things look at it, in this order:
 3. **Code** joins only on the same full name, or on the same address when the names agree. Names that are nearly the same ("Gianluca", "Gian Luca"), short for one another ("Kate", "Katherine") or in another order, a first name alone, and a new name or address become a question to an owner. It never guesses.
 
 A person who writes from the team's own address "reach me at ... from March" gets that address too. Someone outside who writes that does not.
+
+For companies code also stops two mistakes of a small model: taking the next one in the list of known ones, and calling one company by the name of another. Once three names begin alike ("Enron Europe", "Enron LNG", "Enron Broadband"), an owner is no longer asked whether the fourth is Enron.
 
 [evals/people.ts](../evals/people.ts) scores it: 84 mentions of 40 people and companies in made-up mail, in 12 kinds of trap. Of all pairs of mentions, with Claude Haiku, 3 runs:
 
@@ -244,4 +247,7 @@ For a few hundred files that one person holds, you may not need any of this. A g
 - Rows and pages that are hidden in a file are read too.
 - Passwords and keys are blanked in the text, not in the original.
 - "It could not answer" is a guess from how well the words matched, and is sometimes wrong. Anyone who can feed can dismiss a question.
-- Search has been tested on half a million documents, organising only on small, made-up sets. The next step is a real team's month of mail.
+- Search has been tested on half a million documents, organising on 600 real emails of one mailbox. The next step is a real team's month of mail.
+- On real mail an owner gets about 13 questions per 100 emails on whether two names are one.
+- Facts do not make an agent better at "what did that mail say": on real mail it was as good with search alone. They help where names differ, where something changed, and to see who is who.
+- A small model leaves out some facts, mostly remarks made in passing. The text itself is still found.

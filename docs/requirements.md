@@ -15,7 +15,8 @@ This is the list to check work against before calling it done.
 - [x] All 72 scenarios run again with a small model, with before and after.
       Claude Haiku, 3 to 8 runs of each: 74% of runs were right before, 99% after. In 4 scenarios the right answer is to ask
       an owner. Still wrong at times: a repeat in other words (F05, L01), and an old budget that arrives late (F10).
-
+      Run again after facts got their own dates, 2 runs of each: 96%. On the scenarios that failed, 10 runs side by side
+      gave 50 of 58 with the code before and 52 of 58 with the code after, so nothing got worse.
 - [x] Every fact shows the day it was said, so that whoever asks can judge how current it is. The date of a document comes
       from the document, never from the day it was fed. (`tests/dates.test.ts`, `evals/corners`)
 
@@ -27,6 +28,7 @@ This is the list to check work against before calling it done.
 - [x] Any file type. One that cannot be read is still kept, found by its name, and says why it has no text.
 - [x] Any size, up to a limit the host sets (200 MB). Nothing is cut without a word.
 - [x] Excel: every sheet, and the headings stay with each row.
+- [x] Real mail: up to 1,000 emails of one person at Enron. Numbers in the [README](../README.md#on-a-real-mailbox).
 - [x] Messy, real input: a wide set of odd cases, for emails and for files. (`tests/intake.test.ts`, `tests/read.test.ts`)
 
 ## Documents
@@ -48,3 +50,11 @@ This is the list to check work against before calling it done.
 - [x] Rules for emails: let in, keep out, by sender, by words and so on.
 - [x] Each person can write a prompt that filters their emails, and one for which facts to take.
 - [x] An owner sets the rules and prompts that hold for the whole brain by default.
+
+## Proof
+
+- [x] Questions with known answers, made from the test data and asked by a small model through the MCP server.
+      `evals/corners`: 44 hard cases, 59 questions. Also asked with 3,778 other papers in the same brain.
+- [x] Data from elsewhere, not written by us: Enron mail (`evals/mailbox.ts`), chats in which facts change
+      (`evals/longmem.ts`), a help centre (`evals/more`).
+- [x] The earlier benchmarks run again after each larger change.

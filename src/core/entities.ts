@@ -184,7 +184,8 @@ export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, may
     const alike = (k: Known) => [k.name, ...k.names].some((m) => nearlySame(m, seen.name) || (isPerson && (maybeSame(m, seen.name) || (whole && isWhole(m) && namesAgree(m, seen.name))))) || (NAMED.has(seen.type) && (isPerson ? !whole || !wholly(k) : true) && startsAlike(k.name, seen.name));
     // "David", and it is neither David Tan nor David Lim: that means as often that the organiser cannot tell which.
     const unsure = isPerson && !whole && seen.not.length > 1;
-    for (const k of near.filter((x) => x.type === seen.type && !strangers(x) && (unsure || !seen.not.includes(x.id)) && !doubts.some((d) => d.id === x.id) && alike(x)).slice(0, MOST_ASKED)) doubts.push({ id: k.id, reason: `"${seen.name}" may be "${k.name}".` });
+    const family = isPerson ? new Set<EntityId>() : await families(sql, near.filter((x) => x.type === seen.type), seen.name);
+    for (const k of near.filter((x) => x.type === seen.type && !family.has(x.id) && !strangers(x) && (unsure || !seen.not.includes(x.id)) && !doubts.some((d) => d.id === x.id) && alike(x)).slice(0, MOST_ASKED)) doubts.push({ id: k.id, reason: `"${seen.name}" may be "${k.name}".` });
   }
   // "Team 1" is somebody else in the next document, and one and the same in this one.
   if (!id && !keys.length) id = (await sql.query<{ id: EntityId }>('select e.id from names n join entities e on e.brain_id = n.brain_id and e.id = n.entity_id where n.brain_id = $1 and n.key = $2 and n.source_id = $3 and e.type = $4 limit 1', [sql.brainId, nameKey(seen.name), sourceId, seen.type])).rows[0]?.id ?? null;
@@ -233,6 +234,20 @@ function startsAlike(a: string, b: string): boolean {
   const beginnings = y.split(' ').map((_, i, all) => all.slice(0, i + 1).join(''));
   return x.length > 1 && !isPart(x) && beginnings.includes(joined(x));
 }
+/**
+ * Those of these that this name begins with, when a few others do as well. After Enron Europe, Enron LNG and Enron
+ * Broadband, an owner need not be asked whether Enron Capital is Enron.
+ */
+async function families(sql: BrainSql, near: Known[], name: string): Promise<Set<EntityId>> {
+  const whole = nameKey(name);
+  const all = near.map((k) => ({ id: k.id, start: `${nameKey(k.name)} ` })).filter((k) => whole.startsWith(k.start));
+  const { rows } = await sql.query<{ id: EntityId }>(
+    `select k.id from unnest($2::text[], $3::text[]) k(id, start)
+      where (select count(distinct n.entity_id) from names n join entities e on e.brain_id = n.brain_id and e.id = n.entity_id and e.merged_into is null
+              where n.brain_id = $1 and starts_with(n.key, k.start) and n.entity_id <> k.id) >= ${FAMILY}`, [sql.brainId, all.map((k) => k.id), all.map((k) => k.start)]);
+  return new Set(rows.map((r) => r.id));
+}
+const FAMILY = 3;
 /** The kinds of thing that have names of their own. A topic is called whatever fits the sentence. */
 const NAMED = new Set(['person', 'organisation', 'project']);
 const MOST_ASKED = 3;

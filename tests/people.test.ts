@@ -216,6 +216,16 @@ describe('a company', () => {
     await brain.tend({ skills: false });
     expect((await now()).filter(([n]) => n === 'Tarn Lifts').length).toBe(1);
   });
+  it('with many parts is not taken for each of them again and again', async () => {
+    for (const [i, part] of ['Europe', 'Broadband', 'Capital', 'Water', 'Freight'].entries()) {
+      const text = `Orion ${part} bought a crane.`;
+      await brain.feed({ key: `part:${i}`, title: 'Crane', text, at: '2026-01-05' });
+      model.next = [answer([{ ref: 'E1', name: `Orion ${part}` }], [{ ref: 'C1', subject: 'E1', text, quote: text }])].map((a) => () => a);
+      await brain.tend({ skills: false });
+    }
+    expect((await now()).length).toBe(7);
+    expect((await questions(brain)).length).toBe(3);
+  });
   it('that is only "Team 1" is one in one document', async () => {
     await brain.feed({ key: 'e', title: 'Rota', text: `Team 1 does the lamps. ${'Nothing else to say here. '.repeat(10)} Team 1 does the gates.`, at: '2026-01-05' });
     const [lamps, gates] = ['Team 1 does the lamps.', 'Team 1 does the gates.'] as const;

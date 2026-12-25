@@ -481,7 +481,9 @@ async function save(sql: BrainSql, { context, pieces, answer }: Reading, links: 
     const quote = oneLine(c.quote, 400);
     const said = saidOf(c);
     const when = said.own ? saidAt(c, piece) : said.at;
-    const from = date(c.from) ?? (said.own ? null : said.at);
+    // "From today" begins when it was said, not at midnight, or this morning's news would beat what this afternoon's says.
+    const starts = date(c.from);
+    const from = starts && when && day(starts) === day(when) ? when : starts ?? (said.own ? null : said.at);
     const own = saved.get(c.same_as ?? '');
     const old = oldOf(c.same_as) ?? own ?? linked(c.ref, 'same')[0] ?? repeated(c.text, things);
     if (old) {

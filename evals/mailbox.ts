@@ -1,6 +1,6 @@
 /**
  * A real mailbox: does the brain still answer when the mail was not written for a test, and when there is more of it?
- *   tsx evals/mailbox.ts feed <mails.json> <folder> <organiser> [up to how many]     may be run again to feed more
+ *   tsx evals/mailbox.ts feed <mails.json> <folder> <organiser or none> [up to how many]     may be run again to feed more
  *   tsx evals/mailbox.ts ask  <mails.json> <folder> <agent model> <label> [only questions about the first so many]
  *   tsx evals/mailbox.ts who  <mails.json> <folder>       people that may be two, and names that may be one
  * The file holds { owner, domains, mails: [{ ids, from, to, cc, subject, date, body }], questions: [{ id, question, answer,
@@ -29,9 +29,9 @@ if (act === 'feed') {
   const known = (await db.admin.query<{ id: string }>('select id from brains')).rows[0];
   const id = known?.id ?? (await createBrain(db, bench, { name: 'Mailbox', purpose: `The work mail of ${box.owner}.`, domains: box.domains })).brain.id;
   const of = async (sql: string) => (await db.admin.query<Record<string, number>>(sql)).rows[0]!;
-  const model = organiserFrom(spec)!;
+  const model = spec === 'none' ? null : organiserFrom(spec)!;
   const used = { calls: 0, tokensIn: 0, tokensOut: 0 };
-  const counted: Organiser = { ...model, name: model.name, complete: async (input) => {
+  const counted: Organiser | null = model && { ...model, name: model.name, complete: async (input) => {
     const r = await model.complete(input);
     used.calls++; used.tokensIn += r.inputTokens; used.tokensOut += r.outputTokens;
     return r;
@@ -42,7 +42,7 @@ if (act === 'feed') {
     await db.inBrain(id, (sql) => feed(sql, { memberId: null, domains: box.domains }, input));
   }
   const fed = Date.now();
-  await new OrganiseWorker(db, counted).run(id);
+  if (counted) await new OrganiseWorker(db, counted).run(id);
   console.log(JSON.stringify({
     mails: Number(most), feedSeconds: (fed - t) / 1000, organiseSeconds: Math.round((Date.now() - fed) / 1000), ...used,
     ...await of(`select (select count(*)::int from claims) as facts, (select count(*)::int from entities where merged_into is null) as things, (select count(*)::int from entities where merged_into is null and type = 'person') as people,
