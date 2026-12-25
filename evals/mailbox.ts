@@ -5,7 +5,7 @@
  *   tsx evals/mailbox.ts ask  <mail> <db> <agent model> <label> [only questions about the first so many]
  *   tsx evals/mailbox.ts who  <mail> <db>       people that may be two, and names that may be one
  * <mail> is a folder that pull.ts made, like evals/data/enron/vince.kaminski-1000. <db> is a folder, or a Postgres server.
- * Uses the Claude Code sign-in. Making facts of 1,000 mails takes Haiku about 7.7 million tokens; "none" takes nothing.
+ * Uses the Claude Code sign-in. Making facts of 1,000 mails takes Haiku about 7.4 million tokens; "none" takes nothing.
  */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';

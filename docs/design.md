@@ -247,7 +247,7 @@ For a few hundred files that one person holds, you may not need any of this. A g
 - Rows and pages that are hidden in a file are read too.
 - Passwords and keys are blanked in the text, not in the original.
 - "It could not answer" is a guess from how well the words matched, and is sometimes wrong. Anyone who can feed can dismiss a question.
-- Search has been tested on half a million documents, organising on 600 real emails of one mailbox. The next step is a real team's month of mail.
-- On real mail an owner gets about 13 questions per 100 emails on whether two names are one.
-- Facts do not make an agent better at "what did that mail say": on real mail it was as good with search alone. They help where names differ, where something changed, and to see who is who.
+- Search has been tested on half a million documents, organising on 1,000 real emails of one mailbox. The next step is a real team's month of mail.
+- On real mail an owner gets about 10 questions per 100 emails on whether two names are one.
+- Facts do not make an agent better at "what did that mail say": on 1,000 real emails it got 206 of 252 right with facts and 219 with search alone. It takes the short fact and leaves out details. Telling it to open the mail did not change that. They help where names differ, where something changed, and to see who is who.
 - A small model leaves out some facts, mostly remarks made in passing. The text itself is still found.

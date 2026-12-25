@@ -14,6 +14,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { getHeapStatistics } from 'node:v8';
 import { asyncBufferFromFile, parquetMetadataAsync, parquetReadObjects } from 'hyparquet';
 
 interface Remote { from: string; to: string; sha256: string }
@@ -50,13 +51,13 @@ async function clone(folder: string, repo: string, commit: string): Promise<void
 }
 
 /** The rows of a file, some thousands at a time: all of them at once do not fit in memory. */
-async function* rowsOf<T>(path: string, columns: string[]): AsyncGenerator<T> {
+async function* rowsOf<T>(path: string, columns?: string[]): AsyncGenerator<T> {
   const file = await asyncBufferFromFile(path);
   const metadata = await parquetMetadataAsync(file);
   let rowStart = 0;
   for (const group of metadata.row_groups) {
     const rowEnd = rowStart + Number(group.num_rows);
-    yield* await parquetReadObjects({ file, metadata, columns, rowStart, rowEnd }) as T[];
+    yield* await parquetReadObjects({ file, metadata, ...(columns && { columns }), rowStart, rowEnd }) as T[];
     rowStart = rowEnd;
   }
 }
@@ -140,6 +141,9 @@ const SETS: Record<string, { what: string; size: string; get: (folder: string, .
       face('onyx-dot-app/EnterpriseRAG-Bench', version, 'data/questions/test.parquet', 'raw/questions.parquet', 'e25066f4eff3843dd0f3df0d1348113471e072e75007ffe390a0aa83f2a80af2'),
       face('onyx-dot-app/EnterpriseRAG-Bench', version, 'data/documents/test.parquet', 'raw/documents.parquet', '6b0747bf160af9427b12101537d53056ac592ada9831c1a98ae01fa50a8d2a9f'),
     ]);
+    await writeLines(join(folder, 'questions.jsonl'), rowsOf(join(folder, 'raw/questions.parquet')));
+    // The documents are one single block, which has to be unpacked whole.
+    if (getHeapStatistics().heap_size_limit < 7e9) throw new Error('This one needs about 8 GB of memory. Put NODE_OPTIONS=--max-old-space-size=8192 in front.');
     console.log(`${await writeLines(join(folder, 'documents.jsonl'), rowsOf(join(folder, 'raw/documents.parquet'), ['doc_id', 'source_type', 'title', 'content']))} documents`);
   } },
 };

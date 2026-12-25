@@ -284,11 +284,11 @@ One person's mail at Enron, fed in time order, with questions others wrote about
 | 200 | 779 | 192 | 58 of 67 | |
 | 400 | 1,451 | 272 | 99 to 101 of 117 | 100, 102 of 117 |
 | 600 | 2,018 | 358 | 138, 142 of 167 | |
-| 1,000 | | | | 219 of 252 |
+| 1,000 | 3,257 | 530 | 206 of 252 | 219 of 252 |
 
 - **It holds as it grows**, and the cost stays level: each 200 emails take about 20 minutes, 0.85 million tokens in and 0.7 million out with Haiku.
-- **Facts do not help with "what did that mail say"**: search alone is as good. They are for what changed, who is who, and what is known about somebody.
-- **We saw no two people joined wrongly** in the list of everyone with more than one name. At 600 emails 78 questions wait for an owner, such as whether Paul and Paulo Issler are one.
+- **Facts do not help with "what did that mail say"**: on 1,000 emails search alone did a little better, because the agent takes the short fact and leaves out details of the mail. Facts are for what changed, who is who, and what is known about somebody.
+- **We saw no two people joined wrongly** in the list of everyone with more than one name. At 1,000 emails 100 questions wait for an owner, such as whether Paul and Paulo Issler are one.
 - Some "wrong" answers are right: a meeting had been moved, and the key did not know.
 
 ## Not there yet

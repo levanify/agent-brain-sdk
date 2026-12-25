@@ -58,7 +58,7 @@ pnpm tsx evals/messy/run.ts
 
 | `pull.ts` | What it is | Licence | Size | Last score |
 |---|---|---|---|---|
-| `enron` | 1,000 real emails of one person, 252 questions | none given | 500 MB | see below |
+| `enron` | 1,000 real emails of one person, 252 questions | none given | 500 MB | 206 of 252, search only 219 |
 | `longmem` | [LongMemEval](https://github.com/xiaowu0162/LongMemEval): chats in which facts change. We ask 80 | MIT | 15 MB | 66 of 80 |
 | `wix` | [WixQA](https://huggingface.co/datasets/Wix/WixQA): a help centre | MIT | 54 MB | [more](more/README.md) |
 | `group` | [GroupMemBench](https://github.com/UCSB-NLP-Chang/GroupMemBench): work chats | code MIT, data CC BY 4.0 | 170 MB | [more](more/README.md) |
@@ -66,6 +66,8 @@ pnpm tsx evals/messy/run.ts
 | `orgmem` | [OrgMemBench](https://github.com/JackCGardner/OrgMemBench): who decided what | code MIT, data CC BY 4.0 | 20 MB | [orgmem](orgmem/README.md) |
 | `scifact` | [SciFact](https://github.com/allenai/scifact): for search by meaning | see there | 8 MB | [design.md](../docs/design.md) |
 | `enterprise` | [EnterpriseRAG-Bench](https://github.com/onyx-dot-app/EnterpriseRAG-Bench): half a million papers | MIT | 1.4 GB | [enterprise](enterprise/README.md) |
+
+`enterprise` needs about 8 GB of memory to unpack: put `NODE_OPTIONS=--max-old-space-size=8192` in front.
 
 They are not copied into this repo. The Enron mail is the private mail of real people, some of whom had theirs taken out later, and git never forgets.
 
@@ -107,7 +109,7 @@ pnpm tsx evals/more/run.ts feed postgres://... wix evals/data/wix
 
 ## What it costs
 
-- **1,000 emails:** about 100 minutes and 7.7 million Haiku tokens to make facts of. All of the Enron mail would take 2 billion and 18 days.
+- **1,000 emails:** about 100 minutes and 7.4 million Haiku tokens to make facts of. All of the Enron mail would take 2 billion and 18 days.
 - **72 stories:** 3 minutes, 1.1 million tokens.
 - **One question:** about 20,000 tokens for the agent, and a little for the marker.
 
