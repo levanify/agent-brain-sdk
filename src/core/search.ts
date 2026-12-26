@@ -46,6 +46,8 @@ const PER_SOURCE = 3;
 /** From so many parts on a document is long. What is found in it is shown with the rest of its section, or nobody sees the exception two paragraphs on. */
 export const LONG = 12;
 const SECTION_CHARS = 3200;
+/** Room for whole sections and second parts, as a share of what a search may show. */
+const SPARE = 0.75;
 /** After the passages shown in full, this many more originals get one line each. */
 const MORE = 15;
 const MORE_CHARS = 160;
@@ -92,18 +94,39 @@ export async function search(sql: BrainSql, q: Query, vector: number[] | null, e
   const found: SearchResult['passages'] = [];
   const more: SearchResult['more'] = [];
   const shown = new Map<SourceId, [number, number][]>();
-  for (const { p, first, last, text } of await sections(sql, await loadPassages(sql, pick(passages, (full + MORE) * PER_SOURCE, () => false, full + MORE)), weight)) {
-    const { sourceId, n, title, kind, author, file, at, trust } = p;
-    const others = shown.get(sourceId) ?? [];
-    if (others.some(([from, to]) => n >= from && n <= to)) continue;
-    if (found.length < full && (left -= estimateTokens(text) + 40) >= (found.length ? 0 : -Infinity)) {
-      found.push({ ...p, n: first, last, text, score: Math.round(passages.find((h) => h.id === p.id)!.score * 1e4) / 1e4 });
-      shown.set(sourceId, [...others, [first, last]]);
-    } else if (more.length < MORE && (q.within || !others.length)) {
-      // A line for each document that is not above. Inside chosen ones, for each part.
-      more.push({ sourceId, n, title, kind, author, file, at, trust, text: oneLine(snippet(p.text, weight, MORE_CHARS)) });
-      shown.set(sourceId, [...others, [n, n]]);
+  const seen = (id: SourceId, n: number) => (shown.get(id) ?? []).some(([from, to]) => n >= from && n <= to);
+  const place = new Map(passages.map((h, i) => [h.id, i]));
+  const ranks: number[] = [];
+  const show = (p: Loaded, first: number, last: number, text: string) => {
+    const at = place.get(p.id)!;
+    const before = ranks.filter((r) => r < at).length;
+    ranks.push(at);
+    found.splice(before, 0, { ...p, n: first, last, text, score: Math.round(passages[at]!.score * 1e4) / 1e4 });
+    shown.set(p.sourceId, [...shown.get(p.sourceId) ?? [], [first, last]]);
+  };
+  // Every document gets its place first. What is long, and second parts, have room of their own, or two long papers would push out the one that answers.
+  let spare = q.budget * SPARE;
+  const firsts = pick(q.within ? passages : passages.filter((h, i) => passages.findIndex((o) => o.source === h.source) === i), full + MORE);
+  const among = new Set(passages.filter((h) => firsts.includes(h.id)).map((h) => h.source));
+  const further = q.within ? [] : passages.filter((h) => among.has(h.source) && !firsts.includes(h.id)).slice(0, full).map((h) => h.id);
+  const seconds: Section[] = [];
+  for (const s of await sections(sql, await loadPassages(sql, [...firsts, ...further]), weight)) {
+    const { sourceId, n, title, kind, author, file, at, trust } = s.p;
+    if (seen(sourceId, n)) continue;
+    if (!q.within && shown.has(sourceId)) { seconds.push(s); continue; }
+    const short = snippet(s.p.text, weight, PASSAGE_CHARS);
+    if (found.length < full && (left -= estimateTokens(short) + 40) >= (found.length ? 0 : -Infinity)) {
+      const longer = estimateTokens(s.text) - estimateTokens(short);
+      if (longer <= spare) { spare -= Math.max(0, longer); show(s.p, s.first, s.last, s.text); } else show(s.p, n, n, short);
+    } else if (more.length < MORE) {
+      more.push({ sourceId, n, title, kind, author, file, at, trust, text: oneLine(snippet(s.p.text, weight, MORE_CHARS)) });
+      shown.set(sourceId, [...shown.get(sourceId) ?? [], [n, n]]);
     }
+  }
+  const inFull = new Set(found.map((p) => p.sourceId));
+  for (const s of seconds) {
+    if (found.length >= full + Math.ceil(full / 2)) break;
+    if (inFull.has(s.p.sourceId) && !seen(s.p.sourceId, s.p.n) && (spare -= estimateTokens(s.text) + 40) >= 0) show(s.p, s.first, s.last, s.text);
   }
   // Things the best claims lead to are worth offering, after the ones that were named.
   const linked = [...new Set([...entities.map((e) => e.id), ...chosen.slice(0, 5).flatMap((c) => thingsOf(c).map((e) => e.id))])].slice(0, 8);
@@ -198,13 +221,13 @@ export function named(query: string, things: Known[]): Known[] {
   return things.filter((_, i) => whole[i]!.length || names[i]!.some(({ name, own }) => asked.includes(own[0]!) && !taken.has(own[0]!) && namesAgree(name.split(/\s+/)[0]!, name)));
 }
 
-function pick<H extends Hit<string>>(hits: H[], limit: number, always: (h: H) => boolean = () => false, among = limit): H['id'][] {
+function pick<H extends Hit<string>>(hits: H[], limit: number, always: (h: H) => boolean = () => false): H['id'][] {
   const out: H['id'][] = [];
   let outside = 0;
   for (const h of hits) {
     if (out.length >= limit) break;
     if (h.score < (hits[0]?.score ?? 0) * 0.12 && !always(h)) continue;
-    if (h.trust === TRUST.external && ++outside > Math.max(2, among * OUTSIDE_SHARE)) continue;
+    if (h.trust === TRUST.external && ++outside > Math.max(2, limit * OUTSIDE_SHARE)) continue;
     out.push(h.id);
   }
   return out;
@@ -361,8 +384,9 @@ export async function loadPassages(sql: BrainSql, ids: PassageId[]) {
   })));
 }
 type Loaded = Awaited<ReturnType<typeof loadPassages>>[number];
+interface Section { p: Loaded; first: number; last: number; text: string }
 /** What to show of each: in a long document the section it stands in, elsewhere the stretch that fits best. */
-async function sections(sql: BrainSql, found: Loaded[], weight: Map<string, number>): Promise<{ p: Loaded; first: number; last: number; text: string }[]> {
+async function sections(sql: BrainSql, found: Loaded[], weight: Map<string, number>): Promise<Section[]> {
   const long = found.filter((p) => p.parts >= LONG);
   const near = long.length ? (await sql.query<{ source_id: SourceId; n: number; heading: string; text: string }>(
     `select p.source_id, p.n, p.heading, p.text from unnest($2::text[], $3::int[]) w(source, n) cross join lateral (select * from passages p where p.brain_id = $1 and p.source_id = w.source and p.n between w.n - 2 and w.n + 2 offset 0) p`,

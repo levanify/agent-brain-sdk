@@ -152,3 +152,14 @@ it('does not take a question about a company for one about everything that start
   // The first word alone may mean either.
   expect(await found('Veridane')).toContain('Status');
 });
+it('gives every document its place before any gets a second part', async () => {
+  const { brain: b } = await newBrain(db);
+  const about = (n: number) => Array.from({ length: n }, (_, i) => `The heron survey, chapter ${i}: heron nests, heron eggs and the heron survey map. ${`Reeds of plot ${i} stood high. `.repeat(50)}`).join('\n\n');
+  for (let i = 0; i < 4; i++) await b.feed({ key: `doc:chapters${i}`, kind: 'document', title: `Chapters ${i}`, at: '2026-02-01', text: about(5) });
+  for (let i = 0; i < 6; i++) await b.feed({ key: `doc:short${i}`, kind: 'document', title: `Short ${i}`, at: '2026-02-01', text: `Someone mentioned the heron survey on day ${i}. ${'The canteen served soup again. '.repeat(30)}` });
+  const r = await b.search({ query: 'heron survey' });
+  const docs = new Set(r.passages.map((p) => p.sourceId));
+  expect(docs.size).toBe(10);
+  expect(r.passages.length).toBeGreaterThan(10);
+  expect(r.passages.length).toBeLessThanOrEqual(15);
+});
