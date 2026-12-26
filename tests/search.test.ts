@@ -180,3 +180,19 @@ it('about a name nobody has put on a list looks for its words, and shuts nothing
   expect(all.missing.join(' ')).toContain('"Veridane Diagnostics" is not a name this brain knows');
   await expect(b.search({ about: 'Marlowe Stores' })).rejects.toThrow(/Nothing here is called/);
 });
+it('knows someone by an address that spells their name, and says when they last wrote or got something', async () => {
+  const { brain: b } = await newBrain(db);
+  const mail = (key: string, at: string, author: string, to: string[], text: string) => b.feed({ key, kind: 'email', title: key, at, author, to, text });
+  await mail('m:old', '2026-02-01', 'zimin.lu@acme.example', ['mei@acme.example'], 'Zimin Lu here, about the valuation.');
+  await mail('m:new', '2026-05-01', 'mei@acme.example', ['zimin.lu@acme.example'], 'The room is booked.');
+  await mail('m:joined', '2026-04-01', 'annekarin_berg@acme.example', ['mei@acme.example'], 'Hello.');
+  await mail('m:other', '2026-06-01', 'zimin.luther@acme.example', ['mei@acme.example', 'luke.zimin@acme.example'], 'Nothing.');
+  const titles = async (person: string) => (await b.search({ person })).passages.map((p) => p.title);
+  expect(await titles('Zimin Lu')).toEqual(['m:new', 'm:old']);
+  expect(await titles('Lu, Zimin')).toEqual(['m:new', 'm:old']);
+  expect(await titles('Zimin X. Lu')).toEqual(['m:new', 'm:old']);
+  expect(await titles('Annekarin Berg')).toEqual(['m:joined']);
+  expect((await b.search({ from: 'Zimin Lu' })).passages.map((p) => p.title)).toEqual(['m:old']);
+  expect((await b.search({ about: 'Zimin Lu' })).contact).toMatchObject({ name: 'Zimin Lu', sources: 2, last: expect.stringMatching(/^2026-05-01/) as string });
+  expect((await b.search({ query: 'valuation' })).contact).toBeNull();
+});

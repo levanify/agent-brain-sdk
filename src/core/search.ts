@@ -13,7 +13,7 @@ import { changes, claimTime, loadClaims } from './claims.js';
 import { written } from './dates.js';
 import type { BrainSql } from './db.js';
 import { PART } from './feed.js';
-import { describe, groups, mentioned, namesAgree, type Known } from './entities.js';
+import { describe, groups, mentioned, namesAgree, spelling, type Known } from './entities.js';
 import { lookup, toEntities } from './graph.js';
 import { naming, otherNames } from './labels.js';
 import { clip, estimateTokens, oneLine, snippet, wordNumber, wordPrefix, words } from './text.js';
@@ -67,7 +67,8 @@ interface PassageHit extends Hit<PassageId> { source: SourceId }
 export async function search(sql: BrainSql, given: Query, vector: number[] | null, embedModel: string | null): Promise<SearchResult> {
   const scope = await scopeOf(sql, given);
   const q = scope.unknown.length ? { ...given, query: [given.query, ...scope.unknown.map(bare)].join(' ').trim() } : given;
-  if (!q.query) return newest(sql, q, scope);
+  const met = await contact(sql, given);
+  if (!q.query) return { ...await newest(sql, q, scope), contact: met };
   const entities = named(q.query, await mentioned(sql, q.query, [], 8));
   const asked = words(q.query).slice(0, 200);
   // The other names of what was asked about count as if they had been typed too, but not towards "was this answered".
@@ -135,26 +136,40 @@ export async function search(sql: BrainSql, given: Query, vector: number[] | nul
   // Agents pile up synonyms, and words the brain has never seen weigh most. A claim about the very thing asked for that also shares another word is an answer.
   const names = new Set(entities.flatMap((e) => words([e.name, ...e.names].join(' '))));
   const answered = chosen.some((c) => thingsOf(c).some((e) => subjects.has(e.id)) && words(c.text).some((w) => asked.includes(w) && !names.has(w)));
-  return { entities: await toEntities(sql, await describe(sql, linked.map(root))), claims: chosen, passages: found, more, maybe: scope.maybe, unknown: scope.unknown, weak: asked.length > 0 && best < ENOUGH && !answered };
+  return { entities: await toEntities(sql, await describe(sql, linked.map(root))), claims: chosen, passages: found, more, maybe: scope.maybe, unknown: scope.unknown, contact: met, weak: asked.length > 0 && best < ENOUGH && !answered };
 }
 
 /** Which claims and which originals the conditions of a search leave. Null for all. */
 export interface Scope { claims: Set<ClaimId> | null; sources: Set<SourceId> | null; /** What may be the same as something in `about`. */ maybe: EntityRef[]; /** Names in `about` that nothing here goes by. */ unknown: string[] }
+/** Patterns for everything someone goes by, as it was typed, as it is known, and as an address spells it. */
+async function spellings(sql: BrainSql, who: string | undefined): Promise<string[] | null> {
+  if (who === undefined) return null;
+  const names = [who, ...(await lookup(sql, who)).flatMap((e) => [e.name, ...e.names, ...e.mails])].map((n) => n.trim().toLowerCase()).filter((n) => n.length > 1);
+  return [...new Set([...names.map((n) => n.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')), ...names.flatMap((n) => spelling(n) ?? [])])];
+}
+const FULL_NAME = /^\p{Lu}[\p{L}.'’-]*(\s+\p{Lu}[\p{L}.'’-]*){1,3}$/u;
+/** "When did I last speak to Zimin Lu?" is answered by who a mail is from and to. The words of it seldom say so. */
+async function contact(sql: BrainSql, q: Query): Promise<SearchResult['contact']> {
+  const name = q.about?.length === 1 ? bare(q.about[0]!) : q.about ? '' : q.query.trim();
+  if (q.person !== undefined || q.from !== undefined || !FULL_NAME.test(name)) return null;
+  const r = (await sql.query<{ sources: number; last: Date | null }>(
+    `select count(*)::int as sources, max(${written('s')}) as last from sources s where s.brain_id = $1 and s.replaced_by is null and not s.to_screen and exists (select 1 from unnest(s.people) p where lower(p) ~ any($2::text[]))`, [sql.brainId, await spellings(sql, name)])).rows[0]!;
+  return r.sources ? { name, sources: r.sources, last: r.last?.toISOString() ?? null } : null;
+}
 /** A name in `about` that this brain does not know shuts nothing out, unless `strict`: the papers may well use another. */
 export async function scopeOf(sql: BrainSql, q: SearchScope, strict = false): Promise<Scope> {
   if (!SCOPE.some((k) => q[k] !== undefined)) return { claims: null, sources: null, maybe: [], unknown: [] };
   // Someone is meant by every name and address they go by, and by what was typed.
-  const spellings = async (who: string | undefined) => (who === undefined ? null : [...new Set([who, ...(await lookup(sql, who)).flatMap((e) => [e.name, ...e.names, ...e.mails])].map((n) => n.trim().toLowerCase()).filter((n) => n.length > 1))]);
   let sources: Set<SourceId> | null = null;
   const limited = SCOPE.some((k) => k !== 'about' && k !== 'relation' && q[k] !== undefined);
   if (limited) {
-    const [from, person] = [await spellings(q.from), await spellings(q.person)];
+    const [from, person] = [await spellings(sql, q.from), await spellings(sql, q.person)];
     const files = q.file?.map((f) => { const p = f.toLowerCase().replace(/[\\%_]/g, '\\$&').replaceAll('*', '%'); return /[.*]/.test(f) ? (f.startsWith('.') ? `%${p}` : p) : `%.${p}`; }) ?? null;
     sources = new Set((await sql.query<{ id: SourceId }>(
       `select s.id from sources s where s.brain_id = $1 and s.replaced_by is null and not s.to_screen
           and ($2::text[] is null or s.kind = any($2)) and ($3::text[] is null or lower(s.file_name) like any($3))
-          and ($4::text[] is null or exists (select 1 from unnest($4) n where position(n in lower(s.author)) > 0))
-          and ($5::text[] is null or exists (select 1 from unnest($5) n, unnest(s.people) p where position(n in lower(p)) > 0))
+          and ($4::text[] is null or lower(s.author) ~ any($4))
+          and ($5::text[] is null or exists (select 1 from unnest(s.people) p where lower(p) ~ any($5)))
           and ($6::timestamptz is null or ${written('s')} >= $6) and ($7::timestamptz is null or ${written('s')} < $7) and (not $8 or s.trust > ${TRUST.external})
           and ($9::text[] is null or s.id = any($9) or s.thread = any(array(select thread from sources where brain_id = $1 and id = any($9) and thread is not null))
             or s.id in (with recursive inside as (select unnest($9::text[]) as id union select a.child_id from attachments a join inside i on a.brain_id = $1 and a.parent_id = i.id) select id from inside))`,
@@ -199,11 +214,11 @@ const bare = (name: string): string => name.replace(/^[\p{L}_ ]{1,40}:\s*(?=\S)/
 const meant = async (sql: BrainSql, name: string): Promise<EntityId[]> => { const found = await lookup(sql, name); return (found.length || bare(name) === name ? found : await lookup(sql, bare(name))).map((e) => e.id); };
 
 /** Without words to rank by: what fits the conditions, the latest first. */
-async function newest(sql: BrainSql, q: Query, { claims, sources, maybe, unknown }: Scope): Promise<SearchResult> {
+async function newest(sql: BrainSql, q: Query, { claims, sources, maybe, unknown }: Scope): Promise<Omit<SearchResult, 'contact'>> {
   const statuses = q.history ? ['current', 'disputed', 'past'] : ['current', 'disputed'];
   const c = (await sql.query<{ id: ClaimId }>(`select id from claims c where brain_id = $1 and id = any($2::text[]) and status = any($3::text[]) order by ${claimTime('c')} desc, id limit $4`, [sql.brainId, [...claims ?? []], statuses, q.limit])).rows.map((r) => r.id);
   const p = (await sql.query<{ id: PassageId }>(
-    `select p.id from sources s cross join lateral (select id from passages where brain_id = s.brain_id and source_id = s.id order by n limit 1) p where s.brain_id = $1 and s.id = any($2::text[]) order by s.at desc, s.id limit $3`, [sql.brainId, [...sources ?? []], q.limit + MORE])).rows.map((r) => r.id);
+    `select p.id from sources s cross join lateral (select id from passages where brain_id = s.brain_id and source_id = s.id order by n limit 1) p where s.brain_id = $1 and s.id = any($2::text[]) order by ${written('s')} desc nulls last, s.id limit $3`, [sql.brainId, [...sources ?? []], q.limit + MORE])).rows.map((r) => r.id);
   const found = await loadPassages(sql, p);
   return {
     entities: [], maybe, unknown, claims: await loadClaims(sql, c), weak: false, passages: found.slice(0, q.limit).map((x) => ({ ...x, text: clip(x.text, MORE_CHARS * 2), score: 0 })),

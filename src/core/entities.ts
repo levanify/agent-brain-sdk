@@ -24,6 +24,14 @@ export function nameKey(name: string): string {
 const PART = new Set(('company group firm business organisation organization corporation entity parent subsidiary borrower lender bank fund issuer seller buyer purchaser vendor supplier customer client '
   + 'investor shareholder founder owner partner manager management board team target expert analyst adviser advisor consultant contact party clinic hospital school agency department office tenant landlord lessor lessee licensor licensee guarantor contractor subcontractor employer employee insurer insured trustee building premises property site we us our they them you i me it a an the').split(' '));
 export const isPart = (key: string): boolean => key.split(' ').every((w) => PART.has(w) || w.length === 1 || /^\d+$/.test(w));
+/** An address that spells a name out, as a pattern for Postgres: zimin.lu@, lu_zimin@ and ziminlu2@ are Zimin Lu. Many mails carry nothing but the address. */
+export function spelling(name: string): string | null {
+  const own = nameKey(name).split(' ').filter((w) => w.length > 1);
+  const [first, last] = [own[0], own.at(-1)];
+  if (own.length < 2 || !own.every((w) => /^[a-z0-9]+$/.test(w))) return null;
+  const spelt = (a: string, b: string) => `${a}([._-]+[a-z0-9]+)*[._-]+${b}|${a}${b}`;
+  return `(^|[^a-z0-9._+-])(${spelt(first!, last!)}|${spelt(last!, first!)})[0-9]*@`;
+}
 export const mailNameKey = (address: string): string => `@${address.trim().toLowerCase()}`;
 export const mailOf = (who: string): string | null => /<\s*([^\s<>@]+@[^\s<>@]+)\s*>\s*$/.exec(who)?.[1]?.toLowerCase() ?? (/^\s*([^\s<>@]+@[^\s<>@]+)\s*$/.exec(who)?.[1]?.toLowerCase() ?? null);
 

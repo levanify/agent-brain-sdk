@@ -120,7 +120,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
       kind: z.array(SourceKind).optional().describe('Only these kinds of original.'),
       file: z.array(z.string().max(200)).max(50).optional().describe('Only files of these types or names: "pdf", "xlsx", "budget*".'),
       from: z.string().max(200).optional().describe('Only what this person or address wrote.'),
-      person: z.string().max(200).optional().describe('Only what this person wrote, got, was copied on or attended.'),
+      person: z.string().max(200).optional().describe('Only what this person wrote, got, was copied on or attended. Without a query it lists the newest first: use that for "my last contact with X".'),
       after: z.string().max(40).optional().describe('Only what was written on this day or later, YYYY-MM-DD. Leaves out what shows no date.'), before: z.string().max(40).optional().describe('Only what was written before this day.'),
       about: oneOrMore(300, 10).optional().describe('Names or e_ ids of people, companies, projects or other things: only what names all of them, by any of their names.'),
       within: oneOrMore(100, 50).optional().describe('s_ ids: search inside these originals only, with what came with them and their conversations. Good for finding a clause in a long document, or for comparing a few.'),
@@ -313,6 +313,7 @@ function every(e: Everything, reply: Reply, best: string[], sections: string[], 
 }
 /** One next step that agents seldom find by themselves, as the exact call. It never changes what was found. */
 function hint(r: SearchResult, scope: SearchScopeInput): string {
+  if (r.contact) return ` ${oneLine(r.contact.name, 100)} is on ${r.contact.sources} emails or meetings here${r.contact.last ? `, the last on ${day(r.contact.last)}` : ''}: person="${oneLine(r.contact.name, 100)}" without a query lists them, the newest first.`;
   if (r.unknown.length) return ` ${r.unknown.map((n) => `"${oneLine(n, 100)}"`).join(' and ')} is not a name this brain knows, so it was searched for as words.`;
   if (r.maybe.length) return ` Not looked at: ${r.maybe.map((e) => `"${e.name}"`).join(', ')}, which may be the same thing. Search about that as well.`;
   const [e] = r.entities;

@@ -308,6 +308,8 @@ export interface SearchResult {
   maybe: EntityRef[];
   /** Names in `about` that nothing here goes by. Their words were searched for instead. */
   unknown: string[];
+  /** Someone who was asked about and is on emails or meetings here: how many, and the day of the last. */
+  contact: { name: string; sources: number; last: string | null } | null;
   /** Nothing matched well. Counted as something the brain should be fed. */
   weak: boolean;
 }
