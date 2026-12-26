@@ -53,6 +53,7 @@ export async function everything(sql: BrainSql, q: z.output<typeof EveryInput>):
     `select count(*) filter (where unread is not null or to_read)::int as unread, count(*) filter (where labelled_at is null and organised_at is null and unread is null)::int as unlabelled from sources where brain_id = $1 and replaced_by is null and not to_screen`, [sql.brainId])).rows[0]!;
   if (asked.length && state.unread) missing.push(`${state.unread} files of this brain have no text that could be read, and are found by their names only.`);
   if (q.about && state.unlabelled) missing.push(`${state.unlabelled} documents are not labelled yet, so they are not here even if they name this.`);
+  if (scope.unknown.length) missing.push(`${scope.unknown.map((n) => `"${oneLine(n, 100)}"`).join(' and ')} is not a name this brain knows, so these are the documents that hold its words. Others may use another name for it.`);
   if (scope.maybe.length) missing.push(`What names only ${scope.maybe.map((e) => `"${e.name}"`).join(', ')} is not here. That may be the same thing, and an owner has yet to say so.`);
 
   const page = rows.slice((q.page - 1) * q.limit, q.page * q.limit).map((r) => r.id);

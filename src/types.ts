@@ -306,6 +306,8 @@ export interface SearchResult {
   more: { sourceId: SourceId; n: number; title: string; kind: SourceKind; author: string | null; file: string | null; at: string | null; trust: TrustName; text: string }[];
   /** Things that may be the same as those in `about`, and wait for an owner to say so. What names only them is not here. */
   maybe: EntityRef[];
+  /** Names in `about` that nothing here goes by. What holds their words was searched instead. */
+  unknown: string[];
   /** Nothing matched well. Counted as something the brain should be fed. */
   weak: boolean;
 }

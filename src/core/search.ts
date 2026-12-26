@@ -134,13 +134,13 @@ export async function search(sql: BrainSql, q: Query, vector: number[] | null, e
   // Agents pile up synonyms, and words the brain has never seen weigh most. A claim about the very thing asked for that also shares another word is an answer.
   const names = new Set(entities.flatMap((e) => words([e.name, ...e.names].join(' '))));
   const answered = chosen.some((c) => thingsOf(c).some((e) => subjects.has(e.id)) && words(c.text).some((w) => asked.includes(w) && !names.has(w)));
-  return { entities: await toEntities(sql, await describe(sql, linked.map(root))), claims: chosen, passages: found, more, maybe: scope.maybe, weak: asked.length > 0 && best < ENOUGH && !answered };
+  return { entities: await toEntities(sql, await describe(sql, linked.map(root))), claims: chosen, passages: found, more, maybe: scope.maybe, unknown: scope.unknown, weak: asked.length > 0 && best < ENOUGH && !answered };
 }
 
 /** Which claims and which originals the conditions of a search leave. Null for all. */
-export interface Scope { claims: Set<ClaimId> | null; sources: Set<SourceId> | null; /** What may be the same as something in `about`. */ maybe: EntityRef[] }
+export interface Scope { claims: Set<ClaimId> | null; sources: Set<SourceId> | null; /** What may be the same as something in `about`. */ maybe: EntityRef[]; /** Names in `about` that nothing here goes by. */ unknown: string[] }
 export async function scopeOf(sql: BrainSql, q: SearchScope): Promise<Scope> {
-  if (!SCOPE.some((k) => q[k] !== undefined)) return { claims: null, sources: null, maybe: [] };
+  if (!SCOPE.some((k) => q[k] !== undefined)) return { claims: null, sources: null, maybe: [], unknown: [] };
   // Someone is meant by every name and address they go by, and by what was typed.
   const spellings = async (who: string | undefined) => (who === undefined ? null : [...new Set([who, ...(await lookup(sql, who)).flatMap((e) => [e.name, ...e.names, ...e.mails])].map((n) => n.trim().toLowerCase()).filter((n) => n.length > 1))]);
   let sources: Set<SourceId> | null = null;
@@ -159,9 +159,10 @@ export async function scopeOf(sql: BrainSql, q: SearchScope): Promise<Scope> {
       [sql.brainId, q.kind ?? null, files, from, person, q.after ?? null, q.before ?? null, q.internal ?? false, q.within?.map((id) => id.replace(/#\d+$/, '')) ?? null])).rows.map((r) => r.id));
   }
   const evidence = async (column: 'claim_id' | 'source_id', of: 'claim_id' | 'source_id', ids: string[]) => (await sql.query<{ id: string }>(`select distinct ${column} as id from evidence where brain_id = $1 and ${of} = any($2::text[])`, [sql.brainId, ids])).rows.map((r) => r.id);
-  if (q.about === undefined && q.relation === undefined) return { sources, claims: new Set(await evidence('claim_id', 'source_id', [...sources!]) as ClaimId[]), maybe: [] };
+  if (q.about === undefined && q.relation === undefined) return { sources, claims: new Set(await evidence('claim_id', 'source_id', [...sources!]) as ClaimId[]), maybe: [], unknown: [] };
   const { members } = await groups(sql);
   const maybe: EntityId[] = [];
+  const unknown: string[] = [];
   let claims: Set<ClaimId> | null = null;
   /** Null stands for something said of a relation only. */
   for (const name of q.about ?? [null]) {
@@ -169,7 +170,8 @@ export async function scopeOf(sql: BrainSql, q: SearchScope): Promise<Scope> {
     const spoken = (await sql.query<{ id: ClaimId }>(
       `select c.id from claims c where c.brain_id = $1 and ($2::text is null or c.relation = $2) ${things ? 'and c.id = any(array(select claim_id from claim_entities where brain_id = $1 and entity_id = any($3::text[])))' : ''}`, [sql.brainId, q.relation ?? null, ...(things ? [things.flatMap(members)] : [])])).rows.map((r) => r.id);
     // A relation is something only claims have. A name also stands on the labels.
-    const labelled = things && q.relation === undefined ? await naming(sql, things.flatMap(members), bare(name!)) : [];
+    let labelled = things && q.relation === undefined ? await naming(sql, things.flatMap(members), bare(name!)) : [];
+    if (things && !things.length && !labelled.length && q.relation === undefined) { labelled = await wording(sql, bare(name!)); if (labelled.length) unknown.push(name!); }
     if (things && !things.length && !labelled.length) throw new BrainError('not_found', `Nothing here is called "${oneLine(name!, 100)}". Search without \`about\`.`);
     const speaking = new Set([...labelled, ...await evidence('source_id', 'claim_id', spoken) as SourceId[]]);
     sources = sources ? new Set([...sources].filter((s) => speaking.has(s))) : speaking;
@@ -177,21 +179,28 @@ export async function scopeOf(sql: BrainSql, q: SearchScope): Promise<Scope> {
     if (things?.length) maybe.push(...(await sql.query<{ id: EntityId }>(`select case when a = any($2::text[]) then b else a end as id from merges where brain_id = $1 and status = 'proposed' and (a = any($2::text[]) or b = any($2::text[]))`, [sql.brainId, things.flatMap(members)])).rows.map((r) => r.id));
   }
   if (limited) { const theirs = new Set(await evidence('claim_id', 'source_id', [...sources!])); claims = new Set([...claims!].filter((c) => theirs.has(c))); }
-  return { claims, sources, maybe: (await describe(sql, maybe)).slice(0, 5).map(({ id, type, name }) => ({ id, type, name })) };
+  return { claims, sources, maybe: (await describe(sql, maybe)).slice(0, 5).map(({ id, type, name }) => ({ id, type, name })), unknown };
+}
+/** What holds every word of a name. In a brain that nobody organised or labelled no name is known, and agents ask about names all the same. */
+async function wording(sql: BrainSql, name: string): Promise<SourceId[]> {
+  const asked = [...new Set(words(name))];
+  if (!asked.length) return [];
+  const all = (await sql.query<{ id: SourceId }>('select id from sources where brain_id = $1 and replaced_by is null and not to_screen', [sql.brainId])).rows.map((r) => r.id);
+  return [...(await holding(sql, asked, new Set(all))).held].filter(([, held]) => asked.every((w) => held.has(w))).map(([id]) => id);
 }
 /** "project: Falcon" is asked as often as "Falcon", since labels are shown that way. */
 const bare = (name: string): string => name.replace(/^[\p{L}_ ]{1,40}:\s*(?=\S)/u, '');
 const meant = async (sql: BrainSql, name: string): Promise<EntityId[]> => { const found = await lookup(sql, name); return (found.length || bare(name) === name ? found : await lookup(sql, bare(name))).map((e) => e.id); };
 
 /** Without words to rank by: what fits the conditions, the latest first. */
-async function newest(sql: BrainSql, q: Query, { claims, sources, maybe }: Scope): Promise<SearchResult> {
+async function newest(sql: BrainSql, q: Query, { claims, sources, maybe, unknown }: Scope): Promise<SearchResult> {
   const statuses = q.history ? ['current', 'disputed', 'past'] : ['current', 'disputed'];
   const c = (await sql.query<{ id: ClaimId }>(`select id from claims c where brain_id = $1 and id = any($2::text[]) and status = any($3::text[]) order by ${claimTime('c')} desc, id limit $4`, [sql.brainId, [...claims ?? []], statuses, q.limit])).rows.map((r) => r.id);
   const p = (await sql.query<{ id: PassageId }>(
     `select p.id from sources s cross join lateral (select id from passages where brain_id = s.brain_id and source_id = s.id order by n limit 1) p where s.brain_id = $1 and s.id = any($2::text[]) order by s.at desc, s.id limit $3`, [sql.brainId, [...sources ?? []], q.limit + MORE])).rows.map((r) => r.id);
   const found = await loadPassages(sql, p);
   return {
-    entities: [], maybe, claims: await loadClaims(sql, c), weak: false, passages: found.slice(0, q.limit).map((x) => ({ ...x, text: clip(x.text, MORE_CHARS * 2), score: 0 })),
+    entities: [], maybe, unknown, claims: await loadClaims(sql, c), weak: false, passages: found.slice(0, q.limit).map((x) => ({ ...x, text: clip(x.text, MORE_CHARS * 2), score: 0 })),
     more: found.slice(q.limit).map(({ sourceId, n, title, kind, author, file, at, trust, text }) => ({ sourceId, n, title, kind, author, file, at, trust, text: oneLine(text, MORE_CHARS) })),
   };
 }
