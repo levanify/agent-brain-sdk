@@ -99,6 +99,14 @@ pnpm tsx evals/mailbox.ts ask $MAIL /tmp/mail haiku enron-200 200
 pnpm tsx evals/mailbox.ts who $MAIL /tmp/mail
 ```
 
+"When was my most recent interaction with X?", for 21 people:
+
+```bash
+pnpm tsx evals/recent.ts /tmp/mail
+```
+
+Search only 21 of 21, with labels 20. Before a name was matched to an address that spells it, 8 and 6.
+
 Run `feed` and `ask` again with 400, 600 and 1000 to see the brain grow. With `none` as the organiser it can only search, which costs nothing to feed. Another person's mail: `pull.ts enron evals/data/enron kay.mann@enron.com 1000`.
 
 ### Chats

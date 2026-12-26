@@ -44,6 +44,7 @@ This is the list to check work against before calling it done.
 - [x] Facts and documents: words and vectors together (pgvector), with filters by property. (`tests/search.test.ts`, `evals/meaning.ts`)
 - [x] A search can stay inside one document or several, and show the parts before and after.
 - [x] Labels on each part: people, companies, projects, topics, and kinds that an owner defines. Agents list them and search by them. (`tests/labels.test.ts`)
+- [x] "My last contact with X", from who a mail is from and to, without a model. (`evals/recent.ts`)
 - [x] Everything that fits, with a total and pages, not only the best ten. (`evals/every`)
 
 ## Control
