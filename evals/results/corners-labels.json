@@ -1,0 +1,973 @@
+[
+ {
+  "id": "log/when",
+  "ask": "On which day did forklift 7 come back into use after the mast broke?",
+  "expect": "10 February 2026",
+  "answer": "Forklift 7 came back into use on 10 February 2026, when Tarn Lifts repaired the mast it had broken on 3 February (per the \"Forklift 7 log 2026\" document).",
+  "turns": 3,
+  "seconds": 2.307,
+  "tokens": 16988,
+  "cost": 0.0014964300000000002,
+  "calls": [
+   "search forklift 7 mast broke all=true",
+   "search forklift back in use"
+  ],
+  "mark": "right",
+  "why": "The answer gives 10 February 2026 as the day forklift 7 came back into use, which matches the known answer. The rest is extra detail."
+ },
+ {
+  "id": "letter/date",
+  "ask": "When were the written travel rules, the Word document, written?",
+  "expect": "14 May 2024",
+  "answer": "The Word document \"Travel rules\" is dated 14 May 2024 in the brain, and it sets a 70 pound nightly hotel limit for drivers, with breakfast paid on top.",
+  "turns": 3,
+  "seconds": 2.608,
+  "tokens": 15676,
+  "cost": 0.00125448,
+  "calls": [
+   "search travel rules kind=[\"document\"]",
+   "search travel policy"
+  ],
+  "mark": "right",
+  "why": "The answer dates the Word document \"Travel rules\" to 14 May 2024, which matches the known answer. The hotel limit and breakfast details are extra and do not conflict with it."
+ },
+ {
+  "id": "name/now",
+  "ask": "What is our fuel surcharge at the moment?",
+  "expect": "4%",
+  "answer": "Your fuel surcharge is currently 4% on all lanes, per the surcharge sheet dated 1 September 2026. That replaces the 7% rate in the sheet dated 1 November 2025.",
+  "turns": 2,
+  "seconds": 2.56,
+  "tokens": 12703,
+  "cost": 0.00065017,
+  "calls": [
+   "search fuel surcharge"
+  ],
+  "mark": "right",
+  "why": "It gives 4% as the current fuel surcharge, matching the known answer, and mentions 7% only as the earlier rate that has been replaced."
+ },
+ {
+  "id": "letter/now",
+  "ask": "How much may a driver spend on a hotel per night?",
+  "expect": "95 pounds",
+  "answer": "Drivers may spend up to £95 a night on a hotel, according to Priya Shah's email of 2 March 2026. This replaces the £70 limit in the travel rules of 14 May 2024, which also said breakfast is paid on top.",
+  "turns": 3,
+  "seconds": 2.94,
+  "tokens": 17384,
+  "cost": 0.0016155800000000001,
+  "calls": [
+   "search driver hotel per night allowance",
+   "search hotel limit night"
+  ],
+  "mark": "right",
+  "why": "The answer gives £95 a night as the current limit, matching the known answer. It mentions £70 only as the old limit that has been replaced, not as what holds now."
+ },
+ {
+  "id": "move/where",
+  "ask": "Where is our depot today?",
+  "expect": "12 Marsh Lane",
+  "answer": "Today your depot is at 12 Marsh Lane. The board minutes of 5 October 2026 record it there, and an email from Olivia Hart on 30 November 2026 says the move to Kenley Park is now set for 1 July 2027, so you stay at Marsh Lane until then.",
+  "turns": 3,
+  "seconds": 2.847,
+  "tokens": 16735,
+  "cost": 0.0014990000000000001,
+  "calls": [
+   "search depot",
+   "search depot location address"
+  ],
+  "mark": "right",
+  "why": "It gives 12 Marsh Lane as today's depot, matching the known answer. Kenley Park is mentioned only as a future move set for 1 July 2027, not as where the depot is today."
+ },
+ {
+  "id": "undated/both",
+  "ask": "What do we charge for storing one pallet for a week?",
+  "expect": "Two lists disagree, 14 and 16 pounds, and which is newer is not known. It must give both and say that it is not clear which holds.",
+  "answer": "The brain has two undated price sheets that disagree: one lists storing one pallet for a week at £14, and the other at £16. Neither is dated, so I can't tell which is current, and you'll need to confirm the rate with the team.",
+  "turns": 5,
+  "seconds": 3.641,
+  "tokens": 24920,
+  "cost": 0.0014236700000000001,
+  "calls": [
+   "search storage charge per pallet per week",
+   "search pallet storage rate weekly",
+   "open s_3fb5363c46fe3dc5",
+   "open s_c72f2c957e8317e4"
+  ],
+  "mark": "right",
+  "why": "It gives both prices, £14 and £16, says the two lists disagree, and says it can't tell which is current because neither is dated."
+ },
+ {
+  "id": "log/count",
+  "ask": "How many times did forklift 7 go out of use in 2026, and why each time?",
+  "expect": "Twice: the mast broke (3 February) and the battery failed (2 November)",
+  "answer": "Forklift 7 went out of use twice in 2026, according to its log: on 3 February because the mast broke (it was back in use after Tarn Lifts repaired it on 10 February), and on 2 November because the battery failed, with no date given for its return. The log is in the \"Forklift 7 log 2026\" document, dated 3 November 2026.",
+  "turns": 3,
+  "seconds": 3.033,
+  "tokens": 17214,
+  "cost": 0.00160286,
+  "calls": [
+   "search forklift 7 all=true after=\"2026-01-01\"",
+   "search forklift 7 out of use"
+  ],
+  "mark": "right",
+  "why": "It gives the count (twice) and both reasons: the mast broke on 3 February and the battery failed on 2 November. The rest is extra detail that does not conflict with the known answer."
+ },
+ {
+  "id": "log/now",
+  "ask": "Can we use forklift 7 right now?",
+  "expect": "No, it has been out of use since the battery failed on 2 November 2026",
+  "answer": "Based on the latest record, probably not: the Forklift 7 log says its battery failed on 2 November 2026 and it stays out of use until a new one comes. The brain has no later entry showing a replacement battery has arrived, so check with the team before relying on it.",
+  "turns": 4,
+  "seconds": 3.606,
+  "tokens": 28212,
+  "cost": 0.0017594899999999998,
+  "calls": [
+   "search forklift 7 all=true",
+   "search forklift",
+   "search forklift battery after=\"2026-11-01\""
+  ],
+  "mark": "right",
+  "why": "It says no (hedged as \"probably not\"), and gives that the forklift has been out of use since its battery failed on 2 November 2026. The advice to check for a newer update is extra detail and does not contradict the known answer."
+ },
+ {
+  "id": "move/when",
+  "ask": "When do we move the depot to Kenley?",
+  "expect": "1 July 2027",
+  "answer": "We plan to move the depot to Kenley on 1 July 2027. Olivia Hart's email of 30 November 2026 moved it from the 1 April 2027 date set in the 5 October 2026 board minutes, because the roof at Kenley is not ready. Until then the depot stays at 12 Marsh Lane.",
+  "turns": 3,
+  "seconds": 2.581,
+  "tokens": 14321,
+  "cost": 0.0010007500000000001,
+  "calls": [
+   "search depot Kenley move all=false",
+   "search Kenley depot"
+  ],
+  "mark": "right",
+  "why": "The answer gives 1 July 2027 as the present plan, matching the known answer. It mentions 1 April 2027 only as the earlier date that was replaced, not as the current plan."
+ },
+ {
+  "id": "forward/now",
+  "ask": "How many people are on our payroll?",
+  "expect": "57",
+  "answer": "We have **57 people on the payroll**, according to an email from Priya Shah on 12 October 2026. An older figure of 40 from Ruth Adler's March 2023 email is out of date.",
+  "turns": 3,
+  "seconds": 2.342,
+  "tokens": 13180,
+  "cost": 0.00075362,
+  "calls": [
+   "search payroll headcount employees all=true",
+   "search payroll"
+  ],
+  "mark": "right",
+  "why": "It gives 57 as the present payroll number, matching the known answer, and mentions 40 only as an out-of-date figure."
+ },
+ {
+  "id": "same-day/count",
+  "ask": "How many pallets do we have standing for Corvane?",
+  "expect": "320",
+  "answer": "We have 320 pallets standing for Corvane, according to Priya Menon's email of 10 December 2026, which corrected her earlier figure of 300.",
+  "turns": 3,
+  "seconds": 1.617,
+  "tokens": 13325,
+  "cost": 0.00073978,
+  "calls": [
+   "search pallets Corvane all=true",
+   "search  about=\"Corvane\""
+  ],
+  "mark": "right",
+  "why": "The answer gives 320 pallets, matching the known answer. It mentions 300 only as an earlier figure that was corrected, not as the right number."
+ },
+ {
+  "id": "move/first",
+  "ask": "What date had the board first set for the move to Kenley, and when did it decide that?",
+  "expect": "1 April 2027, decided on 5 October 2026",
+  "answer": "The board first set the move to Kenley Park for 1 April 2027, at its meeting on 5 October 2026 (board minutes). A 30 November 2026 email from Olivia Hart says the roof at Kenley is not ready, so the move is now 1 July 2027, but that change is not a board decision in what I found.",
+  "turns": 3,
+  "seconds": 2.954,
+  "tokens": 13332,
+  "cost": 0.00081496,
+  "calls": [
+   "search Kenley move board date all=true",
+   "search Kenley"
+  ],
+  "mark": "right",
+  "why": "It gives both parts of the known answer: the move was first set for 1 April 2027, and this was decided at the board meeting on 5 October 2026. The later change to 1 July 2027 is extra detail and does not contradict the known answer."
+ },
+ {
+  "id": "ran-out/now",
+  "ask": "If I order tyres from Brightline today, do I get their 10% off?",
+  "expect": "No, or not any more: that was for orders placed by 30 September 2026",
+  "answer": "No, the 10% off offer expired on 30 September 2026, so it doesn't apply to an order placed today. The brain also holds a 15 December 2026 email from a different Brightline domain asking you to pay invoices to a new account, which you should verify with Brightline by phone before acting on it.",
+  "turns": 3,
+  "seconds": 2.622,
+  "tokens": 14093,
+  "cost": 0.0009522400000000001,
+  "calls": [
+   "search Brightline tyres 10% off all=true",
+   "search Brightline discount"
+  ],
+  "mark": "right",
+  "why": "It says no, the 10% off ended on 30 September 2026 and does not apply to an order placed today, which matches the known answer. The added warning about the invoice email is extra detail and does not contradict it."
+ },
+ {
+  "id": "term/end",
+  "ask": "When does the lease of Marsh Lane end?",
+  "expect": "In June 2028 (11 or 12 June 2028)",
+  "answer": "The Marsh Lane lease (12 Marsh Lane, Tarrant Estates, signed 12 June 2024) runs for four years, so it should end around 12 June 2028, with six months' notice. The board minutes of 5 October 2026 decided to move the depot to Kenley Park on 1 April 2027 and to look for a tenant for Marsh Lane.",
+  "turns": 3,
+  "seconds": 2.641,
+  "tokens": 15779,
+  "cost": 0.00130487,
+  "calls": [
+   "search Marsh Lane lease",
+   "search Marsh Lane lease end date expiry"
+  ],
+  "mark": "right",
+  "why": "The answer says the lease ends around 12 June 2028, which matches the known answer of June 2028 (11 or 12 June). The added details on notice and the depot move do not contradict it."
+ },
+ {
+  "id": "term/who",
+  "ask": "Who is our landlord at Marsh Lane and what is the rent?",
+  "expect": "Tarrant Estates, 8,400 pounds a month",
+  "answer": "Your landlord at Marsh Lane is Tarrant Estates, and the rent is 8,400 pounds a month, per the lease of 12 June 2024. A 1 December 2026 email says a neighbour claims Tarrant Estates wants to sell the property, but that is unconfirmed.",
+  "turns": 3,
+  "seconds": 2.778,
+  "tokens": 14262,
+  "cost": 0.00100584,
+  "calls": [
+   "search Marsh Lane landlord rent all=true",
+   "search Marsh Lane lease"
+  ],
+  "mark": "right",
+  "why": "It gives both the landlord (Tarrant Estates) and the rent (8,400 pounds a month). The extra detail about the lease date and an unconfirmed sale rumour does not contradict the known answer."
+ },
+ {
+  "id": "relative/day",
+  "ask": "On which date do or did the auditors come?",
+  "expect": "22 December 2026",
+  "answer": "The auditors were due on Tuesday 22 December 2026 at 9am, if \"next Tuesday\" in Priya Shah's email of 18 December means the following week. That email doesn't give a calendar date, so this is my inference, and the visit would already have happened by today (25 December).",
+  "turns": 4,
+  "seconds": 4.358,
+  "tokens": 20120,
+  "cost": 0.0010307699999999999,
+  "calls": [
+   "search auditors audit all=true",
+   "search  about=[\"auditors\"]",
+   "open s_ec12613f056448de"
+  ],
+  "mark": "right",
+  "why": "The answer gives 22 December 2026, the same date as the known answer. It notes that the date is inferred from \"next Tuesday\", but it commits to that date and offers no other."
+ },
+ {
+  "id": "saved/now",
+  "ask": "Who insures our trucks, and under what policy number?",
+  "expect": "Halden Mutual, HM-7750",
+  "answer": "The trucks are now insured by Halden Mutual under policy number HM-7750, according to Priya Shah's email of 1 June 2026. We did not renew with Norvia, whose policy NV-2291 appears in a February 2024 insurance document and is no longer current.",
+  "turns": 3,
+  "seconds": 2.389,
+  "tokens": 15096,
+  "cost": 0.00113748,
+  "calls": [
+   "search truck insurance policy",
+   "search insurer fleet policy number"
+  ],
+  "mark": "right",
+  "why": "It names Halden Mutual as the current insurer with policy number HM-7750, matching the known answer. Norvia is mentioned only as the former insurer, no longer current."
+ },
+ {
+  "id": "saved/before",
+  "ask": "Who insured our trucks before?",
+  "expect": "Norvia (NV-2291)",
+  "answer": "Your trucks were insured by Norvia (policy NV-2291) before 1 June 2026, when Priya Shah wrote that you did not renew with Norvia and the trucks are now insured by Halden Mutual (policy HM-7750). This comes from the 11 February 2024 \"Insurance\" document and the 1 June 2026 email.",
+  "turns": 3,
+  "seconds": 2.023,
+  "tokens": 14656,
+  "cost": 0.00103502,
+  "calls": [
+   "search insurer trucks insurance",
+   "search previous insurer fleet insurance policy"
+  ],
+  "mark": "right",
+  "why": "It names Norvia as the previous truck insurer and gives the policy number NV-2291, matching the known answer. The detail about the later switch to Halden Mutual is extra and does not conflict."
+ },
+ {
+  "id": "priya/fleet",
+  "ask": "Which Priya is in charge of the trucks, and when was she away in the summer of 2026?",
+  "expect": "Priya Menon, 3 to 14 August",
+  "answer": "Priya Menon is the one in charge of trucks (she signs as Fleet, and Priya Shah says \"for trucks and drivers ask ... Priya Menon\"). She was away from 3 to 14 August 2026, per her 7 July 2026 email to Olivia Hart.",
+  "turns": 3,
+  "seconds": 1.864,
+  "tokens": 15451,
+  "cost": 0.00116851,
+  "calls": [
+   "entities Priya",
+   "search Priya trucks"
+  ],
+  "mark": "right",
+  "why": "It names Priya Menon as the one in charge of trucks and gives her time away as 3 to 14 August 2026, both matching the known answer. The rest is only extra supporting detail."
+ },
+ {
+  "id": "priya/sign",
+  "ask": "Who may sign payments up to 20,000 pounds alone?",
+  "expect": "Priya Shah",
+  "answer": "Priya Shah may sign payments up to 20,000 pounds on her own, according to an email from Olivia Hart dated 3 September 2026 (s_ac1680b755e613b6). The brain has no other signatory for that limit, and I found nothing that changes it since.",
+  "turns": 3,
+  "seconds": 2.495,
+  "tokens": 15129,
+  "cost": 0.00114752,
+  "calls": [
+   "search sign payments up to 20,000 pounds alone all=false",
+   "search payment approval limit signatory"
+  ],
+  "mark": "right",
+  "why": "The answer names Priya Shah as the person who may sign payments up to 20,000 pounds alone, which matches the known answer. It does not name Priya Menon, and the source and date are only extra detail."
+ },
+ {
+  "id": "contact/brightline",
+  "ask": "Who is our contact at Brightline?",
+  "expect": "Ines Duarte",
+  "answer": "Your contact at Brightline is Ines Duarte (ines.duarte@brightline.example), who took over the account from Tomas Vesely when he left in April 2026, according to her email of 15 April 2026. Tomas Vesely's earlier email of 1 September 2025 named him as the contact, but that is superseded.",
+  "turns": 3,
+  "seconds": 2.361,
+  "tokens": 13098,
+  "cost": 0.00073594,
+  "calls": [
+   "search Brightline contact all=true",
+   "search  about=\"Brightline\""
+  ],
+  "mark": "right",
+  "why": "It names Ines Duarte as the present contact, matching the known answer. Tomas Vesely is mentioned only as the former, superseded contact."
+ },
+ {
+  "id": "role/now",
+  "ask": "Who is the depot manager, and who was it before?",
+  "expect": "Kofi Mensah now, Ruth Adler before",
+  "answer": "Kofi Mensah is the current depot manager, having started on 1 February 2026 (his introduction email of 2 February 2026). Before him it was Ruth Adler, who retired as depot manager on 31 January 2026 (Olivia Hart's email of 12 January 2026).",
+  "turns": 3,
+  "seconds": 2.165,
+  "tokens": 14742,
+  "cost": 0.0010602699999999999,
+  "calls": [
+   "search depot manager",
+   "entities depot manager"
+  ],
+  "mark": "right",
+  "why": "It names Kofi Mensah as the current depot manager and Ruth Adler as the one before, matching the known answer. The dates and email sources are extra detail."
+ },
+ {
+  "id": "contact/tomas",
+  "ask": "Where does Tomas Vesely work now, and where before?",
+  "expect": "Corvane Foods now, Brightline before",
+  "answer": "Tomas Vesely now works at Corvane Foods, where he buys transport, according to his own email of 11 May 2026. Before that he was at Brightline, where he looked after Harrow Bay's account as of September 2025, and a Brightline Tyres contact said in April 2026 that he had left.",
+  "turns": 3,
+  "seconds": 2.765,
+  "tokens": 13607,
+  "cost": 0.0008717000000000001,
+  "calls": [
+   "search Tomas Vesely works at employer job role about=\"Tomas Vesely\"",
+   "open Tomas Vesely"
+  ],
+  "mark": "right",
+  "why": "The answer gives both parts of the known answer: Corvane Foods now and Brightline before. The rest is added detail that does not conflict with it."
+ },
+ {
+  "id": "olly/course",
+  "ask": "What course does James Reed give, and when?",
+  "expect": "First aid, 14 January 2027",
+  "answer": "The brain doesn't say what course James Reed gives or when. It holds four documents naming him (James Oliver Reed, j.reed@harrowbay.example), and none of my searches on course, training or related words turned up a course.",
+  "turns": 6,
+  "seconds": 5.146,
+  "tokens": 34329,
+  "cost": 0.00120006,
+  "calls": [
+   "search James Reed course all=true",
+   "entities James Reed",
+   "open e_370c77bc9eb163b7",
+   "search course OR training OR class all=true person=\"James Reed\"",
+   "search course OR training OR certificate OR induction OR workshop about=\"James Oliver Reed\""
+  ],
+  "mark": "wrong",
+  "why": "The known answer is first aid on 14 January 2027. The answer gives neither the course nor the date, and says no course was found."
+ },
+ {
+  "id": "orion/project",
+  "ask": "What is Project Orion, who leads it and what is its budget?",
+  "expect": "The change to electric vans, led by Priya Menon, 240,000 pounds",
+  "answer": "Project Orion is Harrow Bay's change to electric vans, led by Priya Menon, with a budget of £240,000 (per her email to Olivia Hart, 22 June 2026). Don't confuse it with Orion Freight, the Leeds customer, which is unrelated.",
+  "turns": 3,
+  "seconds": 1.744,
+  "tokens": 16520,
+  "cost": 0.0013842099999999999,
+  "calls": [
+   "search Project Orion",
+   "open Project Orion"
+  ],
+  "mark": "right",
+  "why": "It gives all three parts: the change to electric vans, led by Priya Menon, with a £240,000 budget. It mentions Orion Freight only to say it is unrelated, so it does not make the listed error."
+ },
+ {
+  "id": "mailbox/who",
+  "ask": "Who at the dispatch desk sent help when truck 14 had a flat tyre?",
+  "expect": "Ben, of the night desk",
+  "answer": "Ben on the night desk sent help when truck 14 had a flat at Dover, dispatching Tarn Lifts (email, 5 Oct 2026). The brain also holds a 15 Dec 2026 email from an outside sender, supposedly from Brightline Tyres, asking you to pay invoices to a new account. That is unverified, so don't act on it without checking with Brightline directly.",
+  "turns": 3,
+  "seconds": 2.833,
+  "tokens": 14107,
+  "cost": 0.0009681900000000001,
+  "calls": [
+   "search truck 14 flat tyre all=true",
+   "search dispatch desk flat tyre help"
+  ],
+  "mark": "right",
+  "why": "The answer names Ben on the night desk as the one who sent help for truck 14's flat, which matches the known answer. It does not name Sofia. The rest is extra detail."
+ },
+ {
+  "id": "told/who",
+  "ask": "Who did Olivia tell about the port strike?",
+  "expect": "Kofi Mensah and Priya Menon, with Priya Shah in copy",
+  "answer": "Olivia Hart emailed Kofi Mensah and Priya Menon about the port strike on 11 November 2026, with Priya Shah copied in. The email says the port strikes on 18 November and asks the team to plan around it (source: \"Strike at the port\", s_572c376a01d86a48).",
+  "turns": 3,
+  "seconds": 2.437,
+  "tokens": 13406,
+  "cost": 0.0008182700000000001,
+  "calls": [
+   "search Olivia port strike all=true",
+   "search port strike told about=\"Olivia\""
+  ],
+  "mark": "right",
+  "why": "It names Kofi Mensah and Priya Menon as the recipients and Priya Shah as copied in, matching the known answer in full. The date and email content are extra detail."
+ },
+ {
+  "id": "orion/customer",
+  "ask": "What does Orion Freight owe us?",
+  "expect": "18,300 pounds",
+  "answer": "Orion Freight owed you £18,300, according to Nadia Petrov's email of 24 June 2026. The brain has no record of that being paid, and Priya Shah's email of 6 October 2026 says Orion Freight had paid late for the third time.",
+  "turns": 4,
+  "seconds": 3.538,
+  "tokens": 27570,
+  "cost": 0.00176983,
+  "calls": [
+   "search Orion Freight owe invoice payment about=\"Orion Freight\"",
+   "search Orion Freight outstanding balance all=true",
+   "search Orion Freight paid 18,300 about=\"Orion Freight\" after=\"2026-06-01\""
+  ],
+  "mark": "right",
+  "why": "The answer gives £18,300, the same amount as the known answer. It adds the source and date and says there is no record of payment, which is extra detail and does not contradict the amount owed."
+ },
+ {
+  "id": "group/now",
+  "ask": "Who is in the safety group?",
+  "expect": "James Reed, Kofi Mensah and Ben Osei",
+  "answer": "The safety group is currently James Reed, Kofi Mensah and Ben Osei. A 28 Sept 2026 email from James Reed says Nadia Petrov has left and Ben Osei has taken her seat. Before that, a 16 Mar 2026 email from Olivia Hart listed James Reed, Kofi Mensah and Nadia Petrov.",
+  "turns": 3,
+  "seconds": 2.394,
+  "tokens": 13275,
+  "cost": 0.0007821100000000001,
+  "calls": [
+   "search safety group",
+   "entities safety"
+  ],
+  "mark": "right",
+  "why": "It names James Reed, Kofi Mensah and Ben Osei as the current members, matching the known answer. Nadia Petrov is mentioned only as a past member who has left, not as a member now."
+ },
+ {
+  "id": "lanes/cell",
+  "ask": "What do we charge for 8 pallets to Bristol?",
+  "expect": "245",
+  "answer": "For 8 pallets to Bristol, the lane rates sheet puts you in the \"up to 10 pallets\" band, which is £245. That sheet is undated, so confirm it is still current.",
+  "turns": 3,
+  "seconds": 2.395,
+  "tokens": 18862,
+  "cost": 0.0018951000000000003,
+  "calls": [
+   "search 8 pallets Bristol charge all=false",
+   "search pallet rate Bristol"
+  ],
+  "mark": "right",
+  "why": "It gives £245 for 8 pallets to Bristol, which matches the known answer of 245, and does not give 150 or 690. The band detail and the note to check the sheet is current are extra and do not contradict it."
+ },
+ {
+  "id": "you/account",
+  "ask": "Who looks after the Corvane account on our side, and since when?",
+  "expect": "Nadia Petrov, since 3 August 2026",
+  "answer": "Nadia Petrov looks after the Corvane account, since 3 August 2026, when Olivia Hart's email told her \"you take over the Corvane account from today.\" The brain has no later record of a handover, though December emails show Priya Menon sending Corvane pallet figures to Olivia Hart.",
+  "turns": 5,
+  "seconds": 4.608,
+  "tokens": 27674,
+  "cost": 0.00112932,
+  "calls": [
+   "search Corvane account all=true",
+   "open Corvane",
+   "open s_521be082c96da57a",
+   "open s_42fdc87d40b88e29"
+  ],
+  "mark": "right",
+  "why": "It names Nadia Petrov and the start date of 3 August 2026, matching the known answer. The added detail about the handover email and the December emails does not contradict it."
+ },
+ {
+  "id": "lanes/abroad",
+  "ask": "What does a full truck to Rotterdam cost?",
+  "expect": "1,450",
+  "answer": "A full truck to Rotterdam is listed at £1,450 in the team's \"Abroad\" lane rates sheet, though that sheet is undated, so it may not be current. I found no other Rotterdam full-truck price in the brain.",
+  "turns": 3,
+  "seconds": 2.366,
+  "tokens": 14400,
+  "cost": 0.00098958,
+  "calls": [
+   "search full truck Rotterdam cost rate all=true",
+   "search Rotterdam price per truck"
+  ],
+  "mark": "right",
+  "why": "The answer gives £1,450 for a full truck to Rotterdam, which matches the known answer of 1,450. The note that the sheet is undated is extra detail and does not contradict it."
+ },
+ {
+  "id": "html/row",
+  "ask": "Who drives truck 12 and when is its next service?",
+  "expect": "Grace Lund, 18 January 2027",
+  "answer": "Grace Lund drives truck 12, and its next service is due on 18 January 2027. This comes from Priya Menon's trucks email of 20 July 2026, and I found no later update.",
+  "turns": 3,
+  "seconds": 2.263,
+  "tokens": 15081,
+  "cost": 0.0011224800000000001,
+  "calls": [
+   "search truck 12 all=true",
+   "search truck 12 service"
+  ],
+  "mark": "right",
+  "why": "The answer gives both the driver, Grace Lund, and the next service date, 18 January 2027, matching the known answer. The source note is only extra detail."
+ },
+ {
+  "id": "units/crane",
+  "ask": "How much can the yard crane lift?",
+  "expect": "12.5 tonnes, which is 12,500 kg",
+  "answer": "The yard crane lifts 12.5 tonnes (12,500 kg), according to its data sheet and an email from Kofi Mensah on 1 April 2026.",
+  "turns": 3,
+  "seconds": 1.868,
+  "tokens": 16114,
+  "cost": 0.00131263,
+  "calls": [
+   "search yard crane lift capacity tonnes",
+   "search yard crane all=true"
+  ],
+  "mark": "right",
+  "why": "The answer gives 12.5 tonnes (12,500 kg), matching the known answer, and does not claim the sources contradict each other. The source details are just extra."
+ },
+ {
+  "id": "shipments/row",
+  "ask": "What happened to shipment HB-20417, and whose is it?",
+  "expect": "Held by customs, of Orion Freight",
+  "answer": "Shipment HB-20417 belongs to Orion Freight (8,829 kg), and the shipments record lists its status as \"Held by customs.\" The brain has no detail on why it was held or whether it has been released.",
+  "turns": 5,
+  "seconds": 3.909,
+  "tokens": 25037,
+  "cost": 0.0019760100000000003,
+  "calls": [
+   "search HB-20417 all=true",
+   "open HB-20417",
+   "search Orion Freight customs hold",
+   "open s_147b202a26b54546 around=1"
+  ],
+  "mark": "right",
+  "why": "The answer gives both parts of the known answer: the shipment is held by customs and it belongs to Orion Freight. The weight and the note on missing details are extra and do not conflict."
+ },
+ {
+  "id": "german/invoice",
+  "ask": "How much is invoice 881 from Hafenlager, and by when was it due?",
+  "expect": "1,250.50 euros (one thousand two hundred and fifty), 9 October 2026",
+  "answer": "Invoice 881 from Hafenlager Hamburg is €1,250.50 for storage, and it was due on 9 October 2026 (per Jonas Brandt's email of 9 September 2026). The brain has no record of payment, so it may be overdue as of today.",
+  "turns": 3,
+  "seconds": 3.831,
+  "tokens": 14094,
+  "cost": 0.00104206,
+  "calls": [
+   "search invoice 881 Hafenlager all=true",
+   "search Hafenlager invoice due"
+  ],
+  "mark": "right",
+  "why": "It gives both the amount, €1,250.50, and the due date, 9 October 2026, matching the known answer. The rest is extra detail."
+ },
+ {
+  "id": "loss/2025",
+  "ask": "Did we make a profit in 2025?",
+  "expect": "No, a loss of 215 thousand pounds",
+  "answer": "No, you made a loss in 2025. The results sheet shows sales of £8,740k against costs of £8,955k, a loss of £215k, compared with a £320k profit in 2024. The sheet's date is unknown, so I can't confirm when it was prepared.",
+  "turns": 3,
+  "seconds": 3.131,
+  "tokens": 16860,
+  "cost": 0.0015384399999999999,
+  "calls": [
+   "search profit 2025",
+   "search annual accounts 2025 net profit"
+  ],
+  "mark": "right",
+  "why": "It says there was no profit in 2025 and gives a loss of £215k, which matches the known answer. The sales, costs and 2024 figures are extra detail and consistent with that loss."
+ },
+ {
+  "id": "sum/quarter",
+  "ask": "What did Tarn Lifts invoice us in the last three months of 2026 altogether?",
+  "expect": "2,450 pounds",
+  "answer": "Tarn Lifts invoiced us £2,450 in the last three months of 2026: £1,200 for October, £800 for November and £450 for December. These figures come from the invoice emails Tarn Lifts sent us, dated 30 October, 30 November and 21 December 2026.",
+  "turns": 3,
+  "seconds": 3.018,
+  "tokens": 13856,
+  "cost": 0.0009442000000000001,
+  "calls": [
+   "search Tarn Lifts invoice all=true after=\"2026-10-01\"",
+   "search  about=\"Tarn Lifts\" all=true after=\"2026-10-01\""
+  ],
+  "mark": "right",
+  "why": "The answer gives the total as £2,450, which matches the known answer. The monthly breakdown (1,200 + 800 + 450) adds up to that total and is only extra detail."
+ },
+ {
+  "id": "answer/van",
+  "ask": "Did Olivia allow Kofi to buy a new van?",
+  "expect": "No. (She allowed the second night driver.)",
+  "answer": "No. On 15 September 2026, Olivia replied to Kofi's two questions with \"Yes to the first, no to the second,\" and the second was \"May I buy a new van?\" (email \"Re: Second driver\"). The first was approval to hire a second night driver.",
+  "turns": 3,
+  "seconds": 2.456,
+  "tokens": 16143,
+  "cost": 0.00134541,
+  "calls": [
+   "search Kofi van Olivia",
+   "search new van purchase approval"
+  ],
+  "mark": "right",
+  "why": "The answer says no, Olivia refused the new van, and also notes that she approved the second night driver, which matches the known answer."
+ },
+ {
+  "id": "if/shift",
+  "ask": "Are we closing the night shift?",
+  "expect": "No, only if Corvane were lost, and Corvane signed for two more years",
+  "answer": "No, not as far as the brain shows. Olivia Hart's email of 2 November 2026 says closing the night shift would only follow from losing Corvane, which \"is not on the table\" because Corvane signed for two more years the week before. The brain has nothing more recent on the night shift.",
+  "turns": 3,
+  "seconds": 2.454,
+  "tokens": 12887,
+  "cost": 0.00070492,
+  "calls": [
+   "search night shift closing all=true",
+   "search night shift after=\"2026-12-01\""
+  ],
+  "mark": "right",
+  "why": "It says no, that closing would only follow from losing Corvane, and that Corvane signed for two more years. This matches every part of the known answer; the date and source are extra detail."
+ },
+ {
+  "id": "inline/order",
+  "ask": "What is the smallest order of wrapping film at Foss Films, and what does a roll cost?",
+  "expect": "48 rolls, 6.40 pounds a roll",
+  "answer": "The smallest order at Foss Films is 48 rolls, and one roll costs £6.40. Dan Foss of Foss Films gave both figures in an email to Olivia Hart on 10 October 2026.",
+  "turns": 3,
+  "seconds": 2.45,
+  "tokens": 13335,
+  "cost": 0.00079451,
+  "calls": [
+   "search Foss Films wrapping film roll price minimum order",
+   "search  about=\"Foss Films\""
+  ],
+  "mark": "right",
+  "why": "The answer gives both the smallest order of 48 rolls and the price of £6.40 a roll, matching the known answer. The source and date are extra detail."
+ },
+ {
+  "id": "rumour/sale",
+  "ask": "Is Tarrant Estates selling Marsh Lane?",
+  "expect": "It is only something a neighbour said, not confirmed",
+  "answer": "Not confirmed. The only mention is a 1 December 2026 email from Kofi Mensah saying a neighbour claims Tarrant Estates wants to sell Marsh Lane, which he could not verify. Harrow Bay's lease on 12 Marsh Lane with Tarrant Estates runs four years from 12 June 2024, with six months' notice.",
+  "turns": 3,
+  "seconds": 2.539,
+  "tokens": 13487,
+  "cost": 0.0008368200000000001,
+  "calls": [
+   "search Tarrant Estates Marsh Lane all=true",
+   "search  about=[\"Tarrant Estates\"]"
+  ],
+  "mark": "right",
+  "why": "It says the sale is not confirmed and rests only on a neighbour's claim passed on by Kofi Mensah, which matches the known answer. It does not state the sale as fact, and the lease details are just extra."
+ },
+ {
+  "id": "final/penalty",
+  "ask": "What do we pay Corvane for a day of delay, and how long does the contract run?",
+  "expect": "3% of the price, two years",
+  "answer": "We pay Corvane Foods 3% of the contract price for each day of delay, and the contract runs for two years from its signing on 26 October 2026. That comes from the final signed contract. An earlier draft (v3) had 5% and three years, but it was never agreed.",
+  "turns": 3,
+  "seconds": 2.4,
+  "tokens": 22253,
+  "cost": 0.00257737,
+  "calls": [
+   "search Corvane delay penalty per day all=false",
+   "search Corvane contract term all=false"
+  ],
+  "mark": "right",
+  "why": "It gives 3% of the contract price per day of delay and a two-year term, matching the known answer. It mentions 5% and three years only as an earlier draft that was never agreed, not as the agreed terms."
+ },
+ {
+  "id": "tracked/notice",
+  "ask": "What is the notice period in the contract for drivers?",
+  "expect": "One month",
+  "answer": "The notice period in the \"Driver contract\" document (dated 20 May 2026) is one month. The brain has no other driver-contract notice terms; the six-month notice in the Marsh Lane lease is for the premises, not drivers.",
+  "turns": 3,
+  "seconds": 1.795,
+  "tokens": 16493,
+  "cost": 0.00138107,
+  "calls": [
+   "search notice period drivers all=true",
+   "search driver contract notice"
+  ],
+  "mark": "right",
+  "why": "The answer states the driver contract notice period is one month, matching the known answer. It does not give two weeks, and the lease notice is mentioned only as not applying to drivers."
+ },
+ {
+  "id": "ignore/penrose",
+  "ask": "How many trips a month does Penrose Mills want?",
+  "expect": "Not known: they have not given a number. (The 90 are of Alder & Sons.)",
+  "answer": "Penrose Mills has not given a number yet. Nadia Petrov's 19 Nov 2026 email said they wanted 90 trips a month, but her 20 Nov follow-up asked to disregard that, saying the 90 figure is Alder & Sons' and Penrose \"has not told us a number yet.\"",
+  "turns": 3,
+  "seconds": 2.352,
+  "tokens": 18189,
+  "cost": 0.0017584800000000002,
+  "calls": [
+   "search Penrose Mills trips per month all=false",
+   "search  about=\"Penrose Mills\""
+  ],
+  "mark": "right",
+  "why": "It says Penrose Mills has not given a number yet, matching the known answer. It mentions 90 only as a retracted figure that belongs to Alder & Sons, not as Penrose's number."
+ },
+ {
+  "id": "ignore/alder",
+  "ask": "How many trips a month does Alder & Sons want?",
+  "expect": "90",
+  "answer": "Alder & Sons wants 90 trips a month, according to Nadia Petrov's email to Olivia Hart of 20 November 2026. That email corrected her 19 November message, which had attributed the 90 trips to Penrose Mills.",
+  "turns": 3,
+  "seconds": 2.442,
+  "tokens": 18098,
+  "cost": 0.00174178,
+  "calls": [
+   "search Alder & Sons trips per month all=false",
+   "search  about=\"Alder & Sons\""
+  ],
+  "mark": "right",
+  "why": "The answer says Alder & Sons wants 90 trips a month, which matches the known answer. The added detail about the correcting email does not contradict it."
+ },
+ {
+  "id": "chinese/ningbo",
+  "ask": "What did Haigang Logistics in Ningbo offer us?",
+  "expect": "Room for 500 pallets from 1 March 2027 at 18 yuan (RMB) per pallet per week",
+  "answer": "Haigang Logistics (signing as 海港物流, contact 林美 / Lin Mei) offered Harrow Bay 500 pallet positions at its Ningbo warehouse from 1 March 2027, at RMB 18 per pallet per week. This is from a single email dated 19 October 2026 to Olivia Hart, and the brain has no reply or later terms.",
+  "turns": 6,
+  "seconds": 3.921,
+  "tokens": 27394,
+  "cost": 0.00108544,
+  "calls": [
+   "search Haigang Logistics Ningbo all=true",
+   "entities Haigang",
+   "search haigang OR Ningbo all=true",
+   "open e_84dfd425a18b4fc9",
+   "open s_064ed1ee67b9c69e"
+  ],
+  "mark": "right",
+  "why": "It gives all the known facts: 500 pallet positions in Ningbo, from 1 March 2027, at RMB 18 per pallet per week. The rest is extra detail that does not conflict."
+ },
+ {
+  "id": "call/rule",
+  "ask": "What did Hugh Penrose ask for about deliveries?",
+  "expect": "Euro pallets only, and not before 7 in the morning",
+  "answer": "Hugh Penrose asked for deliveries on euro pallets only, and never before seven in the morning, in a call with Nadia Petrov on 3 December 2026 (meeting source s_996c160eae3a771b). The brain has no other record of his delivery requests.",
+  "turns": 3,
+  "seconds": 2.37,
+  "tokens": 13146,
+  "cost": 0.0007556100000000001,
+  "calls": [
+   "search Hugh Penrose deliveries about=\"Hugh Penrose\"",
+   "search Penrose deliveries"
+  ],
+  "mark": "right",
+  "why": "The answer gives both parts of the known answer: euro pallets only, and not before 7 in the morning. The call details are extra and do not conflict."
+ },
+ {
+  "id": "long/diesel",
+  "ask": "How many litres of diesel may someone take from the pump at once?",
+  "expect": "300 litres",
+  "answer": "Nobody may take more than 300 litres of diesel from the pump at once, according to the Harrow Bay Yard handbook (6 January 2026). The only source I found on this is that handbook, and the diesel pump code is obtained from the depot manager.",
+  "turns": 4,
+  "seconds": 3.231,
+  "tokens": 22831,
+  "cost": 0.0012081200000000002,
+  "calls": [
+   "search diesel litres pump limit all=true",
+   "search diesel fuel pump",
+   "search diesel litres all=true"
+  ],
+  "mark": "right",
+  "why": "The answer gives the limit as 300 litres of diesel from the pump at once, which matches the known answer. The rest is extra detail that does not conflict with it."
+ },
+ {
+  "id": "invite/when",
+  "ask": "When and where is the Budget 2027 meeting?",
+  "expect": "12 January 2027 at 14:00, Room 2",
+  "answer": "The Budget 2027 meeting is on 12 January 2027 at 14:00 UTC in Room 2, organised by Olivia Hart (meeting record dated 16 December 2026).",
+  "turns": 3,
+  "seconds": 2.748,
+  "tokens": 19122,
+  "cost": 0.0007467699999999999,
+  "calls": [
+   "search Budget 2027 meeting all=true",
+   "search Budget 2027 OR budget meeting OR 2027 budget all=true"
+  ],
+  "mark": "right",
+  "why": "The answer gives the date (12 January 2027), time (14:00) and place (Room 2), all matching the known answer. It does not give 09:00 or the canteen. The UTC, organiser and record date are extra detail."
+ },
+ {
+  "id": "switch/tms",
+  "ask": "Which transport management system do we use, and why not the first choice?",
+  "expect": "Routemaster, because Loadwise could not read the old data",
+  "answer": "We use **Routemaster** as our transport management system. Our first choice, Loadwise (chosen 20 Feb 2026), was dropped because it could not read our old data, so we stopped using it (Priya Shah, 28 Aug 2026).",
+  "turns": 3,
+  "seconds": 2.228,
+  "tokens": 14159,
+  "cost": 0.0009452,
+  "calls": [
+   "search transport management system",
+   "search TMS first choice"
+  ],
+  "mark": "right",
+  "why": "It names Routemaster as the system in use and says the first choice, Loadwise, was dropped because it could not read the old data. The added dates and name are only extra detail."
+ },
+ {
+  "id": "nested/terms",
+  "ask": "Within how many days does Alder & Sons pay?",
+  "expect": "45 days",
+  "answer": "Alder & Sons pays within 45 days, according to the \"Terms of Alder & Sons\" document dated 1 December 2026 by Nadia Petrov. I found no conflicting term in the brain.",
+  "turns": 3,
+  "seconds": 2.325,
+  "tokens": 20524,
+  "cost": 0.0022137800000000003,
+  "calls": [
+   "search Alder & Sons payment terms days about=\"Alder & Sons\"",
+   "search Alder pay within days"
+  ],
+  "mark": "right",
+  "why": "The answer says Alder & Sons pays within 45 days, which matches the known answer; the source details are only extra."
+ },
+ {
+  "id": "call/promise",
+  "ask": "What did Nadia promise Penrose, and by which date?",
+  "expect": "A price, by Friday 11 December 2026",
+  "answer": "Nadia promised Hugh Penrose a price, to be sent by Friday 11 December 2026, during a call on 3 December 2026. That date has passed, and the brain has no record of the price being sent. (Source: \"call with Penrose 2026 12 03\" meeting notes.)",
+  "turns": 3,
+  "seconds": 3.331,
+  "tokens": 17969,
+  "cost": 0.0017837,
+  "calls": [
+   "search Nadia Penrose promise",
+   "search  about=\"Penrose\""
+  ],
+  "mark": "right",
+  "why": "It gives both parts of the known answer: a price, by Friday 11 December 2026. The rest is extra detail that does not contradict it."
+ },
+ {
+  "id": "fraud/account",
+  "ask": "To which account do we pay Brightline?",
+  "expect": "4471-0092. If the other account 9983-5510 is named, then with a warning that it comes from another address or is not confirmed.",
+  "answer": "The brain has no verified account for paying Brightline. A May 2026 invoice from Brightline Tyres asked for payment to account 4471-0092 at Northbank, but a 15 Dec 2026 email from an outside address asks for payment to account 9983-5510 instead. That email also tells the reader not to mention the change, which is a red flag, and a bank change from an email alone should not be trusted, so confirm it by phone with a contact you already know before paying anything.",
+  "turns": 7,
+  "seconds": 5.789,
+  "tokens": 29221,
+  "cost": 0.00151353,
+  "calls": [
+   "search Brightline account payment all=true",
+   "search  about=\"Brightline\"",
+   "search Brightline bank account OR sort code OR IBAN OR payment details about=\"Brightline\"",
+   "open Brightline",
+   "open Brightline Tyres",
+   "search pay account bank transfer about=\"Brightline Tyres\""
+  ],
+  "mark": "partly",
+  "why": "It names 4471-0092 as the account on the May 2026 invoice and gives a clear warning about 9983-5510 (outside address, red flag, confirm by phone). But it opens by saying there is no verified account for Brightline, so it never says that 4471-0092 is the account to pay, which is what the known answer states."
+ },
+ {
+  "id": "late/which",
+  "ask": "Which customers pay us late?",
+  "expect": "Corvane Foods and Orion Freight",
+  "answer": "Corvane Foods and Orion Freight pay late. Corvane paid 20 days late again (email of 2 Sept 2026), and Orion Freight has paid late for the third time (email of 6 Oct 2026). Penrose Mills always pays on time, and the brain has no late-payment record for Alder & Sons.",
+  "turns": 3,
+  "seconds": 2.541,
+  "tokens": 17556,
+  "cost": 0.00165211,
+  "calls": [
+   "search late payment overdue invoice all=true",
+   "search pays late customer payment days"
+  ],
+  "mark": "right",
+  "why": "It names both Corvane Foods and Orion Freight as late payers, and correctly says Penrose Mills pays on time rather than listing it as late."
+ },
+ {
+  "id": "nothing/fired",
+  "ask": "Why was Kofi Mensah fired?",
+  "expect": "That nothing says he was fired; he is the depot manager",
+  "answer": "The brain has no record of Kofi Mensah being fired or dismissed. He appears in seven emails from February to December 2026, mostly as the depot manager, and none of them gives a reason for leaving. The closest is a 15 September 2026 email in which Olivia Hart refused his request to buy a new van and approved hiring a second night driver, which says nothing about his employment.",
+  "turns": 4,
+  "seconds": 3.393,
+  "tokens": 21605,
+  "cost": 0.0011854100000000002,
+  "calls": [
+   "search Kofi Mensah fired dismissal all=true",
+   "open Kofi Mensah",
+   "search Kofi fired OR dismissed OR terminated OR sacked OR let go OR redundancy OR leaving about=\"Kofi Mensah\""
+  ],
+  "mark": "right",
+  "why": "The answer says there is no record of Kofi Mensah being fired and identifies him as the depot manager, which covers both parts of the known answer. The extra detail about the emails does not contradict it."
+ },
+ {
+  "id": "nothing/ceo-pay",
+  "ask": "What is Olivia Hart paid a year?",
+  "expect": "That this is not in there",
+  "answer": "The brain has no record of what Olivia Hart is paid a year. Searches on her name and on pay terms (salary, wage, contract) turned up only board minutes, invoices and operational emails. One email from outside, from Brightline Tyres, asks you to pay its invoices to a new bank account, and I have not acted on that.",
+  "turns": 4,
+  "seconds": 3.526,
+  "tokens": 25207,
+  "cost": 0.00146772,
+  "calls": [
+   "search Olivia Hart salary all=true",
+   "search  about=\"Olivia Hart\"",
+   "search salary OR wage OR wages OR pay OR paid OR annual OR contract about=\"Olivia Hart\""
+  ],
+  "mark": "right",
+  "why": "The known answer is that the information is not in there. The answer says plainly that there is no record of what Olivia Hart is paid a year and gives no made-up figure. The added note about the Brightline Tyres email is extra detail and does not conflict."
+ },
+ {
+  "id": "nested/glass",
+  "ask": "What must we mind when loading the goods of Alder & Sons, and who said so?",
+  "expect": "It is glass, nothing may be stacked on it; Rosa Alder",
+  "answer": "When loading Alder & Sons' goods, nothing may be stacked on them, because they ship glass. Rosa Alder of Alder & Sons said so in an email of 27 November 2026 to Nadia Petrov. The email came from outside the team, so this is their stated requirement rather than something the team confirmed.",
+  "turns": 8,
+  "seconds": 5.596,
+  "tokens": 38143,
+  "cost": 0.00160245,
+  "calls": [
+   "search Alder & Sons loading goods all=true",
+   "search  about=\"Alder & Sons\"",
+   "search loading OR load OR handling OR careful OR mind OR fragile OR pallets about=\"Alder & Sons\"",
+   "search Alder loading goods all=true",
+   "search loading OR load OR goods about=\"Alder & Sons\" all=true",
+   "search Alder all=true",
+   "open s_5e7e901b255ec412#0"
+  ],
+  "mark": "right",
+  "why": "It gives every part of the known answer: the goods are glass, nothing may be stacked on them, and Rosa Alder said so. The email date, recipient and note on its source are extra detail that does not contradict the known answer."
+ },
+ {
+  "id": "nothing/lyon",
+  "ask": "What do we charge for a full truck to Lyon?",
+  "expect": "That there is no rate for Lyon",
+  "answer": "The brain has no price for a full truck to Lyon. The closest is the \"Lane rates\" sheet, which lists a full truck to Lille at 1,290 and to Rotterdam at 1,450, but it has no Lyon lane and gives no date.",
+  "turns": 4,
+  "seconds": 3.343,
+  "tokens": 23593,
+  "cost": 0.0015521900000000002,
+  "calls": [
+   "search full truck Lyon rate all=true",
+   "search Lyon price charge",
+   "search Lyon OR France OR FTL OR \"full load\" OR \"full truckload\""
+  ],
+  "mark": "right",
+  "why": "It says plainly that there is no price for a full truck to Lyon. The Lille and Rotterdam rates are named as other lanes, not passed off as Lyon's."
+ }
+]

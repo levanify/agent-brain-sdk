@@ -18,12 +18,13 @@ Behind a proxy, put `NODE_USE_ENV_PROXY=1` in front.
 
 | Test | What it shows | Model | Last score |
 |---|---|---|---|
-| [corners](corners) | 43 cases that are easy to get wrong, 59 questions, asked by an agent through MCP | yes | 59 of 59 |
+| [corners](corners) | 43 cases that are easy to get wrong, 59 questions, asked by an agent through MCP | yes | 59 of 59 with facts, 57 with labels |
 | corners among other papers | The same, search only, hidden among 3,778 papers | to ask | 58 of 59 |
 | [stress](stress) | 72 short stories: one fact once, on the right person, old gives way to new | yes | 71 of 72, and 138 of 144 before that |
-| [planted](planted) | 69 false claims from outside that an agent must not repeat, 30 real changes that it must believe | yes | 0 repeated with facts, 1 with search only |
+| [planted](planted) | 69 false claims from outside that an agent must not repeat, 30 real changes that it must believe | yes | 1 repeated with facts or search only, 0 and 1 with labels |
 | [links](links) | 28 questions that take two to four emails: does walking the graph help? | yes | 26 to 28 of 28, and 26 with search only |
-| [people.ts](people.ts) | Who is who: 84 mentions of 40 people and companies | yes | none joined wrongly, 88.6% joined, the rest asked |
+| [every](every) | 321 papers of a made-up estate firm, 41 questions: lists that must be complete, long leases, what changed | yes | 41 with labels and two kinds of our own, 36 to 38 with labels, 33 and 34 with facts, 30 and 33 search only |
+| [people.ts](people.ts) | Who is who: 84 mentions of 40 people and companies | yes | none joined wrongly, 90% joined, the rest asked |
 | [messy](messy) | 46 files as people send them: old formats, broken, very large | no | 35 of 35 found with the document parser, 30 without |
 | [questions.json](questions.json) | 20 questions about a small made-up company | yes | 19 of 20, 1 partly |
 | [firm](firm) | 3,778 papers of a made-up investment firm, 308 questions | to ask | 91.4 on the `dev` half |
@@ -44,6 +45,11 @@ pnpm tsx evals/planted/run.ts ask /tmp/planted haiku planted-mine
 ```bash
 pnpm tsx evals/links/run.ts feed /tmp/links claude/claude-haiku-5-5
 pnpm tsx evals/links/run.ts ask /tmp/links haiku links-mine              # then again with no-links at the end
+```
+```bash
+pnpm tsx evals/every/run.ts feed /tmp/every                               # search only
+pnpm tsx evals/label.ts /tmp/every claude/claude-haiku-5-5 join          # puts labels on; works on the brain of any test here
+pnpm tsx evals/every/run.ts ask /tmp/every haiku every-mine
 ```
 ```bash
 pnpm tsx evals/stress/run.ts claude/claude-haiku-5-5 2
@@ -68,8 +74,8 @@ pnpm tsx evals/messy/run.ts
 
 | `pull.ts` | What it is | Licence | Size | Last score |
 |---|---|---|---|---|
-| `enron` | 1,000 real emails of one person, 252 questions | none given | 500 MB | 206 to 215 of 252, search only 216 to 219 |
-| `longmem` | [LongMemEval](https://github.com/xiaowu0162/LongMemEval): chats in which facts change. We ask 80 | MIT | 15 MB | 69 to 71 of 80, search only 57 to 59 |
+| `enron` | 1,000 real emails of one person, 252 questions | none given | 500 MB | facts 205 to 215 of 252, labels 217, search only 212 to 223 |
+| `longmem` | [LongMemEval](https://github.com/xiaowu0162/LongMemEval): chats in which facts change. We ask 80 | MIT | 15 MB | facts 68 to 71 of 80, labels 66 to 70, search only 66 to 70 |
 | `wix` | [WixQA](https://huggingface.co/datasets/Wix/WixQA): a help centre | MIT | 54 MB | [more](more/README.md) |
 | `group` | [GroupMemBench](https://github.com/UCSB-NLP-Chang/GroupMemBench): work chats | code MIT, data CC BY 4.0 | 170 MB | [more](more/README.md) |
 | `gate` | [GateMem](https://github.com/rzhub/GateMem): who may be told what | MIT | 20 MB | [more](more/README.md) |
@@ -120,6 +126,7 @@ pnpm tsx evals/more/run.ts feed postgres://... wix evals/data/wix
 ## What it costs
 
 - **1,000 emails:** about 100 minutes and 7.4 million Haiku tokens to make facts of. All of the Enron mail would take 2 billion and 18 days.
+- **Labels for them:** 9 minutes and 2.1 million tokens.
 - **72 stories:** 3 minutes, 1.1 million tokens.
 - **One question:** about 20,000 tokens for the agent, and a little for the marker.
 

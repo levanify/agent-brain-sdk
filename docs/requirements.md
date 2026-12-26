@@ -42,6 +42,9 @@ This is the list to check work against before calling it done.
 ## Finding
 
 - [x] Facts and documents: words and vectors together (pgvector), with filters by property. (`tests/search.test.ts`, `evals/meaning.ts`)
+- [x] A search can stay inside one document or several, and show the parts before and after.
+- [x] Labels on each part: people, companies, projects, topics, and kinds that an owner defines. Agents list them and search by them. (`tests/labels.test.ts`)
+- [x] Everything that fits, with a total and pages, not only the best ten. (`evals/every`)
 
 ## Control
 

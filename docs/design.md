@@ -76,6 +76,18 @@ On 252 questions about 1,000 real emails, an agent with facts got fewer right th
 
 *Would change it:* showing 10 emails as well costs 15% more tokens for each question, and did not add anything we could measure.
 
+### Labels beside facts
+
+A label says whom or what a part of a document is about. It does not say what is true. So it needs no joining of facts, no "which is newest", and costs a third of the tokens of facts and a tenth of the time.
+
+- **What labels win:** lists that must be complete. 12 and 13 of 16 right, against 7 and 10 with search only and 10 with facts. With kinds that an owner defined, all 16 ([README](../README.md#search-labels-or-facts)).
+- **What they do not win:** questions that one document answers. There search alone is level, on chats and on mail.
+- **Finding everything** is counted in SQL, not by the agent: a total, pages, how many documents hold only some of the words, and which sources are not labelled yet. An agent that sees "10 shown" stops at ten.
+- **A section list instead of more searching.** An agent looked for "terminate" in a lease whose clause says "Ending". A search inside a long document now also shows what its sections are called. With labels, leases went from 11 or 12 of 13 right to 12 or 13. With search only it changed nothing we could measure.
+- **What is lost without facts:** history of a value, and nicknames that only a model reading several mails would join.
+
+*Would change it:* a test where a question can only be answered by joining what many documents say about one thing over time.
+
 ### Vectors are optional
 
 Word search is the default and costs nothing. It also finds "Skylark" in emails that only say "Kestrel", because the brain knows both names. A code name leads to what it stands for in the same way (`code_name_for`): on a deal's papers that brought the documents found by one search from 77% to 93% ([evals/firm](../evals/firm/README.md)). Set an embedding model and results from both are combined, with meaning counting half: as equals, a small model pushed good word matches out of the first ten.

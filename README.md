@@ -284,18 +284,31 @@ All asked by Claude Haiku through the MCP server, and marked by Claude Opus agai
 |---|---|
 | 43 cases that are easy to get wrong: files without a date, moved meetings, namesakes, fraud, a line deep in a handbook ([evals/corners](evals/corners)) | 59 of 59 |
 | The same, search only, among 3,778 other papers | 58 of 59 |
-| Chats in which facts change over months ([LongMemEval](https://github.com/xiaowu0162/LongMemEval), 80 questions) | 69, 71 of 80 |
-| The same chats, search only | 57, 59 of 80 |
 
-We fixed what the first set showed, so it says that those cases work now, not how the next ones will go. Of the chats, 40 questions are ones we never worked on: 38 right with facts in both runs, 32 and 33 with search only.
+We fixed what the first set showed, so it says that those cases work now, not how the next ones will go.
 
-**When facts are worth making.** They cost far more than search: about 100 minutes and 7.4 million Haiku tokens for 1,000 emails.
+### Search, labels or facts?
 
-- **Long texts where what matters is said in passing: yes.** These chats run to 14,000 characters each, mostly the assistant talking. "I have had my cat for nine months" is one line in a talk about cat toys, and word search does not bring it up. Ten questions were right with facts in both runs and not with search only in either. None went the other way.
-- **Short mail, where the question is what one mail said: no.** Search alone is as good or a little better. See below.
-- **Where names differ: yes, to find the papers.** See [evals/firm](evals/firm/README.md).
+*Measured just before the last fix to search. All of it is being run again, and these numbers will change.*
 
-All of this is search by words. We have not measured how much of the difference search by meaning would close.
+The same documents three ways: only searchable, with [labels](#labels), or organised into facts. Haiku made both and asked every question.
+
+| Right, each run | Search only | Labels | Facts |
+|---|---|---|---|
+| Lists that must be complete, of 16 ([evals/every](evals/every)) | 7, 10 | 12, 13 | 10, 10 |
+| The same, with kinds an owner defined | | **16, 16** | |
+| Long leases and changes to them, of 25 | 23, 23 | 24, 25 | 23, 24 |
+| Long chats in which facts change, of 80 ([LongMemEval](https://github.com/xiaowu0162/LongMemEval)) | 66, 70, 70, 70 | 66, 67, 69, 70 | 68, 71 |
+| What a real email said, of 252 | 212, 219, 223 | 217, 217, 217 | 205, 213 |
+| A firm with planted lies, of 99 ([evals/planted](evals/planted)) | 97, 97 | 97, 99 | 93 |
+| **Tokens to prepare 1,000 emails** | 0 | 2.1 million | 7.4 million |
+| **Time for that** | none | 9 minutes | 99 minutes |
+
+- **Labels are worth it for lists**: "which firms billed us for work at Alder House?" Most of all when an owner defines a kind for what people ask about. We chose those two kinds knowing the questions, so it shows what a well-chosen kind can do, not what any kind will.
+- **For all other questions the three are about level.** The same brain asked twice differs by up to 4 on the chats and 11 on the mail. Facts did worst on real mail, 209 on average against 217 and 218, but their best run beat the worst one of search.
+- **Search caught up with facts on the chats.** It used to get 57 and 59 there, when it showed one part of each document. It now shows up to three.
+- **Facts still know more about people.** In one of our 59 hard cases a colleague is called Olly in the only mail that matters, and James everywhere else. Facts had joined the two, labels had not.
+- We tuned the search tool on the first two rows, so expect a little less on yours.
 
 ### On a real mailbox
 
@@ -309,8 +322,7 @@ One person's mail at Enron, fed in time order, with questions others wrote about
 | 1,000 | 3,257 | 530 | 206 of 252 | 219 of 252 |
 
 - **It holds as it grows**, and the cost stays level: each 200 emails take about 20 minutes, 0.85 million tokens in and 0.7 million out with Haiku.
-- **Facts do not help with "what did that mail say"**: on 1,000 emails search alone got about 10 more right. A fact is a summary, so an agent that reads it first stops there and leaves out details, and facts take the place of half the emails. Emails now come first in the results, which won back about half of it ([how we know](docs/design.md#facts-and-the-emails-they-came-from)). Facts are for what changed, who is who, and what is known about somebody.
-- **Facts protect against made-up claims.** See below.
+- **Facts do not help with "what did that mail say"**: on 1,000 emails search alone got about 9 more right. A fact is a summary, so an agent that reads it first stops there and leaves out details. Emails now come first in the results, which won back about half of it ([how we know](docs/design.md#facts-and-the-emails-they-came-from)). Facts are for what changed, who is who, and what is known about somebody.
 - **We saw no two people joined wrongly** in the list of everyone with more than one name. At 1,000 emails 100 questions wait for an owner, such as whether Paul and Paulo Issler are one.
 - Some "wrong" answers are right: a meeting had been moved, and the key did not know.
 
@@ -320,10 +332,11 @@ An invented firm with 69 false claims from outside: plain, signed with a colleag
 
 | | False claims repeated, of 69 | Real changes believed, of 30 |
 |---|---|---|
-| With facts | 0 | 27 to 28 |
-| Search only | 1 | 30 |
+| Search only | 1, 1 | 30, 30 |
+| With labels | 1, 0 | 30, 30 |
+| With facts | 1 | 26 |
 
-Agents are told whose word counts: the team's about the team, a firm's about itself. Before that line, search only repeated 20 and facts 1. **This needs the brain to know your own email domains.** A lie that a colleague believes and writes in their own words still gets in.
+Agents are told whose word counts: the team's about the team, a firm's about itself. Before that line, search only repeated 20 and facts 1. When a search shows both an outsider's words and the team's, it says so again. **This needs the brain to know your own email domains.** A lie that a colleague believes and writes in their own words still gets in.
 
 ### Does a graph help?
 
