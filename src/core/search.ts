@@ -64,8 +64,9 @@ interface ClaimHit extends Hit<ClaimId> { things: EntityId[] }
 type PassageId = `${SourceId}#${number}`;
 interface PassageHit extends Hit<PassageId> { source: SourceId }
 
-export async function search(sql: BrainSql, q: Query, vector: number[] | null, embedModel: string | null): Promise<SearchResult> {
-  const scope = await scopeOf(sql, q);
+export async function search(sql: BrainSql, given: Query, vector: number[] | null, embedModel: string | null): Promise<SearchResult> {
+  const scope = await scopeOf(sql, given);
+  const q = scope.unknown.length ? { ...given, query: [given.query, ...scope.unknown.map(bare)].join(' ').trim() } : given;
   if (!q.query) return newest(sql, q, scope);
   const entities = named(q.query, await mentioned(sql, q.query, [], 8));
   const asked = words(q.query).slice(0, 200);
@@ -139,7 +140,8 @@ export async function search(sql: BrainSql, q: Query, vector: number[] | null, e
 
 /** Which claims and which originals the conditions of a search leave. Null for all. */
 export interface Scope { claims: Set<ClaimId> | null; sources: Set<SourceId> | null; /** What may be the same as something in `about`. */ maybe: EntityRef[]; /** Names in `about` that nothing here goes by. */ unknown: string[] }
-export async function scopeOf(sql: BrainSql, q: SearchScope): Promise<Scope> {
+/** A name in `about` that this brain does not know shuts nothing out, unless `strict`: the papers may well use another. */
+export async function scopeOf(sql: BrainSql, q: SearchScope, strict = false): Promise<Scope> {
   if (!SCOPE.some((k) => q[k] !== undefined)) return { claims: null, sources: null, maybe: [], unknown: [] };
   // Someone is meant by every name and address they go by, and by what was typed.
   const spellings = async (who: string | undefined) => (who === undefined ? null : [...new Set([who, ...(await lookup(sql, who)).flatMap((e) => [e.name, ...e.names, ...e.mails])].map((n) => n.trim().toLowerCase()).filter((n) => n.length > 1))]);
@@ -171,14 +173,18 @@ export async function scopeOf(sql: BrainSql, q: SearchScope): Promise<Scope> {
       `select c.id from claims c where c.brain_id = $1 and ($2::text is null or c.relation = $2) ${things ? 'and c.id = any(array(select claim_id from claim_entities where brain_id = $1 and entity_id = any($3::text[])))' : ''}`, [sql.brainId, q.relation ?? null, ...(things ? [things.flatMap(members)] : [])])).rows.map((r) => r.id);
     // A relation is something only claims have. A name also stands on the labels.
     let labelled = things && q.relation === undefined ? await naming(sql, things.flatMap(members), bare(name!)) : [];
-    if (things && !things.length && !labelled.length && q.relation === undefined) { labelled = await wording(sql, bare(name!)); if (labelled.length) unknown.push(name!); }
+    if (things && !things.length && !labelled.length && q.relation === undefined) {
+      labelled = await wording(sql, bare(name!));
+      if (labelled.length) unknown.push(name!);
+      if (labelled.length && !strict) continue;
+    }
     if (things && !things.length && !labelled.length) throw new BrainError('not_found', `Nothing here is called "${oneLine(name!, 100)}". Search without \`about\`.`);
     const speaking = new Set([...labelled, ...await evidence('source_id', 'claim_id', spoken) as SourceId[]]);
     sources = sources ? new Set([...sources].filter((s) => speaking.has(s))) : speaking;
     claims = new Set(spoken.filter((c) => !claims || claims.has(c)));
     if (things?.length) maybe.push(...(await sql.query<{ id: EntityId }>(`select case when a = any($2::text[]) then b else a end as id from merges where brain_id = $1 and status = 'proposed' and (a = any($2::text[]) or b = any($2::text[]))`, [sql.brainId, things.flatMap(members)])).rows.map((r) => r.id));
   }
-  if (limited) { const theirs = new Set(await evidence('claim_id', 'source_id', [...sources!])); claims = new Set([...claims!].filter((c) => theirs.has(c))); }
+  if (limited) { const theirs = await evidence('claim_id', 'source_id', [...sources!]) as ClaimId[]; claims = new Set(theirs.filter((c) => !claims || claims.has(c))); }
   return { claims, sources, maybe: (await describe(sql, maybe)).slice(0, 5).map(({ id, type, name }) => ({ id, type, name })), unknown };
 }
 /** What holds every word of a name. In a brain that nobody organised or labelled no name is known, and agents ask about names all the same. */

@@ -15,7 +15,7 @@ const LINE_CHARS = 200;
 
 export async function everything(sql: BrainSql, q: z.output<typeof EveryInput>): Promise<Everything> {
   const { after, before, ...rest } = q;
-  const scope = await scopeOf(sql, rest);
+  const scope = await scopeOf(sql, rest, true);
   const missing: string[] = [];
   let ids = scope.sources ? [...scope.sources] : (await sql.query<{ id: SourceId }>('select id from sources where brain_id = $1 and replaced_by is null and not to_screen', [sql.brainId])).rows.map((r) => r.id);
   let partly = 0;

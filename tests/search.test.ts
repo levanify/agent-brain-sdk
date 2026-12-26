@@ -163,14 +163,18 @@ it('gives every document its place before any gets a second part', async () => {
   expect(r.passages.length).toBeGreaterThan(10);
   expect(r.passages.length).toBeLessThanOrEqual(15);
 });
-it('about a name nobody has put on a list finds what holds its words, and says so', async () => {
+it('about a name nobody has put on a list looks for its words, and shuts nothing out', async () => {
   const { brain: b } = await newBrain(db);
   await b.feed({ key: 'n:1', title: 'Call', at: '2026-02-01', text: 'Veridane Diagnostics runs 41 laboratories.' });
-  await b.feed({ key: 'n:2', title: 'Other', at: '2026-02-01', text: 'Diagnostics of the lift took a day.' });
-  for (const query of [undefined, 'laboratories']) {
-    const r = await b.search({ query, about: 'Veridane Diagnostics' });
-    expect([r.passages.map((p) => p.title), r.unknown]).toEqual([['Call'], ['Veridane Diagnostics']]);
-  }
+  await b.feed({ key: 'n:2', title: 'Falcon', at: '2026-02-01', text: 'Project Falcon: the customers of the laboratories praise the couriers.' });
+  await b.feed({ key: 'n:3', title: 'Lift', at: '2026-02-01', text: 'The lift is mended.' });
+  const found = async (q: object) => { const r = await b.search(q); return [r.passages.map((p) => p.title), r.unknown]; };
+  expect(await found({ about: 'Veridane Diagnostics' })).toEqual([['Call'], ['Veridane Diagnostics']]);
+  // The papers of a deal go by its code name, and a filter would hide the one that answers.
+  const [titles, unknown] = await found({ query: 'customers praise', about: 'Veridane Diagnostics' });
+  expect([(titles as string[]).toSorted(), unknown]).toEqual([['Call', 'Falcon'], ['Veridane Diagnostics']]);
+  expect(await found({ query: 'laboratories', about: 'Veridane Diagnostics', kind: ['email'] })).toEqual([[], ['Veridane Diagnostics']]);
+  // A list is counted, so there it does shut out.
   const all = await b.every({ about: 'Veridane Diagnostics' });
   expect(all.total).toBe(1);
   expect(all.missing.join(' ')).toContain('"Veridane Diagnostics" is not a name this brain knows');

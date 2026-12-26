@@ -160,6 +160,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, ({ brain: named, type, words, page = 1 }) => inside(named, async (brain, reply) => {
     const kinds = (await brain.terms()).filter((t) => t.status === 'active' && t.of !== 'relation' && !(t.of === 'entity' && t.name === 'topic'));
+    if (!(await brain.directory({ limit: 1 })).total) return text('This brain keeps no list of names, because nobody has had it organised or labelled. Search for the words.');
     if (!type?.trim() && !words?.trim()) {
       const topics = kinds.filter((t) => t.of === 'topic');
       const most = await Promise.all(kinds.filter((t) => t.of === 'entity').map(async (t) => ({ t, ...await brain.directory({ type: t.name, limit: 8 }) })));
@@ -312,7 +313,7 @@ function every(e: Everything, reply: Reply, best: string[], sections: string[], 
 }
 /** One next step that agents seldom find by themselves, as the exact call. It never changes what was found. */
 function hint(r: SearchResult, scope: SearchScopeInput): string {
-  if (r.unknown.length) return ` ${r.unknown.map((n) => `"${oneLine(n, 100)}"`).join(' and ')} is not a name this brain knows, so this is from the documents that hold its words. Others may use another name for it: search without about as well.`;
+  if (r.unknown.length) return ` ${r.unknown.map((n) => `"${oneLine(n, 100)}"`).join(' and ')} is not a name this brain knows, so it was searched for as words.`;
   if (r.maybe.length) return ` Not looked at: ${r.maybe.map((e) => `"${e.name}"`).join(', ')}, which may be the same thing. Search about that as well.`;
   const [e] = r.entities;
   const seen = new Set([...r.passages, ...r.more].map((p) => p.sourceId)).size;
