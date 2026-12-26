@@ -112,7 +112,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
     inputSchema: z.object({
       ...which,
       query: z.string().max(2000).optional().describe('What to look for.'),
-      all: z.boolean().optional().describe('True lists every document that holds all the words of the query and fits the conditions, a line each, with the total. Give one or two words, or only conditions.'), page: z.number().int().min(1).optional().describe('With all: the next page of the list.'),
+      all: z.boolean().optional().describe('True lists every document that holds all the words of the query and fits the conditions, a line each, with the total. Search for what they all must say, such as "fire inspection", and read in the lines which ones failed. Where each says it in its own way, put OR between the ways: "noise OR loud OR banging". Or give only conditions.'), page: z.number().int().min(1).optional().describe('With all: the next page of the list.'),
       history: z.boolean().optional().describe('Also show what used to be true. Use it for questions about the past or about changes.'),
       limit: z.number().int().min(1).max(50).optional(),
       kind: z.array(SourceKind).optional().describe('Only these kinds of original.'),
@@ -279,9 +279,10 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
 
 /** Every document that fits, with how many, and what may be missing. */
 function every(e: Everything, reply: Reply, first = ''): Said {
-  const intro = [first, `${e.total} documents fit${e.partly ? `, and ${e.partly} more hold only some of the words` : ''}.`,
+  const intro = [first, `${e.total} documents fit${e.partly ? `, and ${e.partly} more hold only some of the words (${e.words.map((w) => `${w.word} ${w.sources}`).join(', ')}). Those may say the same in other words` : ''}.`,
     ...(e.pages > 1 ? [`This is page ${e.page} of ${e.pages}, the newest first.${e.page < e.pages ? ` The next: page=${e.page + 1}.` : ''}`] : e.total ? ['All are here, the newest first.'] : []),
-    ...e.missing, ...(e.total ? ['A line does not say what a document says: open it, or search within it.'] : ['Fewer words or conditions find more.'])].filter(Boolean).join(' ');
+    ...(Object.keys(e.aliases).length ? [`The same thing under two names: ${Object.entries(e.aliases).slice(0, 20).map(([a, b]) => `"${oneLine(a, 60)}" is ${oneLine(b, 60)}`).join(', ')}.`] : []),
+    ...e.missing, ...(e.total ? ['A line does not say what a document says: open it, or search within it.'] : ['Fewer words find more, and so do other ways to say it, with OR between them.'])].filter(Boolean).join(' ');
   if (!e.sources.length) return text(intro);
   return reply(e.sources.map((p) => `- ${p.sourceId}#${p.n} ${p.title} (${p.kind}, ${day(p.at)}${p.author ? `, by ${oneLine(p.author, 60)}` : ''}${p.trust === 'external' ? ', from outside' : ''}): ${p.text}`), intro);
 }

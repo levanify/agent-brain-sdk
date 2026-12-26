@@ -1,7 +1,7 @@
 /**
  * Put labels on every brain of a database, whatever it was made with.
  *   tsx evals/label.ts <db> <model, like claude/claude-haiku-5-5> [join]
- * With `join` it says yes to every question whether two names are one thing, as an owner who knows would to the right ones.
+ * With `join` it says yes when asked whether two names are one thing, except for people with different addresses.
  */
 import { openDb } from '../src/core/db.js';
 import { LabelWorker } from '../src/core/labeller.js';
@@ -25,7 +25,7 @@ const failed = await each([...(await idsOf(db)).values()], 4, async (id) => {
   const questions = (await brain.review()).filter((q) => q.kind === 'merge');
   used.asked += questions.length;
   if (process.env.SHOW) for (const q of questions) console.log(`${q.title}  ${q.detail}`);
-  if (join) for (const q of questions) await brain.decide({ id: q.id, approve: true });
+  if (join) for (const q of questions.filter((x) => !x.detail.startsWith("Same name, different address"))) await brain.decide({ id: q.id, approve: true });
 });
 const names = (await db.admin.query(`select type, count(*)::int as n from entities where merged_into is null group by type order by n desc`)).rows;
 console.log(JSON.stringify({ failed, seconds: Math.round((Date.now() - t) / 1000), ...used, names }));

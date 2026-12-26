@@ -15,7 +15,7 @@ import type { BrainSql } from './db.js';
 import { PART } from './feed.js';
 import { describe, groups, mentioned, namesAgree, type Known } from './entities.js';
 import { lookup, toEntities } from './graph.js';
-import { naming } from './labels.js';
+import { naming, otherNames } from './labels.js';
 import { clip, estimateTokens, oneLine, snippet, wordNumber, wordPrefix, words } from './text.js';
 
 /** A word in more rows than this says little; it scores, but does not select. */
@@ -354,8 +354,9 @@ export async function loadPassages(sql: BrainSql, ids: PassageId[]) {
         (select array_agg(l.type || ': ' || l.value order by l.type, l.value) from labels l where l.brain_id = p.brain_id and l.source_id = p.source_id and l.n = p.n) as labels, p.heading, p.text, s.title, s.kind, s.author, s.sent_to, s.copied_to, case when s.stored then s.file_name end as file, ${written('s')} as at, s.trust from passages p join sources s on s.brain_id = p.brain_id and s.id = p.source_id
       where p.brain_id = $1 and p.id = any($2::text[])`, [sql.brainId, ids]);
   const changed = await changes(sql, rows.map((r) => r.source_id));
+  const also = await otherNames(sql, rows.map((r) => r.source_id));
   return ids.flatMap((id) => rows.filter((r) => r.id === id).map((r) => ({
-    id, sourceId: r.source_id, n: r.n, last: r.n, parts: r.parts, title: r.title, kind: r.kind, author: r.author, to: r.sent_to, cc: r.copied_to, file: r.file, at: r.at?.toISOString() ?? null, trust: trustName(r.trust), heading: r.heading, text: r.text, labels: r.labels ?? [],
+    id, sourceId: r.source_id, n: r.n, last: r.n, parts: r.parts, title: r.title, kind: r.kind, author: r.author, to: r.sent_to, cc: r.copied_to, file: r.file, at: r.at?.toISOString() ?? null, trust: trustName(r.trust), heading: r.heading, text: r.text, labels: (r.labels ?? []).map((l) => (also.has(l) ? `${l} (${also.get(l)!})` : l)),
     ...split(changed.filter((c) => c.source_id === r.source_id && squash(r.text).includes(squash(c.quote)))),
   })));
 }

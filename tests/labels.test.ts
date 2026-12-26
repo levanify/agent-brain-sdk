@@ -112,6 +112,13 @@ describe('one thing under several names', () => {
     expect(all.map(([, n]) => n)).toEqual([3, 1]);
     expect(await brain.review()).toMatchObject([{ kind: 'merge' }]);
   });
+  it('is not asked for every pair when many go by the same name, as a front desk does', async () => {
+    const { brain, feed } = await told({});
+    for (let i = 0; i < 9; i++) await feed(`Mail ${i}`, 'Please help.', { kind: 'email', author: `Front Desk <front.desk@firm${i}.example>`, to: ['Mei <mei@acme.example>'] });
+    await brain.tend();
+    expect((await brain.entities({ words: 'front desk' }))).toHaveLength(9);
+    expect((await brain.review()).length).toBeLessThanOrEqual(3);
+  });
   it('waits for an owner when only a text says so, and says what is not looked at until then', async () => {
     const quote = 'Project Falcon is our name for Veridane Diagnostics';
     const { brain, feed } = await told({
@@ -132,7 +139,10 @@ describe('one thing under several names', () => {
     // Nothing is labelled again: the labels stay, the names are one.
     expect(await about(brain, 'Project Falcon')).toEqual(['Call', 'Key', 'Site']);
     expect(await brain.every({ about: 'Veridane Diagnostics' })).toMatchObject({ total: 3, missing: [] });
-    expect((await brain.every({ query: 'Veridane Diagnostics' })).total).toBe(3);
+    const all = await brain.every({ query: 'Veridane Diagnostics' });
+    expect(all.total).toBe(3);
+    expect(Object.entries(all.aliases)).toHaveLength(1);
+    expect((await brain.search({ query: 'answers day' })).passages[0]!.labels.join()).toMatch(/Project Falcon/);
   });
   it('is found by several at once only where all are named', async () => {
     const both = [label('project', 'Lantern'), label('organisation', 'Corvane')];
@@ -162,6 +172,8 @@ describe('everything that fits', () => {
     expect(all[0]!.title).toBe('Invoice 22');
     expect(await brain.every({ query: 'harbour crane bills', after: '2026-01-10', before: '2026-01-20' })).toMatchObject({ total: 10, missing: [expect.stringMatching(/^1 more fit but show no date/), expect.anything()] });
     expect(await brain.every({ query: 'zebra' })).toMatchObject({ total: 0, sources: [] });
+    expect(await brain.every({ query: 'crane is yellow OR 7 lifting | zebra' })).toMatchObject({ total: 2 });
+    expect((await brain.every({ query: 'yellow zebra' })).words).toEqual([{ word: 'yellow', sources: 1 }, { word: 'zebra', sources: 0 }]);
     await expect(brain.every({})).rejects.toThrow(/words to look for/);
   });
   it('finds a document whose words are far apart, and shows where the rarest stand', async () => {

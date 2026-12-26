@@ -8,6 +8,7 @@ import { written } from './dates.js';
 import type { BrainSql } from './db.js';
 import { mentioned } from './entities.js';
 import { behind, COMMON, holding, loadPassages, named, scopeOf } from './search.js';
+import { otherNames } from './labels.js';
 import { oneLine, snippet, words } from './text.js';
 
 const LINE_CHARS = 200;
@@ -19,18 +20,21 @@ export async function everything(sql: BrainSql, q: z.output<typeof EveryInput>):
   let ids = scope.sources ? [...scope.sources] : (await sql.query<{ id: SourceId }>('select id from sources where brain_id = $1 and replaced_by is null and not to_screen', [sql.brainId])).rows.map((r) => r.id);
   let partly = 0;
   let weight = new Map<string, number>();
-  const asked = words(q.query);
+  const ways = q.query.split(/\s+OR\s+|\|/).map((w) => words(w)).filter((w) => w.length);
+  const asked = [...new Set(ways.flat())];
+  let counts: Everything['words'] = [];
   if (asked.length) {
     // What is known under several names is found by each of them.
     const things = named(q.query, await mentioned(sql, q.query, [], 8));
-    const wanted = [asked];
+    const wanted = [...ways];
     for (const e of things) {
       const names = [e, ...await behind(sql, [e.id])].flatMap((x) => [x.name, ...x.names]).map((n) => words(n)).filter((n) => n.length);
       const typed = new Set(names.filter((n) => n.every((w) => asked.includes(w))).flat());
-      if (typed.size) for (const n of names) wanted.push([...asked.filter((w) => !typed.has(w)), ...n]);
+      for (const way of ways) if ([...typed].some((w) => way.includes(w))) for (const n of names) wanted.push([...way.filter((w) => !typed.has(w)), ...n]);
     }
     const found = await holding(sql, [...new Set(wanted.flat())], new Set(ids));
     weight = found.weight;
+    counts = asked.map((word) => ({ word, sources: [...found.held.values()].filter((held) => held.has(word)).length }));
     const fits = (held: Set<string>) => wanted.some((all) => all.every((w) => held.has(w)));
     ids = [...found.held].filter(([, held]) => fits(held)).map(([id]) => id);
     partly = found.held.size - ids.length;
@@ -54,7 +58,8 @@ export async function everything(sql: BrainSql, q: z.output<typeof EveryInput>):
   const first = (id: SourceId) => best?.parts.get(id) ?? 0;
   const shown = await loadPassages(sql, page.map((id) => `${id}#${first(id)}` as const));
   return {
-    total: rows.length, page: q.page, pages: Math.max(1, Math.ceil(rows.length / q.limit)), partly, missing,
+    aliases: Object.fromEntries([...await otherNames(sql, page)].map(([label, name]) => [label.replace(/^[^:]*: /, ''), name])),
+    total: rows.length, page: q.page, pages: Math.max(1, Math.ceil(rows.length / q.limit)), partly, words: counts, missing,
     sources: shown.map(({ sourceId, n, title, kind, author, file, at, trust, text }) => ({ sourceId, n, title, kind, author, file, at, trust, text: oneLine(weight.size ? snippet(text, weight, LINE_CHARS) : text, LINE_CHARS + 6) })),
   };
 }

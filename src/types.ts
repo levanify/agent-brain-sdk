@@ -268,7 +268,7 @@ export type SearchInput = z.input<typeof SearchInput>;
 /** Everything that fits, page by page. */
 export const EveryInput = z.object({
   ...SearchScope.shape,
-  /** A document fits if it holds all of these words, anywhere in it. */
+  /** A document fits if it holds all of these words, anywhere in it. Between other ways to say it stands OR: `noise OR too loud`. */
   query: z.string().trim().max(500).default(''),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(200).default(40),
@@ -280,6 +280,10 @@ export interface Everything {
   sources: SearchResult['more'];
   /** How many more hold some of the words and not all. */
   partly: number;
+  /** Each word of the query, and how many of the documents looked at hold it: which one shuts the others out. */
+  words: { word: string; sources: number }[];
+  /** Names in these sources that are another name of something: `{ BWL: 'Bramwell Lifts' }`. */
+  aliases: Record<string, string>;
   /** Why this may not be all: one sentence for each reason. Empty when nothing was left out. */
   missing: string[];
 }

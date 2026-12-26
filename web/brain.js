@@ -52,7 +52,7 @@ export function pagesOf(me, show) {
       return [form, r.weak && h('p.soft', 'Only loose matches. The brain may not know this.'), h('div.two',
         h('div', r.claims.length > 0 && [h('h2', 'What the brain knows'), h('ul.claims', r.claims.map((c) => claim(c, { subject: true })))]),
         r.entities.length > 0 && h('div', h('h2', 'About'), h('ul.list', r.entities.map((e) => h('li', thing(e), h('div.soft.small', e.also.slice(0, 3).join(', '))))))),
-      r.passages.length > 0 && h('section', h('h2', 'In the originals'), h('ul.list', r.passages.map((p) => h('li', h('div', sourceLink(p.sourceId, p.title), h('span.soft', `, ${day(p.at)}${p.trust === 'external' ? ', from outside' : ''}`)), h('blockquote', p.text), p.changed.map((now) => h('p.changed', 'Since then: ', now)), p.disputed.map((now) => h('p.changed', 'A better source says: ', now)))))),
+      r.passages.length > 0 && h('section', h('h2', 'In the originals'), h('ul.list', r.passages.map((p) => h('li', h('div', sourceLink(p.sourceId, p.title), h('span.soft', `, ${day(p.at)}${p.trust === 'external' ? ', from outside' : ''}`)), h('blockquote', p.text), p.labels.length > 0 && h('div.soft.small', p.labels.slice(0, 12).join(' · ')), p.changed.map((now) => h('p.changed', 'Since then: ', now)), p.disputed.map((now) => h('p.changed', 'A better source says: ', now)))))),
       r.more.length > 0 && h('section', h('h2', 'Also mentioned in'), h('ul.list', r.more.map((p) => h('li', sourceLink(p.sourceId, p.title), h('span.soft', `, ${day(p.at)}${p.trust === 'external' ? ', from outside' : ''}`)))))];
     },
 
@@ -117,7 +117,7 @@ export function pagesOf(me, show) {
       const { entities } = await api('GET', `/entities?limit=1000${type ? `&type=${encodeURIComponent(type)}` : ''}`);
       return [top('People and things', 'Everything the brain keeps a page on.', h('label', h('select', { 'aria-label': 'Show', onchange: (e) => go(`things${e.target.value ? `?type=${encodeURIComponent(e.target.value)}` : ''}`) },
         h('option', { value: '' }, 'All kinds'), me.types.map((t) => h('option', { value: t.type, selected: t.type === type }, `${spaced(t.type)} (${t.n})`))))),
-      h('ul.list.sheet', entities.map((e) => h('li.apart', h('div', thing(e), h('div.soft.small', [spaced(e.type), ...e.also.slice(0, 4)].join(', '))), h('span.soft.small', plural(e.claims, 'claim')))))];
+      h('ul.list.sheet', entities.map((e) => h('li.apart', h('div', thing(e), h('div.soft.small', [spaced(e.type), ...e.also.slice(0, 4)].join(', '))), h('span.soft.small', [e.sources && plural(e.sources, 'document'), (e.claims || !e.sources) && plural(e.claims, 'claim')].filter(Boolean).join(', ')))))];
     },
 
     async thing(_q, id) {
@@ -130,9 +130,11 @@ export function pagesOf(me, show) {
       const rest = claims.filter((c) => c.status === 'past' && !shown.has(c.id));
       const others = [...new Map(live.flatMap((c) => [c.subject, c.object, ...c.also]).filter((x) => x && x.id !== e.id).map((x) => [x.id, x])).values()];
       return [top(e.name, [spaced(e.type), ...e.also].join(', ')), h('div.two', h('div',
-        live.length ? h('ul.claims', live.map((c) => claim(c, { was: was(c) }))) : h('p', 'Nothing is known about this now.'),
+        live.length ? h('ul.claims', live.map((c) => claim(c, { was: was(c) }))) : !o.named.length && h('p', 'Nothing is known about this now.'),
         rest.length > 0 && h('section', h('h2', 'No longer true'), h('ul.claims', rest.map((c) => claim(c))))),
-      h('div', others.length > 0 && [h('h2', 'Linked to'), h('ul.list', others.map((x) => h('li', thing(x))))],
+      h('div', o.named.length > 0 && [h('h2', `In ${plural(e.sources, 'document')}`), h('ul.list', o.named.toReversed().map((s) => h('li', sourceLink(s.id, s.title), h('span.soft', `, ${day(s.at)}`))))],
+        o.together.length > 0 && [h('h2', 'Often named with it'), h('ul.list', o.together.map((x) => h('li', thing(x), h('span.soft.small', ` ${plural(x.sources, 'document')}`))))],
+        others.length > 0 && [h('h2', 'Linked to'), h('ul.list', others.map((x) => h('li', thing(x))))],
         merged.length > 0 && [h('h2', 'Includes'), h('ul.list', merged.map((m) => h('li.apart', m.name, may('owner') && h('button.quiet', { onclick: doing(async () => { await api('POST', `/entities/${m.id}/separate`); toast('Separated.'); show(); }) }, 'Separate'))))]))];
     },
 
@@ -199,15 +201,17 @@ export function pagesOf(me, show) {
         h('label', 'Name', h('input', { name: 'name', value: me.brain.name, required: true, maxlength: 100 })), h('label', 'What it is for', h('textarea', { name: 'purpose', maxlength: 2000 }, me.brain.purpose)),
         h('label', 'Your email domains ', h('span.soft', '(mail from anywhere else counts as outside)'), h('input', { name: 'domains', value: me.brain.domains.join(', '), placeholder: 'your-company.com' })), h('button.go', 'Save'));
       const add = h('form.row', { onsubmit: doing(async () => { await api('POST', '/terms', Object.fromEntries(new FormData(add))); toast('Added.'); show(); }) },
-        h('select', { name: 'of', 'aria-label': 'Kind' }, h('option', { value: 'entity' }, 'A kind of thing'), h('option', { value: 'relation' }, 'A kind of link')), h('input', { name: 'name', required: true, placeholder: 'name, like vessel', 'aria-label': 'Name' }), h('input', { name: 'about', required: true, placeholder: 'What it means', 'aria-label': 'Meaning' }), h('button.go', 'Add'));
+        h('select', { name: 'of', 'aria-label': 'Kind' }, h('option', { value: 'entity' }, 'A kind of thing'), h('option', { value: 'relation' }, 'A kind of link'), h('option', { value: 'topic' }, 'A topic')), h('input', { name: 'name', required: true, placeholder: 'name, like vessel', 'aria-label': 'Name' }), h('input', { name: 'about', required: true, placeholder: 'What it means, or “one of: draft, signed, ended”', 'aria-label': 'Meaning' }), h('button.go', 'Add'));
       const remove = h('form.row', { onsubmit: doing(async () => {
         if (remove.elements.name.value.trim() !== me.brain.name) throw new Error('That is not its name.');
         await api('DELETE', ''); toast('Deleted.'); location.hash = '#/';
       }) }, h('input', { name: 'name', required: true, autocomplete: 'off', placeholder: `Type “${me.brain.name}” to delete it`, 'aria-label': 'Type its name to delete it' }), h('button.bad', 'Delete it'));
       const list = (of) => h('ul.list', terms.filter((t) => t.of === of && t.status === 'active').map((t) => h('li', h('div.apart', h('strong', spaced(t.name)), h('span.soft.small', plural(t.uses, 'use'))), h('div.soft.small', t.about))));
       return [top('Settings'), may('owner') && about,
-        h('section', h('h2', 'Kinds of thing and link'), h('p.soft', 'The brain sorts what it learns into these. When it keeps needing a new one, it asks under Review.'), may('owner') && add), h('div.two', h('section', h('h2', 'Things'), list('entity')), h('section', h('h2', 'Links'), list('relation'))),
-        h('p.soft.small', `${me.model.organiser ? `Organised by ${me.model.organiser}` : 'No model is set, so sources are searchable but not organised'}. ${me.model.embedder ? `Search by meaning with ${me.model.embedder}` : 'Search by words'}. ${plural(me.model.tokens, 'model token')} used this month.`),
+        h('section', h('h2', 'Kinds of thing and link'), h('p.soft', 'The brain sorts what it learns into these. When it keeps needing a new one, it asks under Review.'), may('owner') && add,
+          may('owner') && me.model.labeller && h('p.soft.small', 'New kinds and topics go on what is fed from now on. ', h('button.quiet', { onclick: doing(async () => { const { sources } = await api('POST', '/relabel'); toast(`${plural(sources, 'source')} will be labelled again.`); show(); }) }, 'Put them on everything'))),
+        h('div.two', h('section', h('h2', 'Things'), list('entity')), h('div', h('section', h('h2', 'Topics'), list('topic')), h('section', h('h2', 'Links'), list('relation')))),
+        h('p.soft.small', `${me.model.organiser ? `Organised by ${me.model.organiser}` : 'No model is set, so sources are searchable but not organised'}${me.model.labeller ? `. Labelled by ${me.model.labeller}` : ''}. ${me.model.embedder ? `Search by meaning with ${me.model.embedder}` : 'Search by words'}. ${plural(me.model.tokens, 'model token')} used this month.`),
         me.model.lastError && h('p.mark', `The last organising run failed: ${me.model.lastError}`),
         may('owner') && h('section', h('h2', 'Delete this brain'), h('p.soft', 'Every source and everything learned from them goes, for everyone, for good.'), remove)];
     },

@@ -171,12 +171,14 @@ export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, may
     const differ = (k: Known) => isPerson && whole && wholly(k) && !own.filter(isWhole).some((n) => [k.name, ...k.names].some((m) => isWhole(m) && (namesAgree(m, n) || nearlySame(m, n) || maybeSame(m, n))));
     const same = (await byKeys(sql, isPerson ? keys.flatMap(turned) : keys)).filter((k) => k.type === seen.type && !differ(k));
     const open = same.filter((k) => !strangers(k) && !seen.not.includes(k.id));
-    for (const k of same.filter(strangers)) doubts.push({ id: k.id, reason: `Same name, different address: ${k.mails.join(', ')} and ${seen.mail}.` });
+    // What many go by is not the name of one, like "Front Desk". To ask about each pair of them would bury what an owner can answer.
+    const others = same.filter(strangers);
+    if (others.length <= MOST_NAMESAKES) for (const k of others) doubts.push({ id: k.id, reason: `Same name, different address: ${k.mails.join(', ')} and ${seen.mail}.` });
     for (const k of same.filter((x) => !strangers(x) && seen.not.includes(x.id))) doubts.push({ id: k.id, reason: `Both are called "${seen.name}", but the organiser takes them for two.` });
     // One match by exact full name. A first name alone, or two candidates, is not enough to go on.
     const byWhole = (k: Known) => !isPerson || own.some((n) => isWhole(n) && [k.name, ...k.names].some((m) => turned(nameKey(n)).includes(nameKey(m))));
-    if (open.length === 1 && !doubts.length && byWhole(open[0]!)) id = open[0]!.id;
-    else for (const k of open) doubts.push({ id: k.id, reason: `Both are called "${own.find((n) => [k.name, ...k.names].some((m) => nameKey(m) === nameKey(n))) ?? seen.name}".` });
+    if (open.length === 1 && !doubts.length && !others.length && byWhole(open[0]!)) id = open[0]!.id;
+    else if (open.length <= MOST_NAMESAKES + 1) for (const k of open) doubts.push({ id: k.id, reason: `Both are called "${own.find((n) => [k.name, ...k.names].some((m) => nameKey(m) === nameKey(n))) ?? seen.name}".` });
   }
   if (!id) {
     const near = [...seen.shown, ...(isPerson ? await mentioned(sql, seen.name, [seen.name], 12) : [])].filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i);
@@ -250,6 +252,8 @@ async function families(sql: BrainSql, near: Known[], name: string): Promise<Set
 const FAMILY = 3;
 /** The kinds of thing that have names of their own. A topic is called whatever fits the sentence. */
 const NAMED = new Set(['person', 'organisation', 'project']);
+/** With more of the same name than this, nobody is asked if one more is one of them. */
+const MOST_NAMESAKES = 2;
 const MOST_ASKED = 3;
 
 async function byKeys(sql: BrainSql, keys: string[]): Promise<Known[]> {
