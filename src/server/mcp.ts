@@ -13,7 +13,7 @@ import type { Brain, Opened } from '../core/brain.js';
 import { skillFile } from '../core/skills.js';
 import { clip, day, oneLine, passages, stretch, wrap } from '../core/text.js';
 import { dates } from '../core/pages.js';
-import { BrainError, MAX_SOURCE_CHARS, SourceKind, type Attached, type Claim, type DatedBy, type Entity, type SearchScope, type Source } from '../types.js';
+import { BrainError, MAX_SOURCE_CHARS, SourceKind, type Attached, type Claim, type DatedBy, type Entity, type SearchResult, type SearchScopeInput, type Source } from '../types.js';
 import { VERSION } from '../version.js';
 
 /** Some hosts read only the first 512 characters, so those must be enough on their own. */
@@ -54,6 +54,7 @@ const text = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
 type Said = ReturnType<typeof text>;
 type Reply = (lines: string[], intro: string) => Said;
 const MAX_SOURCE = 60_000;
+const oneOrMore = (max: number, most: number) => z.union([z.array(z.string().max(max)).max(most), z.string().max(max)]);
 
 const size = (bytes: number) => (bytes < 1e6 ? `${Math.ceil(bytes / 1000)} kB` : `${(bytes / 1e6).toFixed(1)} MB`);
 const ref = (e: { id: string; name: string }) => `${e.name} (${e.id})`;
@@ -66,6 +67,19 @@ export function claimLine(c: Claim): string {
     c.trust === 'external' && `said by an outsider${c.evidence[0]?.author ? `, ${oneLine(c.evidence[0].author, 100)}` : ''}, not confirmed by the team`, c.trust === 'confirmed' && 'confirmed by an owner',
   ].filter(Boolean);
   return `- ${c.text} (${dates(c)})${marks.length ? ` [${marks.join('; ')}]` : ''} {${c.id}; ${c.evidence.slice(0, 3).map((e) => `${e.title}, ${day(e.at)}, ${e.sourceId}`).join(' | ')}}`;
+}
+
+/** What was found in one document, in the order it stands there. */
+function passageLines(found: SearchResult['passages']): string[] {
+  const [p] = found as [SearchResult['passages'][number]];
+  const place = (x: typeof p) => `${x.sourceId}#${x.n}${x.last > x.n ? ` to #${x.last}` : ''}${x.parts > 1 ? ` of ${x.parts} parts` : ''}`;
+  const heading = (x: typeof p) => (x.heading && x.heading !== x.title ? ` > ${x.heading}` : '');
+  const one = found.length === 1;
+  return [
+    `--- ${p.title}${one ? heading(p) : ''} (${p.kind}, ${day(p.at)}${p.author ? `, by ${oneLine(p.author, 80)}` : ''}${p.to.length ? `, to ${several(p.to, 3)}` : ''}${p.cc.length ? `, copied to ${several(p.cc, 3)}` : ''}, ${one ? place(p) : `${p.sourceId}, ${p.parts} parts`}${p.file ? `, file ${oneLine(p.file, 80)}` : ''}${p.trust === 'external' ? ', from outside' : ''})`,
+    ...found.toSorted((a, b) => a.n - b.n).flatMap((x) => [...(one ? [] : [`- #${x.n}${x.last > x.n ? ` to #${x.last}` : ''}${heading(x)}:`]), x.text,
+      ...x.changed.map((now) => `[Changed since this was written: ${now}]`), ...x.disputed.map((now) => `[Contradicted by a better source: ${now} That holds until an owner decides otherwise.]`)]),
+  ];
 }
 
 /** For the brains that an agent may open, which are all its person may, or fewer. */
@@ -100,20 +114,18 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
       person: z.string().max(200).optional().describe('Only what this person wrote, got, was copied on or attended.'),
       after: z.string().max(40).optional().describe('Only what was written on this day or later, YYYY-MM-DD. Leaves out what shows no date.'), before: z.string().max(40).optional().describe('Only what was written before this day.'),
       about: z.string().max(300).optional().describe('A name or e_ id: only claims about it and the originals behind them.'),
-      within: z.string().max(100).optional().describe('An s_ id: only that original, what came with it and its conversation.'),
+      within: oneOrMore(100, 50).optional().describe('s_ ids: search inside these originals only, with what came with them and their conversations. Good for finding a clause in a long document, or for comparing a few.'),
       internal: z.boolean().optional().describe('True leaves out what was written outside the team.'),
     }),
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, ({ brain: named, query, history, limit, ...given }) => inside(named, async (brain, reply) => {
     // Some agents fill in every field. An empty one is no condition.
-    const scope = Object.fromEntries(Object.entries(given).filter(([, v]) => (Array.isArray(v) ? v.length : v))) as SearchScope;
+    const scope = Object.fromEntries(Object.entries(given).filter(([, v]) => (Array.isArray(v) ? v.length : v))) as SearchScopeInput;
     if (!query?.trim() && !Object.keys(scope).length) return overview(brain, reply);
     const r = await brain.search({ query, history, limit, ...scope });
     const lines = [
       ...(r.entities.length ? ['', 'ABOUT', ...r.entities.map(entityLine)] : []),
-      ...(r.passages.length ? ['', 'PASSAGES', ...r.passages.flatMap((p) => [
-        `--- ${p.title}${p.heading && p.heading !== p.title ? ` > ${p.heading}` : ''} (${p.kind}, ${day(p.at)}${p.author ? `, by ${oneLine(p.author, 80)}` : ''}${p.to.length ? `, to ${several(p.to, 3)}` : ''}${p.cc.length ? `, copied to ${several(p.cc, 3)}` : ''}, ${p.sourceId}#${p.n}${p.file ? `, file ${oneLine(p.file, 80)}` : ''}${p.trust === 'external' ? ', from outside' : ''})`, p.text,
-        ...p.changed.map((now) => `[Changed since this was written: ${now}]`), ...p.disputed.map((now) => `[Contradicted by a better source: ${now} That holds until an owner decides otherwise.]`)])] : []),
+      ...(r.passages.length ? ['', 'PASSAGES', ...[...Map.groupBy(r.passages, (p) => p.sourceId).values()].flatMap(passageLines)] : []),
       // Below the originals: an agent that reads a claim first stops there, and leaves out what only the mail says.
       ...(r.claims.length ? ['', 'CLAIMS', ...r.claims.map(claimLine)] : []),
       ...(r.more.length ? ['', 'MORE THAT MATCHES, IN PART', ...r.more.map((p) => `- ${p.sourceId}#${p.n} ${p.title} (${p.kind}, ${day(p.at)}${p.file ? `, file ${oneLine(p.file, 80)}` : ''}${p.trust === 'external' ? ', from outside' : ''}): ${p.text}`)] : []),
@@ -125,16 +137,16 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
 
   server.registerTool('open', {
     title: 'Open a page or source',
-    description: 'Read one thing in full. A name or e_ id gives the page of a person, company, project or topic: everything current, unsettled and past, with sources. An s_ id gives the text of the original email, meeting or document, what came with it, and a link to the file itself; with #n, the part of a long one around that passage. A c_ id gives a claim with its quotes and what it replaced. A k_ id gives a skill.',
-    inputSchema: z.object({ ...which, id: z.string().min(1).max(300).describe('A name, or an id from a result.') }),
+    description: 'Read one thing in full. A name or e_ id gives the page of a person, company, project or topic: everything current, unsettled and past, with sources. An s_ id gives the text of the original email, meeting or document, what came with it, and a link to the file itself; with #n, the part of a long one around that passage, and with around, only so many parts before and after it. A c_ id gives a claim with its quotes and what it replaced. A k_ id gives a skill.',
+    inputSchema: z.object({ ...which, id: z.string().min(1).max(300).describe('A name, or an id from a result.'), around: z.number().int().min(0).max(20).optional().describe('With s_...#n: this many parts before and after it, instead of all of it. A part is about 250 words.') }),
     annotations: { readOnlyHint: true, openWorldHint: false },
-  }, ({ brain: named, id }) => inside(named, async (brain, reply) => {
+  }, ({ brain: named, id, around }) => inside(named, async (brain, reply) => {
     const o = await brain.open(id);
     // A skill was approved by an owner to be followed; everything else is only evidence.
     if (o.kind === 'skill') return text(`Skill "${o.skill.name}", version ${o.skill.version}, approved by an owner of this brain.\n\n${o.skill.body}`);
     // The text is what it says. For how it looks, or to pass it on, there is the file itself.
     const file = o.kind === 'source' && o.source.file ? [`Original file: ${oneLine(o.source.file.name, 200)} (${o.source.file.type}, ${size(o.source.file.size)}). To get it, GET ${origin}/files/${await brain.link({ fetch: o.source.id })} within 15 minutes; no key is needed.`] : [];
-    return reply([...file, ...show(o)], 'One record.');
+    return reply([...file, ...show(o, around)], 'One record.');
   }));
 
   server.registerTool('related', {
@@ -236,10 +248,16 @@ async function overview(brain: Brain, reply: Reply): Promise<Said> {
   ], 'What this brain holds.');
 }
 
-/** All of a source, or of one too long to show at once the part asked for and how to get the others. */
-function inParts(id: string, whole: string, passage: number | null): string[] {
-  if (whole.length <= MAX_SOURCE) return [whole];
+/** All of a source, or the part asked for and how to get the others. */
+function inParts(id: string, whole: string, passage: number | null, around: number | undefined): string[] {
   const all = passages(whole);
+  if (passage !== null && around !== undefined && all.length) {
+    const n = Math.min(passage, all.length - 1);
+    const [first, last] = [Math.max(0, n - around), Math.min(all.length - 1, n + around)];
+    return [`[Parts ${first} to ${last}, of 0 to ${all.length - 1}.${first > 0 ? ` Before: ${id}#${first - 1}.` : ''}${last < all.length - 1 ? ` After: ${id}#${last + 1}.` : ''}]`,
+      ...all.slice(first, last + 1).flatMap((p, i, some) => [...(p.heading && p.heading !== some[i - 1]?.heading ? [`[Under: ${p.heading}]`] : []), p.text])];
+  }
+  if (whole.length <= MAX_SOURCE) return [whole];
   if (passage === null) return [`[Too long to show at once: this is the beginning and the end. Open ${id}#n for what is around passage n, from 0 to ${all.length - 1}.]`, clip(whole, MAX_SOURCE)];
   const { text: part, first, last } = stretch(all, passage, MAX_SOURCE);
   return [`[Passages ${first} to ${last}, of 0 to ${all.length - 1}.]`, part, ...(last < all.length - 1 ? [`The next part: ${id}#${last + 1}`] : [])];
@@ -256,7 +274,7 @@ function whoIsOn({ author, to, cc, people }: Source): string[] {
   const others = people.filter((p) => p !== author && !to.includes(p) && !cc.includes(p));
   return [...(author ? [`From: ${author}`] : []), ...([['To', to], ['Copied to', cc], [author || to.length ? 'Also on it' : 'People', others]] as const).flatMap(([as, names]) => (names.length ? [`${as}: ${several([...names], 50)}`] : []))];
 }
-function show(o: Exclude<Opened, { kind: 'skill' }>): string[] {
+function show(o: Exclude<Opened, { kind: 'skill' }>, around?: number): string[] {
   switch (o.kind) {
     case 'several': return ['Several things go by this name. Open the right one by id:', ...o.entities.map(entityLine)];
     case 'entity': return [o.page];
@@ -265,7 +283,7 @@ function show(o: Exclude<Opened, { kind: 'skill' }>): string[] {
       `${o.source.title} (${o.source.kind}, ${day(o.source.at)}${LIKELY[o.source.datedBy] ?? ''}${o.source.trust === 'external' ? ', from outside' : ''})`, ...whoIsOn(o.source), ...(o.source.url ? [o.source.url] : []),
       ...linked('Came with', o.cameWith), ...linked('Brought along', o.inside), ...linked('Rest of the conversation', o.conversation), ...(o.source.unread ? [`[${o.source.unread}]`] : []), ...(o.source.waiting === 'reading' ? ['[A document parser has still to read this file. There may be more text later.]'] : []),
       ...(o.source.replacedBy ? [`A newer version exists: ${o.source.replacedBy}`] : []), ...o.changed.map((c) => `[Changed since: "${c.quote}" -> ${c.now}]`),
-      ...o.disputed.map((c) => `[Contradicted by a better source: "${c.quote}" -> ${c.now} That holds until an owner decides otherwise.]`), '', ...inParts(o.source.id, o.text, o.passage),
+      ...o.disputed.map((c) => `[Contradicted by a better source: "${c.quote}" -> ${c.now} That holds until an owner decides otherwise.]`), '', ...inParts(o.source.id, o.text, o.passage, around),
     ];
   }
 }

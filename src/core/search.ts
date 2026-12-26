@@ -37,7 +37,14 @@ const MEANING = 0.5;
 const K1 = 1.2;
 const B = 0.75;
 const RRF = 60;
+/** Parts nearest in meaning, before only a few of each document are kept. */
+const NEAREST = 200;
 const PASSAGE_CHARS = 1000;
+/** So many parts of one document at most, or a single long one would be the whole answer. */
+const PER_SOURCE = 3;
+/** From so many parts on a document is long. What is found in it is shown with the rest of its section, or nobody sees the exception two paragraphs on. */
+const LONG = 12;
+const SECTION_CHARS = 3200;
 /** After the passages shown in full, this many more originals get one line each. */
 const MORE = 15;
 const MORE_CHARS = 160;
@@ -70,7 +77,7 @@ export async function search(sql: BrainSql, q: Query, vector: number[] | null, e
   const about = (h: ClaimHit) => Math.min(2, h.things.filter((e) => subjects.has(e)).length);
   for (const h of claims) h.score *= 1 + 0.25 * about(h);
   claims.sort((a, b) => b.score - a.score);
-  const { passages, weight } = await rankPassages(sql, asked, extra, vector, embedModel, scope.sources);
+  const { passages, weight } = await rankPassages(sql, asked, extra, vector, embedModel, scope.sources, Math.max(PER_SOURCE, q.within ? Math.ceil(q.limit / q.within.length) : 0));
 
   let left = q.budget;
   const chosen: Claim[] = [];
@@ -83,12 +90,19 @@ export async function search(sql: BrainSql, q: Query, vector: number[] | null, e
   const full = Math.max(Math.ceil(q.limit / 2), q.limit - chosen.length);
   const found: SearchResult['passages'] = [];
   const more: SearchResult['more'] = [];
-  // With a condition, what fits it is wanted, also when it matches the words less well.
-  for (const p of await loadPassages(sql, pick(passages, full + MORE))) {
+  const shown = new Map<SourceId, [number, number][]>();
+  for (const { p, first, last, text } of await sections(sql, await loadPassages(sql, pick(passages, (full + MORE) * PER_SOURCE, () => false, full + MORE)), weight)) {
     const { sourceId, n, title, kind, author, file, at, trust } = p;
-    const text = snippet(p.text, weight, PASSAGE_CHARS);
-    if (found.length < full && (left -= estimateTokens(text) + 40) >= (found.length ? 0 : -Infinity)) found.push({ ...p, text, score: Math.round(passages.find((h) => h.id === p.id)!.score * 1e4) / 1e4 });
-    else if (more.length < MORE) more.push({ sourceId, n, title, kind, author, file, at, trust, text: oneLine(snippet(p.text, weight, MORE_CHARS)) });
+    const others = shown.get(sourceId) ?? [];
+    if (others.some(([from, to]) => n >= from && n <= to)) continue;
+    if (found.length < full && (left -= estimateTokens(text) + 40) >= (found.length ? 0 : -Infinity)) {
+      found.push({ ...p, n: first, last, text, score: Math.round(passages.find((h) => h.id === p.id)!.score * 1e4) / 1e4 });
+      shown.set(sourceId, [...others, [first, last]]);
+    } else if (more.length < MORE && (q.within || !others.length)) {
+      // A line for each document that is not above. Inside chosen ones, for each part.
+      more.push({ sourceId, n, title, kind, author, file, at, trust, text: oneLine(snippet(p.text, weight, MORE_CHARS)) });
+      shown.set(sourceId, [...others, [n, n]]);
+    }
   }
   // Things the best claims lead to are worth offering, after the ones that were named.
   const linked = [...new Set([...entities.map((e) => e.id), ...chosen.slice(0, 5).flatMap((c) => thingsOf(c).map((e) => e.id))])].slice(0, 8);
@@ -115,9 +129,9 @@ async function scopeOf(sql: BrainSql, q: SearchScope): Promise<Scope> {
           and ($4::text[] is null or exists (select 1 from unnest($4) n where position(n in lower(s.author)) > 0))
           and ($5::text[] is null or exists (select 1 from unnest($5) n, unnest(s.people) p where position(n in lower(p)) > 0))
           and ($6::timestamptz is null or ${written('s')} >= $6) and ($7::timestamptz is null or ${written('s')} < $7) and (not $8 or s.trust > ${TRUST.external})
-          and ($9::text is null or s.id = $9 or s.thread = (select thread from sources where brain_id = $1 and id = $9)
-            or s.id in (with recursive inside as (select $9::text as id union select a.child_id from attachments a join inside i on a.brain_id = $1 and a.parent_id = i.id) select id from inside))`,
-      [sql.brainId, q.kind ?? null, files, from, person, q.after ?? null, q.before ?? null, q.internal ?? false, q.within?.replace(/#\d+$/, '') ?? null])).rows.map((r) => r.id));
+          and ($9::text[] is null or s.id = any($9) or s.thread = any(array(select thread from sources where brain_id = $1 and id = any($9) and thread is not null))
+            or s.id in (with recursive inside as (select unnest($9::text[]) as id union select a.child_id from attachments a join inside i on a.brain_id = $1 and a.parent_id = i.id) select id from inside))`,
+      [sql.brainId, q.kind ?? null, files, from, person, q.after ?? null, q.before ?? null, q.internal ?? false, q.within?.map((id) => id.replace(/#\d+$/, '')) ?? null])).rows.map((r) => r.id));
   }
   const evidence = async (column: 'claim_id' | 'source_id', of: 'claim_id' | 'source_id', ids: string[]) => (await sql.query<{ id: string }>(`select distinct ${column} as id from evidence where brain_id = $1 and ${of} = any($2::text[])`, [sql.brainId, ids])).rows.map((r) => r.id);
   if (q.about === undefined && q.relation === undefined) return { sources, claims: new Set(await evidence('claim_id', 'source_id', [...sources!]) as ClaimId[]) };
@@ -169,13 +183,13 @@ function named(query: string, things: Known[]): Known[] {
   return things.filter((_, i) => whole[i]!.length || names[i]!.some(({ name, own }) => asked.includes(own[0]!) && !taken.has(own[0]!) && namesAgree(name.split(/\s+/)[0]!, name)));
 }
 
-function pick<H extends Hit<string>>(hits: H[], limit: number, always: (h: H) => boolean = () => false): H['id'][] {
+function pick<H extends Hit<string>>(hits: H[], limit: number, always: (h: H) => boolean = () => false, among = limit): H['id'][] {
   const out: H['id'][] = [];
   let outside = 0;
   for (const h of hits) {
     if (out.length >= limit) break;
     if (h.score < (hits[0]?.score ?? 0) * 0.12 && !always(h)) continue;
-    if (h.trust === TRUST.external && ++outside > Math.max(2, limit * OUTSIDE_SHARE)) continue;
+    if (h.trust === TRUST.external && ++outside > Math.max(2, among * OUTSIDE_SHARE)) continue;
     out.push(h.id);
   }
   return out;
@@ -251,8 +265,8 @@ async function rankClaims(sql: BrainSql, asked: string[], extra: string[], statu
   return fuse(lexical, near.map((r) => ({ ...r, score: 0, covered: r.near })), (h) => h.id);
 }
 
-/** The best passage of each of the best documents. */
-async function rankPassages(sql: BrainSql, asked: string[], extra: string[], vector: number[] | null, model: string | null, within: Set<SourceId> | null): Promise<{ passages: PassageHit[]; weight: Map<string, number> }> {
+/** The best passages of the best documents, `per` of each at most. */
+async function rankPassages(sql: BrainSql, asked: string[], extra: string[], vector: number[] | null, model: string | null, within: Set<SourceId> | null, per: number): Promise<{ passages: PassageHit[]; weight: Map<string, number> }> {
   interface Unit { source: SourceId; part: number }
   const { hits, weights } = await rank<string, Unit>(sql, {
     sources: 't.id, t.trust, t.id as source, 0 as part',
@@ -266,20 +280,20 @@ async function rankPassages(sql: BrainSql, asked: string[], extra: string[], vec
        cross join lateral (select * from passages p where p.brain_id = $1 and p.source_id = u.source and p.n >= u.part * ${PART} and p.n < (u.part + 1) * ${PART} offset 0) t ${HELD} where hit.words is not null`,
     [sql.brainId, weights.keys, units.map((h) => h.source), units.map((h) => h.part)])).rows : [];
   const average = Math.max(NOT_LONG, rows.reduce((sum, r) => sum + r.length, 0) / (rows.length || 1));
-  const best = new Map<SourceId, PassageHit>();
-  for (const r of rows) {
+  const best = <T extends { source: SourceId }>(ranked: T[]): T[] => {
+    const taken = new Map<SourceId, number>();
+    return ranked.filter(({ source }) => { const n = (taken.get(source) ?? 0) + 1; taken.set(source, n); return n <= per; });
+  };
+  const lexical = best(rows.map((r): PassageHit => {
     const s = score(r, weights, average);
     const unit = unitOf.get(`${r.source}/${r.part}`)!;
-    const all = Math.max(unit.score, PASSAGE_ALONE * s.score) + PASSAGE_SHARE * s.score;
-    if (all > (best.get(r.source)?.score ?? 0)) best.set(r.source, { id: r.id, source: r.source, trust: unit.trust, covered: s.covered, score: all });
-  }
-  const lexical = [...best.values()].sort((a, b) => b.score - a.score);
+    return { id: r.id, source: r.source, trust: unit.trust, covered: s.covered, score: Math.max(unit.score, PASSAGE_ALONE * s.score) + PASSAGE_SHARE * s.score };
+  }).sort((a, b) => b.score - a.score));
   if (!vector || !model) return { passages: lexical, weight };
   const near = (await sql.query<Omit<PassageHit, 'score' | 'covered'> & { near: number }>(
     `select t.id, t.source_id as source, (select s.trust from sources s where s.brain_id = t.brain_id and s.id = t.source_id) as trust, 1 - (t.embedding <=> $2::vector) as near
-       from passages t where t.brain_id = $1 and t.embedding_model = $3 and ($4::text[] is null or t.source_id = any($4)) order by t.embedding <=> $2::vector limit 60`, [sql.brainId, `[${vector.join(',')}]`, model, within && [...within]])).rows;
-  const nearest = near.filter((r, i) => near.findIndex((o) => o.source === r.source) === i).map((r) => ({ ...r, score: 0, covered: r.near }));
-  return { passages: fuse(lexical, nearest, (h) => h.source), weight };
+       from passages t where t.brain_id = $1 and t.embedding_model = $3 and ($4::text[] is null or t.source_id = any($4)) order by t.embedding <=> $2::vector limit ${NEAREST}`, [sql.brainId, `[${vector.join(',')}]`, model, within && [...within]])).rows;
+  return { passages: fuse(lexical, best(near).map((r) => ({ ...r, score: 0, covered: r.near })), (h) => h.id), weight };
 }
 
 /** Two rankings as one, by place. Closeness in meaning counts as an answer only when it is close. */
@@ -296,14 +310,33 @@ function fuse<T extends Hit<string>>(lexical: T[], near: T[], key: (h: T) => str
 
 async function loadPassages(sql: BrainSql, ids: PassageId[]) {
   if (!ids.length) return [];
-  const { rows } = await sql.query<{ id: PassageId; source_id: SourceId; n: number; heading: string; text: string; title: string; kind: SourceKind; author: string | null; sent_to: string[]; copied_to: string[]; file: string | null; at: Date | null; trust: Trust }>(
-    `select p.id, p.source_id, p.n, p.heading, p.text, s.title, s.kind, s.author, s.sent_to, s.copied_to, case when s.stored then s.file_name end as file, ${written('s')} as at, s.trust from passages p join sources s on s.brain_id = p.brain_id and s.id = p.source_id
+  const { rows } = await sql.query<{ id: PassageId; source_id: SourceId; n: number; heading: string; text: string; title: string; kind: SourceKind; author: string | null; sent_to: string[]; copied_to: string[]; file: string | null; at: Date | null; trust: Trust; parts: number }>(
+    `select p.id, p.source_id, p.n, (select max(x.n) + 1 from passages x where x.brain_id = p.brain_id and x.source_id = p.source_id) as parts, p.heading, p.text, s.title, s.kind, s.author, s.sent_to, s.copied_to, case when s.stored then s.file_name end as file, ${written('s')} as at, s.trust from passages p join sources s on s.brain_id = p.brain_id and s.id = p.source_id
       where p.brain_id = $1 and p.id = any($2::text[])`, [sql.brainId, ids]);
   const changed = await changes(sql, rows.map((r) => r.source_id));
   return ids.flatMap((id) => rows.filter((r) => r.id === id).map((r) => ({
-    id, sourceId: r.source_id, n: r.n, title: r.title, kind: r.kind, author: r.author, to: r.sent_to, cc: r.copied_to, file: r.file, at: r.at?.toISOString() ?? null, trust: trustName(r.trust), heading: r.heading, text: r.text,
+    id, sourceId: r.source_id, n: r.n, last: r.n, parts: r.parts, title: r.title, kind: r.kind, author: r.author, to: r.sent_to, cc: r.copied_to, file: r.file, at: r.at?.toISOString() ?? null, trust: trustName(r.trust), heading: r.heading, text: r.text,
     ...split(changed.filter((c) => c.source_id === r.source_id && squash(r.text).includes(squash(c.quote)))),
   })));
+}
+type Loaded = Awaited<ReturnType<typeof loadPassages>>[number];
+/** What to show of each: in a long document the section it stands in, elsewhere the stretch that fits best. */
+async function sections(sql: BrainSql, found: Loaded[], weight: Map<string, number>): Promise<{ p: Loaded; first: number; last: number; text: string }[]> {
+  const long = found.filter((p) => p.parts >= LONG);
+  const near = long.length ? (await sql.query<{ source_id: SourceId; n: number; heading: string; text: string }>(
+    `select p.source_id, p.n, p.heading, p.text from unnest($2::text[], $3::int[]) w(source, n) cross join lateral (select * from passages p where p.brain_id = $1 and p.source_id = w.source and p.n between w.n - 2 and w.n + 2 offset 0) p`,
+    [sql.brainId, long.map((p) => p.sourceId), long.map((p) => p.n)])).rows : [];
+  return found.map((p) => {
+    if (p.parts < LONG) return { p, first: p.n, last: p.n, text: snippet(p.text, weight, PASSAGE_CHARS) };
+    const part = (n: number) => near.find((x) => x.source_id === p.sourceId && x.n === n && x.heading === p.heading);
+    let [first, last, text] = [p.n, p.n, p.text];
+    for (const step of [1, -1, 1, -1]) {
+      const next = part(step > 0 ? last + 1 : first - 1);
+      if (!next || text.length + next.text.length > SECTION_CHARS) continue;
+      if (step > 0) { last++; text += `\n\n${next.text}`; } else { first--; text = `${next.text}\n\n${text}`; }
+    }
+    return { p, first, last, text };
+  });
 }
 const split = (found: { now: string; disputed: boolean }[]) => ({ changed: found.filter((c) => !c.disputed).map((c) => c.now), disputed: found.filter((c) => c.disputed).map((c) => c.now) });
 const squash = (s: string) => s.replace(/\s+/g, ' ').toLowerCase();

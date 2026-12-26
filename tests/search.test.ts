@@ -53,7 +53,34 @@ it('finds a document whose parts answer together, ahead of one that repeats a si
   for (let i = 0; i < 8; i++) await own.feed({ key: `d:x${i}`, kind: 'document', title: `Crane log ${i}`, text: `crane crane crane ${i}` });
   const r = await own.search({ query: 'crane permit' });
   expect(r.passages[0]!.title).toBe('Site handbook');
-  expect(r.passages.filter((p) => p.title === 'Site handbook')).toHaveLength(1);
+  // Up to three parts of one document, and never a second time as one of the others.
+  const parts = r.passages.filter((p) => p.title === 'Site handbook');
+  expect(parts.length).toBeGreaterThan(1);
+  expect(parts.length).toBeLessThanOrEqual(3);
+  expect(r.more.map((p) => p.title)).not.toContain('Site handbook');
+});
+/** A contract of a hundred clauses. Under "Fees" the rule comes first, and what undoes it two paragraphs on. */
+const contract = (name: string, fee: string) => [`# ${name}`, ...Array.from({ length: 100 }, (_, i) => (i === 60
+  ? `## Clause 60: Fees\n\n${name} pays a cancellation fee of ${fee}. ${'The amount falls due at the end of the month. '.repeat(24)}\n\n${'Invoices name the order they belong to. '.repeat(24)}\n\nNothing of this holds in the first year, when leaving is free.`
+  : `## Clause ${i}: Matter ${i}\n\n${`The parties keep to rule ${i} in good faith and in writing. `.repeat(16)}`))].join('\n\n');
+it('shows what is found in a long document with the rest of its section', async () => {
+  const { brain: b } = await newBrain(db);
+  await b.feed({ key: 'd:c', title: 'Harbour contract', text: contract('Harbour', 'S$9,000') });
+  const [p] = (await b.search({ query: 'cancellation fee' })).passages;
+  expect(p!.parts).toBeGreaterThan(90);
+  expect(p!.last).toBeGreaterThan(p!.n);
+  expect(p!.text).toContain('in the first year, when leaving is free');
+  expect(p!.text).not.toContain('rule 59');
+});
+it('searches inside the documents that are named, one or several, and shows some of each', async () => {
+  const { brain: b } = await newBrain(db);
+  const ids: string[] = [];
+  for (const [i, name] of ['Harbour', 'Kestrel', 'Lantern', 'Orchard'].entries()) ids.push((await b.feed({ key: `d:${i}`, title: `${name} contract`, text: contract(name, `S$${i + 1},000`) })).id!);
+  const two = await b.search({ query: 'cancellation fee', within: [ids[1]!, ids[3]!] });
+  expect(new Set(two.passages.map((p) => p.title))).toEqual(new Set(['Kestrel contract', 'Orchard contract']));
+  const one = await b.search({ query: 'good faith in writing', within: ids[0]!, limit: 9, budget: 20_000 });
+  expect(one.passages).toHaveLength(9);
+  expect(new Set([...one.passages, ...one.more].map((p) => p.sourceId))).toEqual(new Set([ids[0]]));
 });
 it('finds one line in the middle of a thick handbook among many short notes on the same thing', async () => {
   const { brain: b } = await newBrain(db);

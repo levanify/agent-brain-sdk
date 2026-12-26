@@ -90,6 +90,22 @@ describe('an agent', () => {
     expect(fed).toContain('its date stays unknown');
     expect((await call('search', { query: 'Tidewater code' })).text).toContain('Loose page (document, date unknown');
   });
+  it('reads only what stands around a part, searches inside one document, and sees its parts under one heading', async () => {
+    const { call } = await agent(keys.editor);
+    const text = Array.from({ length: 40 }, (_, i) => `# Clause ${i}\n\n${i % 13 === 5 ? `The quay is let for S$${i},000 a month. ` : ''}${`Berth ${i} stays clear. `.repeat(50)}`).join('\n\n');
+    const id = /added \((s_\w+)/.exec((await call('feed', { items: [{ key: 'doc:quay', kind: 'document', title: 'Quay lease', at: '2026-02-03', text }] })).text)![1]!;
+    const near = (await call('open', { id: `${id}#18`, around: 1 })).text;
+    expect(near).toMatch(new RegExp(`Parts 17 to 19, of 0 to 39\\. Before: ${id}#16\\. After: ${id}#20\\.`));
+    expect(near).toContain('[Under: Clause 18]');
+    expect([near.includes('S$18,000'), near.includes('Berth 16 '), near.includes('Berth 20 ')]).toEqual([true, false, false]);
+    expect((await call('open', { id: `${id}#900`, around: 0 })).text).toContain('Parts 39 to 39, of 0 to 39.');
+    // Agents send one id as often as a list.
+    for (const within of [id, [id]]) {
+      const found = (await call('search', { query: 'quay let month', within })).text;
+      expect(found.match(/^--- Quay lease \(document, 3 Feb 2026/gm)).toHaveLength(1);
+      expect([...found.matchAll(/^- #(\d+) > Clause \d+:$/gm)].map((m) => m[1])).toEqual(expect.arrayContaining(['5', '18', '31']));
+    }
+  });
   it('can read every part of a source too long to show at once', async () => {
     const { call } = await agent(keys.editor);
     const long = Array.from({ length: 3000 }, (_, i) => (i === 2500 ? 'The mooring password is on the zebra card.' : `Line ${i} says nothing of note here at all.`)).join('\n\n');

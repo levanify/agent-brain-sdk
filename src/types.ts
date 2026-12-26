@@ -224,6 +224,8 @@ export const RuleInput = z.object({
 export type RuleInput = z.input<typeof RuleInput>;
 export interface Rule { id: Id<'rule'>; name: string; instructions: string; schedule: string; owner: string; ownerName: string | null; lastRunAt: string | null; paused: boolean }
 
+/** One, or a list. */
+const OneOrMore = (max: number, most: number) => z.union([Line(max), z.array(Line(max)).min(1).max(most)]).transform((v) => [v].flat());
 /** What to look in. All given conditions must hold. They hold for originals, and for claims through the originals they rest on. */
 const SearchScope = z.object({
   kind: z.array(SourceKind).min(1),
@@ -241,10 +243,11 @@ const SearchScope = z.object({
   about: Line(300),
   /** Only claims with this relation, and originals such claims rest on. */
   relation: Line(40),
-  /** An `s_` id: only that original, what came with it, and its conversation. */
-  within: Line(100),
+  /** `s_` ids: only these originals, what came with them, and their conversations. */
+  within: OneOrMore(100, 50),
 }).partial();
 export type SearchScope = z.output<typeof SearchScope>;
+export type SearchScopeInput = z.input<typeof SearchScope>;
 export const SCOPE = Object.keys(SearchScope.shape) as (keyof SearchScope)[];
 export const SearchInput = z.object({
   ...SearchScope.shape,
@@ -261,7 +264,8 @@ export type SearchInput = z.input<typeof SearchInput>;
 export interface SearchResult {
   entities: Entity[];
   claims: Claim[];
-  passages: { sourceId: SourceId; n: number; title: string; kind: SourceKind; author: string | null; /** Whom it was sent to: "you" in its text. */ to: string[]; /** Who only got a copy. */ cc: string[]; /** Name of the original file, which can be fetched. */ file: string | null; at: string | null; trust: TrustName; heading: string; text: string; score: number;
+  /** The parts of originals that fit best, up to three of each. `n` to `last` are the parts that `text` shows, of `parts` in all. */
+  passages: { sourceId: SourceId; n: number; last: number; parts: number; title: string; kind: SourceKind; author: string | null; /** Whom it was sent to: "you" in its text. */ to: string[]; /** Who only got a copy. */ cc: string[]; /** Name of the original file, which can be fetched. */ file: string | null; at: string | null; trust: TrustName; heading: string; text: string; score: number;
     /** What this text says that has since changed, as it stands now. */
     changed: string[];
     /** What better-trusted sources say instead of what this text says, while an owner has yet to decide. */
