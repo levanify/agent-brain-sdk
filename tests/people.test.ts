@@ -32,6 +32,9 @@ describe('names', () => {
     expect(namesAgree('Alice Andrews', 'Alice A')).toBe(true);
     expect(namesAgree('J. Smith', 'John Smith')).toBe(true);
     expect(namesAgree('IHL', 'International Harbour Logistics')).toBe(true);
+    // A letter in the middle stands for a middle name, not for a surname that is not there.
+    for (const [a, b] of [['George W. Bush', 'George Washington'], ['David Wile', 'David W Delainey'], ['Linda Richard', 'Richard L. Bryant']] as const) expect([namesAgree(a, b), namesAgree(b, a)]).toEqual([false, false]);
+    for (const [a, b] of [['George W. Bush', 'George Bush'], ['J. S. Smith', 'John Smith'], ['J. Adam Smith', 'John Smith'], ['David W Delainey', 'David William Delainey'], ['Tan D.', 'David Tan']] as const) expect([namesAgree(a, b), namesAgree(b, a)]).toEqual([true, true]);
   });
 });
 
@@ -51,6 +54,18 @@ describe('a reply', () => {
     await brain.tend({ skills: false });
     const seen = model.asked[0]!.user;
     expect(seen.slice(seen.indexOf('RE: AW: Safety audit'))).toMatch(/CONTEXT[\s\S]*Can you own the crane safety audit\?[\s\S]*END OF CONTEXT\][\s\S]*Yes, I will do it\./);
+  });
+});
+
+describe('what a contract calls its parties', () => {
+  it('is nobody\'s name: two tenants are two, and nobody is asked', async () => {
+    const lease = (tenant: string, site: string): [string, () => unknown] => {
+      const text = `${tenant} ("the Tenant") rents rooms at ${site} ("the Building").`;
+      return [text, () => answer([{ ref: 'E1', name: tenant, type: 'organisation', also: ['the Tenant'] }, { ref: 'E2', name: site, type: 'place', also: ['the Building'] }], [{ ref: 'C1', subject: 'E1', object: 'E2', text, quote: text }])];
+    };
+    const { brain } = await told(lease('Lark Dental', 'Beacon Court'), lease('Quintero Law', 'Harrier Tower'), lease('Stellan Audio', 'Cedar Wharf'));
+    expect(await questions(brain)).toEqual([]);
+    expect((await brain.entities()).map((e) => e.also)).toEqual([[], [], [], [], [], []]);
   });
 });
 

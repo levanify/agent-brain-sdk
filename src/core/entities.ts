@@ -22,7 +22,7 @@ export function nameKey(name: string): string {
 }
 /** Words that say what someone is in one text, not who: "the Company", "Customer B", "us". In the next text they are somebody else. */
 const PART = new Set(('company group firm business organisation organization corporation entity parent subsidiary borrower lender bank fund issuer seller buyer purchaser vendor supplier customer client '
-  + 'investor shareholder founder owner partner manager management board team target expert analyst adviser advisor consultant contact party clinic hospital school agency department office we us our they them you i me it a an the').split(' '));
+  + 'investor shareholder founder owner partner manager management board team target expert analyst adviser advisor consultant contact party clinic hospital school agency department office tenant landlord lessor lessee licensor licensee guarantor contractor subcontractor employer employee insurer insured trustee building premises property site we us our they them you i me it a an the').split(' '));
 export const isPart = (key: string): boolean => key.split(' ').every((w) => PART.has(w) || w.length === 1 || /^\d+$/.test(w));
 export const mailNameKey = (address: string): string => `@${address.trim().toLowerCase()}`;
 export const mailOf = (who: string): string | null => /<\s*([^\s<>@]+@[^\s<>@]+)\s*>\s*$/.exec(who)?.[1]?.toLowerCase() ?? (/^\s*([^\s<>@]+@[^\s<>@]+)\s*$/.exec(who)?.[1]?.toLowerCase() ?? null);
@@ -33,7 +33,10 @@ export function namesAgree(a: string, b: string): boolean {
   const left = [...y];
   const take = (fits: (v: string) => boolean): boolean => { const i = left.findIndex(fits); if (i >= 0) left.splice(i, 1); return i >= 0; };
   const rest = x.filter((w) => !take((v) => v === w));
-  if (rest.every((w) => take((v) => (w.length === 1 && v.startsWith(w)) || (v.length === 1 && w.startsWith(v))))) return true;
+  if (rest.every((w) => take((v) => (w.length === 1 && v.startsWith(w)) || (v.length === 1 && w.startsWith(v))))) {
+    // "George W. Bush" is not George Washington: the W speaks for the surname of the one, and nothing for that of the other.
+    return !(y.at(-1)!.length > 1 && left.includes(y.at(-1)!) && rest.some((w) => w.length > 1));
+  }
   return x.length === 1 && x[0]!.length > 1 && x[0] === y.map((w) => w[0]).join('');
 }
 

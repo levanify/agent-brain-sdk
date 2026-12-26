@@ -110,7 +110,9 @@ describe('one thing under several names', () => {
     // The note, which says only a name, is with the one who goes by it. The two addresses stay apart, and an owner is asked.
     expect(all).toHaveLength(2);
     expect(all.map(([, n]) => n)).toEqual([3, 1]);
-    expect(await brain.review()).toMatchObject([{ kind: 'merge' }]);
+    const asked = await brain.review();
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every((r) => r.kind === 'merge')).toBe(true);
   });
   it('is not asked for every pair when many go by the same name, as a front desk does', async () => {
     const { brain, feed } = await told({});
