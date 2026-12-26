@@ -20,7 +20,7 @@ const [act, folder = '', ...rest] = process.argv.slice(2);
 if (act === 'feed') {
   await rm(folder, { recursive: true, force: true });
   const db = await openDb(folder);
-  const caller = await createBrain(db, bench, { name: 'Harrow Bay', purpose: 'The mail and papers of Harrow Bay Logistics, a haulage firm.', domains: ['harrowbay.example'] });
+  const caller = await createBrain(db, bench, { name: 'Harrow Bay', purpose: 'The mail and papers of Harrow Bay Logistics, a haulage firm.', domains: ['harrowbay.example'], facts: true });
   const brain = new Brain(db, { organiser: rest[0] ? organiserFrom(rest[0])! : null, embedder: null }, caller);
   if (process.env.HAY) {
     const texts = new Map((await readFile(new URL('../firm/texts.jsonl', import.meta.url), 'utf8')).split('\n').filter(Boolean).map((l) => JSON.parse(l) as { id: string; text: string }).map((t) => [t.id, t.text]));

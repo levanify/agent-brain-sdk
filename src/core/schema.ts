@@ -371,6 +371,14 @@ alter table sources add column labelled_at timestamptz, add column labelling_unt
 create index on sources (brain_id, at) where labelled_at is null and replaced_by is null;
 -- Topics come from a list that owners keep, or every text would get one of its own.
 alter table terms drop constraint terms_kind_check, add constraint terms_kind_check check (kind in ('entity', 'relation', 'topic'));
+`, `
+-- Each brain has its own switches. Search needs neither. \`labels\` is null until somebody decides: defining a kind of thing then puts it on.
+alter table brains add column facts boolean not null default false, add column labels boolean;
+-- What a brain already has, it goes on getting.
+update brains b set facts = exists (select 1 from claims c where c.brain_id = b.id), labels = case when exists (select 1 from sources s where s.brain_id = b.id and s.labelled_at is not null) then true end;
+-- So that upkeep sees at once what has no embedding, or one of another model.
+drop index passages_unembedded;
+create index passages_by_embedder on passages (brain_id, embedding_model);
 `];
 
 /** Where every brain starts. Small on purpose: what does not fit is proposed, with examples, not invented. */

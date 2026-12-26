@@ -85,6 +85,16 @@ A label says whom or what a part of a document is about. It does not say what is
 - **Finding everything** is counted in SQL, not by the agent: a total, pages, how many documents hold only some of the words, and which sources are not labelled yet. An agent that sees "10 shown" stops at ten.
 - **What is lost without facts:** the history of a value.
 
+### Only search by default
+
+A new brain only searches. Labels and facts are switches of each brain, because their worth depends on what it holds and their cost on how much.
+
+- **Why off:** they read everything with a model, and won only on lists by a kind that an owner defined, and perhaps on long chats ([numbers](../README.md#search-labels-or-facts)).
+- **Defining a kind puts labels on**, since finding things of that kind is why somebody defines one. Not if an owner switched them off, and not in a brain with facts, which sorts by kinds already. A topic is only used by labels, so it always puts them on.
+- **A switch reads what is there too.** What waits is worked out from the sources, not queued, so nothing had to be built for that. Off deletes nothing.
+- **What had facts or labels before the switches came keeps getting them.**
+- **What would change it:** a month of a real team's mail where facts or labels clearly win.
+
 ### What a small agent does with a new tool
 
 Each of these made search better on one test and worse on another, the firm's 152 questions, where it fell from 92.1 to 87.5. Three runs of the old code gave 89.5 to 92.1, so one run would not have been enough to tell. It is back at 90.1 to 91.4.
@@ -236,7 +246,7 @@ An agent connects once. The alternative, an address and a sign-in per brain, wou
 
 ### Organising by itself costs nobody
 
-Where Agent Access runs credits, "Organise now" holds credits before each call to the model and settles with what it used. The background organiser has nobody to charge, so the monthly limit is what bounds it. If it charged whoever fed the source, a colleague's schedule could empty somebody's allowance unseen.
+Where Agent Access runs credits, "Read now" holds credits before each call to the model and settles with what it used. The background organiser has nobody to charge, so the monthly limit is what bounds it. If it charged whoever fed the source, a colleague's schedule could empty somebody's allowance unseen.
 
 ### People's agents do the feeding
 

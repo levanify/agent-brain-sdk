@@ -35,7 +35,7 @@ This is the list to check work against before calling it done.
 
 - [x] Originals are kept in blob storage (S3), tested against a local S3. (`tests/files.test.ts` with `AGENT_BRAIN_TEST_S3`)
 - [x] An agent finds content fast, by words and by meaning together, and can then get the original file.
-- [x] Every document is read for facts.
+- [x] Every document can be searched as soon as it is fed. It is read for labels or facts only where an owner wants that. (`tests/switches.test.ts`)
 - [x] Layout, tables, scans and pictures are read by Docling, in a service of its own: `agent-doc-parser-sdk`.
       Hosted apart, so its memory and CPU grow without the brain. Other products can use it.
 

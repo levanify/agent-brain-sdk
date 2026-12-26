@@ -324,7 +324,7 @@ function hint(r: SearchResult, scope: SearchScopeInput): string {
 async function overview(brain: Brain, reply: Reply): Promise<Said> {
   const o = await brain.overview();
   return reply([
-    `${o.brain.name}. ${o.brain.purpose}`, `${o.sources} sources, ${o.claims} current claims, ${o.entities} people and things${o.pending && o.model.organiser ? `; ${o.pending} sources not organised yet` : ''}.`,
+    `${o.brain.name}. ${o.brain.purpose}`, `${o.sources} sources, ${o.claims} current claims, ${o.entities} people and things${o.pending && o.on.facts ? `; ${o.pending} sources not organised yet` : ''}.`,
     ...(o.top.length ? ['', 'MOST CONNECTED', ...o.top.map(entityLine)] : []),
     ...(o.latest.length ? ['', 'LATEST SOURCES', ...o.latest.map((s) => `- ${s.title} (${s.kind}, ${day(s.at)}, ${s.id})`)] : []),
     ...(o.skills.length ? ['', 'SKILLS (open the id before doing such a task)', ...o.skills.map((s) => `- ${s.name} (${s.id}): ${s.description}`)] : []),

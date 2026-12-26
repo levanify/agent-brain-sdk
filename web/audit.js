@@ -40,7 +40,7 @@ export async function look(kit, query) {
   const source = (s) => h('li.pick', may('editor') && pick(s.id, s.title), h('div', sourceLink(s.id, s.title), h('div.soft.small', [
     s.author, s.trust === 'external' && 'from outside', s.fedByName && `brought by ${s.fedByName}`, s.cameWith && `came with “${s.cameWith}”`, s.inside > 0 && `${plural(s.inside, 'file')} inside`].filter(Boolean).join(', ')),
   s.unread && h('div.small.mark', `Not read: ${s.unread}`)),
-  h('span.soft.small', `${spaced(s.kind)}, ${day(s.at)}${likely(s.datedBy)}`, h('br'), s.organised ? plural(s.claims, 'fact') : 'waiting'));
+  h('span.soft.small', `${spaced(s.kind)}, ${day(s.at)}${likely(s.datedBy)}`, h('br'), s.claims || (s.organised && me.on.facts) ? plural(s.claims, 'fact') : me.on.facts && 'waiting'));
   const kept = (l) => h('li.apart', h('div', h('div', l.title), h('div.soft.small', [l.author, l.at && day(l.at), l.by && `brought by ${l.by}`].filter(Boolean).join(', ')), h('div.small', l.reason)),
     l.allowed ? h('span.soft.small', 'Let in when it is fed again') : may('editor') && h('button.quiet', { onclick: doing(async () => { await api('POST', '/allow', { key: l.key }); toast('It is let in the next time it is fed.'); show(); }) }, 'Let it in'));
 

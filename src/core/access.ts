@@ -5,7 +5,7 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { AccessError, roleFrom, type AgentIdentity, type Identity, type Principal, type Share } from '@agent-access/client';
-import { BrainError, BrainInput, RANK, Role, type Brain, type SourceId } from '../types.js';
+import { BrainError, BrainInput, RANK, Role, type Brain, type SourceId, type Switches } from '../types.js';
 import type { Db, Sql } from './db.js';
 import { oneLine, sha } from './text.js';
 import { SEED_TERMS } from './schema.js';
@@ -54,8 +54,8 @@ export async function createBrain(db: Db, who: Who, raw: BrainInput): Promise<Ca
   const owner: Share = { principal: organization === null ? `person:${who.person.id}` : `member:${organization}:${who.person.id}`, role: 'owner' };
   return db.adminTx(async (sql) => {
     const row = (await sql.query<BrainRow>(
-      `insert into brains as b (id, organization, name, purpose, domains) values ($1, $2, $3, $4, $5) returning ${BRAIN}`,
-      [randomUUID(), organization, input.name, input.purpose, input.domains])).rows[0]!;
+      `insert into brains as b (id, organization, name, purpose, domains, facts, labels) values ($1, $2, $3, $4, $5, $6, $7) returning ${BRAIN}`,
+      [randomUUID(), organization, input.name, input.purpose, input.domains, input.facts, input.labels ?? null])).rows[0]!;
     await sql.query('insert into shares (brain_id, principal, role) values ($1, $2, $3)', [row.id, owner.principal, owner.role]);
     await sql.query(
       `insert into terms (brain_id, kind, name, about, origin) select $1, * , 'seed' from unnest($2::text[], $3::text[], $4::text[])`,
@@ -106,3 +106,10 @@ export async function systemCaller(db: Db, id: string): Promise<Caller> {
   if (!row) throw new BrainError('not_found', 'This brain was deleted.');
   return { brain: toBrain(row), member: { id: 'system:upkeep', name: 'Agent Brain', role: 'editor', agent: null } };
 }
+
+/** Whether facts and labels are made here. `labels` is null while nobody has decided. */
+export const switchesOf = async (sql: Sql, brainId: string): Promise<{ facts: boolean; labels: boolean | null }> =>
+  (await sql.query<{ facts: boolean; labels: boolean | null }>('select facts, labels from brains where id = $1', [brainId])).rows[0] ?? { facts: false, labels: false };
+/** A failure of what was just switched off, or on again, holds up nothing any more. */
+export const turn = (sql: Sql, brainId: string, { facts, labels }: Switches): Promise<unknown> =>
+  sql.query('update brains set facts = coalesce($2, facts), labels = coalesce($3, labels), failures = 0, retry_at = null, last_error = null where id = $1', [brainId, facts ?? null, labels ?? null]);

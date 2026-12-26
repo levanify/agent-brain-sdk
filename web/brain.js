@@ -35,6 +35,23 @@ export function pagesOf(me, show) {
       c.status !== 'past' && may('editor') && h('button.quiet', { 'aria-expanded': 'false', onclick: toggle(form) }, 'Correct')), quotes, form);
   }
 
+  // What the brain makes besides searching. Each says what it gives and what it costs, because it reads everything with a model.
+
+  const MAKES = {
+    labels: ['Labels', 'Says for each part of a document whom and what it is about. Gives you the lists of people and things, and lets agents search for one of them.', 'About 2 million model tokens for 1,000 emails.', me.model.labeller],
+    facts: ['Facts', 'Writes down each fact with its date and its source, keeps what used to be true, and draws the map.', 'About 7 million model tokens for 1,000 emails, and much slower.', me.model.organiser],
+  };
+  const flip = (what, on) => doing(async () => { await api('POST', '/switches', { [what]: on }); toast(on ? 'Switched on. What is already here is read in the next minutes.' : 'Switched off. What was made stays.'); show(); });
+  const makes = (what) => {
+    const [name, gives, costs, model] = MAKES[what];
+    const on = me.on[what];
+    return h('section.sheet', h('div.apart', h('h2', name, h('span.soft', on ? ' on' : ' off')), may('owner') && (on || model) && h(on ? 'button' : 'button.go', { onclick: flip(what, !on) }, on ? `Switch ${what} off` : `Switch ${what} on`)),
+      h('p', gives), h('p.soft.small', model ? `${costs} Made by ${model}.` : `${costs} No model is set on this server, so ${on ? 'nothing new is made' : 'it cannot be switched on'}.`));
+  };
+  /** Instead of an empty page: why it is empty, and what fills it. */
+  const offer = (...what) => (what.some((w) => me.on[w]) ? h('p', me.pending ? `${plural(me.pending, 'source')} still to read. Look again in a few minutes.` : 'Nothing was found yet. Feed the brain some mail or notes first.')
+    : [h('p', `This page is empty because ${what.join(' and ')} are switched off. Searching works without. ${may('owner') ? '' : 'An owner can switch this on.'}`), ...what.map(makes)]);
+
   const kit = { me, may, api, go, show, sourceLink, claim };
 
   // Pages
@@ -103,7 +120,7 @@ export function pagesOf(me, show) {
             best.slice(0, 12).map((n) => h('section', h('h2', named(n.x)), h('ul.claims', n.claims.slice(0, 3).map((c) => claim(c))), n.claims.length > 3 && h('p.soft.small', `and ${plural(n.claims.length - 3, 'more claim')}`)))]);
       }
       const g = await api('GET', `/graph?${new URLSearchParams({ ...(sources && { sources }), ...(crowded && { crowded: 'true' }) })}`);
-      if (!g.all.links) return [top('Map', 'How people, organisations, projects and things are linked.'), h('p', 'Nothing is linked yet. Feed the brain some mail or notes first.')];
+      if (!g.all.links) return [top('Map', 'How people, organisations, projects and things are linked.'), offer('facts')];
       const again = (over) => { const q = new URLSearchParams(Object.entries({ sources: String(g.sources), crowded: crowded ? '1' : '', ...over }).filter(([, v]) => v)); go(`map?${q}`); };
       const nameOn = new Map(g.nodes.map((n) => [n.id, n]));
       form.append(h('label', 'Show links with', h('select', { onchange: (e) => again({ sources: e.target.value }) }, [...new Set([1, 2, 3, 5, g.sources])].sort((a, b) => a - b).map((n) => h('option', { value: n, selected: n === g.sources }, `${plural(n, 'source')} or more`)))),
@@ -115,6 +132,7 @@ export function pagesOf(me, show) {
     async things(query) {
       const type = query.get('type') ?? '';
       const { entities } = await api('GET', `/entities?limit=1000${type ? `&type=${encodeURIComponent(type)}` : ''}`);
+      if (!entities.length && !type) return [top('People and things', 'Everything the brain keeps a page on.'), offer('labels', 'facts')];
       return [top('People and things', 'Everything the brain keeps a page on.', h('label', h('select', { 'aria-label': 'Show', onchange: (e) => go(`things${e.target.value ? `?type=${encodeURIComponent(e.target.value)}` : ''}`) },
         h('option', { value: '' }, 'All kinds'), me.types.map((t) => h('option', { value: t.type, selected: t.type === type }, `${spaced(t.type)} (${t.n})`))))),
       h('ul.list.sheet', entities.map((e) => h('li.apart', h('div', thing(e), h('div.soft.small', [spaced(e.type), ...e.also.slice(0, 4)].join(', '))), h('span.soft.small', [e.sources && plural(e.sources, 'document'), (e.claims || !e.sources) && plural(e.claims, 'claim')].filter(Boolean).join(', ')))))];
@@ -152,7 +170,7 @@ export function pagesOf(me, show) {
         changed.length > 0 && h('div', changed.map((c) => h('p.changed', `“${c.quote}” Since then: ${c.now}`))),
         disputed.length > 0 && h('div', disputed.map((c) => h('p.changed', `“${c.quote}” A better source says: ${c.now}`))),
         h('div.two', h('div.sheet.original', marked(text, claims.flatMap((c) => c.evidence.filter((e) => e.sourceId === id).map((e) => e.quote)))),
-          h('div', others('Files inside', inside), others('Came with', cameWith), others('In the same conversation', conversation), h('h2', 'What the brain took from it'), claims.length ? h('ul.claims', claims.map((c) => claim(c, { subject: true }))) : h('p.soft', s.organised ? 'Nothing lasting.' : 'Not organised yet.')))];
+          h('div', others('Files inside', inside), others('Came with', cameWith), others('In the same conversation', conversation), h('h2', 'What the brain took from it'), claims.length ? h('ul.claims', claims.map((c) => claim(c, { subject: true }))) : h('p.soft', !me.on.facts ? 'Nothing. Facts are switched off.' : s.organised ? 'Nothing lasting.' : 'Not read for facts yet.')))];
     },
 
     async feeding() {
@@ -175,7 +193,7 @@ export function pagesOf(me, show) {
         h('label', 'Name', h('input', { name: 'name', required: true, maxlength: 100, placeholder: 'Vendor mail' })),
         h('label', 'What your agent should bring, and leave out', h('textarea', { name: 'instructions', required: true, maxlength: 4000, placeholder: 'Emails and meeting notes about robotics vendors we are talking to. Leave out invoices and anything about individuals’ performance.' })),
         h('label', 'When', h('input', { name: 'schedule', value: 'every weekday morning', maxlength: 100 })), h('button.go', 'Add the rule'));
-      return [top('Feeding', 'The brain learns only what people bring to it, and everyone it is shared with can read what you bring.', me.pending > 0 && may('editor') && h('button', { onclick: doing(async () => { toast('Organising. This can take a few minutes.'); const r = await api('POST', '/tend'); toast(r.organised ? `Organised ${plural(r.organised.sources, 'source')} into ${plural(r.organised.claims, 'claim')}.` : 'Nothing was organised: no model is set, or it is already being done.'); show(); }) }, `Organise ${me.pending} now`)),
+      return [top('Feeding', 'The brain learns only what people bring to it, and everyone it is shared with can read what you bring.', me.pending > 0 && (me.model.organiser || me.model.labeller) && may('editor') && h('button', { onclick: doing(async () => { toast('Reading. This can take a few minutes.'); const r = await api('POST', '/tend'); toast([r.labelled && `Labelled ${plural(r.labelled.sources, 'source')}.`, r.organised && `Took ${plural(r.organised.claims, 'fact')} from ${plural(r.organised.sources, 'source')}.`].filter(Boolean).join(' ') || 'Nothing was done: it is already being done, or no model is set.'); show(); }) }, `Read ${me.pending} now`)),
         may('editor') && h('div.two', h('section', drop, h('label.small', outside, ' Written by someone outside the team'), done), h('section', h('h2', 'Write a note'), note)),
         h('div.two', h('section', h('h2', 'Rules'), h('p.soft', 'Your own agent follows your rules with your own mailbox and files. Ask it to “feed the brain”, or schedule that.'),
           h('ul.list', rules.map((r) => h('li', h('div.apart', h('strong', r.name), (r.owner === me.me.id || may('owner')) && h('button.quiet', { onclick: doing(async () => { await api('DELETE', `/rules/${r.id}`); toast('Rule removed.'); show(); }) }, 'Remove')), h('p', r.instructions), h('div.soft.small', `${r.ownerName ? `${r.ownerName}, ` : ''}${r.schedule}, last finished ${r.lastRunAt ? day(r.lastRunAt) : 'never'}`)))),
@@ -209,11 +227,12 @@ export function pagesOf(me, show) {
       }) }, h('input', { name: 'name', required: true, autocomplete: 'off', placeholder: `Type “${me.brain.name}” to delete it`, 'aria-label': 'Type its name to delete it' }), h('button.bad', 'Delete it'));
       const list = (of) => h('ul.list', terms.filter((t) => t.of === of && t.status === 'active').map((t) => h('li', h('div.apart', h('strong', spaced(t.name)), h('span.soft.small', plural(t.uses, 'use'))), h('div.soft.small', t.about))));
       return [top('Settings'), may('owner') && about,
-        h('section', h('h2', 'Kinds of thing and link'), h('p.soft', 'The brain sorts what it learns into these. When it keeps needing a new one, it asks under Review.'), may('owner') && add,
-          may('owner') && me.model.labeller && h('p.soft.small', 'New kinds and topics go on what is fed from now on. ', h('button.quiet', { onclick: doing(async () => { const { sources } = await api('POST', '/relabel'); toast(`${plural(sources, 'source')} will be labelled again.`); show(); }) }, 'Put them on everything'))),
+        h('section', h('h2', 'What it makes of what you feed'), h('p.soft', 'Everything can be searched at once, and that needs no model. These two read it all with a model and add to it.')), makes('labels'), makes('facts'),
+        h('section', h('h2', 'Kinds of thing and link'), h('p.soft', 'The brain sorts what it learns into these. When it keeps needing a new one, it asks under Review.', may('owner') && !me.on.labels && !me.on.facts && ' Adding your own kind of thing or topic switches labels on, unless you switched them off.'), may('owner') && add,
+          may('owner') && me.on.labels && me.model.labeller && h('p.soft.small', 'New kinds and topics go on what is fed from now on. ', h('button.quiet', { onclick: doing(async () => { const { sources } = await api('POST', '/relabel'); toast(`${plural(sources, 'source')} will be labelled again.`); show(); }) }, 'Put them on everything'))),
         h('div.two', h('section', h('h2', 'Things'), list('entity')), h('div', h('section', h('h2', 'Topics'), list('topic')), h('section', h('h2', 'Links'), list('relation')))),
-        h('p.soft.small', `${me.model.organiser ? `Organised by ${me.model.organiser}` : 'No model is set, so sources are searchable but not organised'}${me.model.labeller ? `. Labelled by ${me.model.labeller}` : ''}. ${me.model.embedder ? `Search by meaning with ${me.model.embedder}` : 'Search by words'}. ${plural(me.model.tokens, 'model token')} used this month.`),
-        me.model.lastError && h('p.mark', `The last organising run failed: ${me.model.lastError}`),
+        h('p.soft.small', `${me.model.embedder ? `Search by meaning with ${me.model.embedder}` : 'Search by words'}. ${plural(me.model.tokens, 'model token')} used this month.`),
+        me.model.lastError && h('p.mark', `The last reading in the background failed: ${me.model.lastError}`),
         may('owner') && h('section', h('h2', 'Delete this brain'), h('p.soft', 'Every source and everything learned from them goes, for everyone, for good.'), remove)];
     },
   };
@@ -222,9 +241,9 @@ export function pagesOf(me, show) {
     const none = !me.sources;
     return [
       none ? h('p', 'This brain is empty. ', h('a', { href: to('feeding') }, 'Feed it'), ' some mail, meeting notes or documents to begin.')
-        : h('p.soft', `${me.brain.purpose ? `${me.brain.purpose.replace(/([^.!?])$/, '$1.')} ` : ''}It has read ${plural(me.sources, 'source')} ${me.claims || me.model.organiser ? `and believes ${plural(me.claims, 'thing')} about` : 'and knows'} ${plural(me.entities, 'person, organisation, project or topic', 'people, organisations, projects and topics')}.${me.pending && (me.model.organiser || me.model.labeller) ? ` ${plural(me.pending, 'source')} still to ${me.model.organiser ? 'organise' : 'label'}.` : ''}`),
+        : h('p.soft', `${me.brain.purpose ? `${me.brain.purpose.replace(/([^.!?])$/, '$1.')} ` : ''}It has read ${plural(me.sources, 'source')}${me.claims || me.entities || me.on.facts || me.on.labels ? `, ${me.claims || me.on.facts ? `and believes ${plural(me.claims, 'thing')} about` : 'and knows'} ${plural(me.entities, 'person, organisation, project or topic', 'people, organisations, projects and topics')}` : ', and you can search all of it'}.${me.pending && (me.on.facts || me.on.labels) ? ` ${plural(me.pending, 'source')} still to ${me.on.facts ? 'read for facts' : 'label'}.` : ''}`),
       !none && h('div.two', h('section', h('h2', 'Latest sources'), h('ul.list', me.latest.map((s) => h('li.apart', sourceLink(s.id, s.title), h('span.soft.small', `${spaced(s.kind)}, ${day(s.at)}`))))),
-        h('section', h('h2', 'Most connected'), h('ul.list', me.top.map((e) => h('li', thing(e)))))),
+        me.top.length > 0 && h('section', h('h2', 'Most connected'), h('ul.list', me.top.map((e) => h('li', thing(e)))))),
       me.skills.length > 0 && h('section', h('h2', 'Skills it has learned'), h('ul.list', me.skills.map((s) => h('li', h('a', { href: to(`skill/${s.id}`) }, s.name), h('div.soft.small', s.description))))),
     ];
   }

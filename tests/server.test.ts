@@ -35,7 +35,7 @@ beforeAll(async () => {
   const webDir = await mkdtemp(join(tmpdir(), 'brain-web-'));
   await writeFile(join(webDir, 'index.html'), '<h1>hello</h1>');
   app = await createApp({ db, models: { organiser: model, embedder: null, files: filesFrom(await mkdtemp(join(tmpdir(), 'brain-files-'))) }, people, origin: ORIGIN, webDir });
-  emerging = await made(mei, { name: 'Emerging tech', domains: ['acme.example'] });
+  emerging = await made(mei, { name: 'Emerging tech', domains: ['acme.example'], facts: true });
   await shares(mei, emerging, arjun.in(acme), 'editor');
   await shares(mei, emerging, sofia.in(acme), 'viewer');
   await made(zed, { name: 'Other' });
@@ -475,7 +475,7 @@ describe('credits', () => {
       settle: async (r) => { bill.paid.push(r.credits); return { available: null }; },
     } };
     const shopApp = await createApp({ db, models: { organiser: new Scripted(), embedder: null }, people: paying, creditsPerMillionTokens: 1000, origin: ORIGIN, webDir: tmpdir() });
-    const id = await made(mei, { name: 'Paid' });
+    const id = await made(mei, { name: 'Paid', facts: true });
     await send('POST', `/v1/brains/${id}/feed`, as(mei), quote);
     return { bill, id, tend: () => shopApp.request(`${ORIGIN}/v1/brains/${id}/tend`, { method: 'POST', headers: as(mei) }) };
   }

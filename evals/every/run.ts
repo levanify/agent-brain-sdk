@@ -18,7 +18,7 @@ if (act === 'show') { console.log(DOCS.length, 'documents'); for (const q of QUE
 if (act === 'feed') {
   await rm(folder, { recursive: true, force: true });
   const db = await openDb(folder);
-  const brain = new Brain(db, { organiser: organiserFrom(model || undefined), embedder: null }, await createBrain(db, bench, { name: 'Corriden Estates', purpose: 'The mail, reports and leases of Corriden Estates, which looks after buildings.', domains: ['corriden.example'] }));
+  const brain = new Brain(db, { organiser: organiserFrom(model || undefined), embedder: null }, await createBrain(db, bench, { name: 'Corriden Estates', purpose: 'The mail, reports and leases of Corriden Estates, which looks after buildings.', domains: ['corriden.example'], facts: !!model }));
   for (const d of DOCS) await brain.feed(d);
   if (model) console.log(JSON.stringify(await brain.tend({ skills: false })));
   await db.close();

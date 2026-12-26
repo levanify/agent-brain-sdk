@@ -12,6 +12,8 @@ pnpm tsx evals/pull.ts longmem    # fetch one, into evals/data
 
 Behind a proxy, put `NODE_USE_ENV_PROXY=1` in front.
 
+A new brain makes no facts and no labels. The tests that need them switch them on themselves.
+
 "Model" below means Claude through your Claude Code sign-in: run `claude` once and sign in first. Any other organiser works too, such as `anthropic/...` or `openai/...` with its key.
 
 ## Ours, in the repo

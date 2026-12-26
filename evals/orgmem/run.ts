@@ -18,7 +18,7 @@ if (step === 'feed') {
   const [folder = '', documents = '', spec] = args;
   await rm(folder, { recursive: true, force: true });
   const db = await openDb(folder);
-  const caller = await createBrain(db, bench, { name: 'Helix Logistics', purpose: 'What Helix Logistics, a freight software company, decided, who decided it and why.' });
+  const caller = await createBrain(db, bench, { name: 'Helix Logistics', purpose: 'What Helix Logistics, a freight software company, decided, who decided it and why.', facts: true });
   const brain = new Brain(db, { organiser: organiserFrom(spec), embedder: null }, caller);
   const KIND: Record<string, string> = { slack_thread: 'chat', email_thread: 'email', meeting_notes: 'meeting', meeting_transcript: 'meeting' };
   for (const d of await jsonl<{ slot_id: string; source_type: string; text: string; timestamp: string | null; author: string | null }>(documents)) {

@@ -2,7 +2,7 @@
 
 A brain your team feeds on purpose, and any AI agent can ask.
 
-People bring it emails, meetings, notes and files of any kind. It keeps every original, works out the people, companies, projects and links in them, notices when something changes, and answers with sources. It works with Claude, Codex, Antigravity and anything else that speaks MCP. You host it yourself.
+People bring it emails, meetings, notes and files of any kind. It keeps every original, finds the right part of the right one, and answers with sources. If you want, it also works out the people, companies and projects in them, and keeps track of what changes. It works with Claude, Codex, Antigravity and anything else that speaks MCP. You host it yourself.
 
 **A brain is not a memory.** [Agent Memory](https://github.com/levanify/agent-memory-sdk) builds itself, for one person, from their conversations. A brain belongs to a team or a topic, and holds only what someone chose to give it.
 
@@ -22,7 +22,9 @@ pnpm install && pnpm build && npm link
 AGENT_BRAIN_LLM=claude/haiku agent-brain serve
 ```
 
-`claude/haiku` uses the Claude Code sign-in on this computer. See [Models](#models) for others. It prints an owner key. Sign in with that at http://127.0.0.1:4747 and create a brain, or do it from another terminal:
+Search needs no model, so you can leave `AGENT_BRAIN_LLM` out. With it you can switch on [labels and facts](#search-labels-and-facts). `claude/haiku` uses the Claude Code sign-in on this computer. See [Models](#models) for others.
+
+It prints an owner key. Sign in with that at http://127.0.0.1:4747 and create a brain, or do it from another terminal:
 
 ```bash
 agent-brain create "Emerging tech" --domain your-company.com
@@ -32,7 +34,7 @@ agent-brain create "Emerging tech" --domain your-company.com
 agent-brain feed evals/corpus
 ```
 
-A minute after you stop feeding, it starts organising. `agent-brain tend` does it at once.
+All of it can be searched at once.
 
 ## Share it
 
@@ -177,7 +179,21 @@ agent-brain rule add "Vendor mail" --do "Emails and meetings about robotics vend
 
 Then they ask their own agent to "feed the brain", or schedule that in Claude, Codex or whatever they use. The agent reads the rules, looks through the mailbox and files that person already connected, skips what is there, and feeds the rest. The brain never holds anyone's mailbox password. An agent only ever sees the rules of the person it works for.
 
-## What it does with what you feed
+## Search, labels and facts
+
+Everything you feed can be searched at once. A new brain does only that. An owner can switch on two more, for each brain, under Settings or here:
+
+| | What you get | Goes on | Model tokens for 1,000 emails |
+|---|---|---|---|
+| **Search** | the right parts of the right originals | always | none |
+| **[Labels](#labels)** | lists of people and things, and search for one of them | when you define a kind of thing, or `agent-brain labels on` | 2.1 million |
+| **[Facts](#facts)** | dated statements, what used to be true, the map, skills | `agent-brain facts on` | 7.4 million |
+
+- **Why so little by default?** In our tests search alone [did as well on almost everything](#search-labels-or-facts).
+- **Switched on**, it also reads what is already there. **Switched off**, what it made stays.
+- **Brains from before** go on as they were: what already has facts or labels keeps getting them.
+
+## Facts
 
 - **Claims, not summaries.** Each one is a sentence with the exact words it rests on and the day it was said, taken from the document itself and not from the day you fed it. A claim whose quote is not in the source is dropped.
 - **Change.** New facts replace old ones by date, and the old ones stay as history. A change that starts next month takes over next month. Old emails are shown with what has changed since.
@@ -196,7 +212,7 @@ A brain belongs to the organisation it was made in, and stays there when its own
 
 ## Labels
 
-Set `AGENT_BRAIN_LABEL=claude/haiku` and a small model says for each part of a document which people, companies, projects and other things it is about. Agents see the labels, search only what is `about` one of them, and list all there is of a kind.
+Define a kind of thing under Settings, or run `agent-brain labels on`. A small model then says for each part of a document which people, companies, projects and other things it is about. Agents see the labels, search only what is `about` one of them, and list all there is of a kind.
 
 - **You choose the kinds.** Under Settings an owner adds one with what it means: "vessel: a ship we insure". If the meaning lists the values, the model picks from them even when the text uses other words: "complaint: what a tenant complains about, one of: noise, cold, water leak".
 - **Topics come from a fixed list** that only an owner adds to. When the model keeps wanting a new one, it asks under Review.
@@ -206,6 +222,8 @@ Set `AGENT_BRAIN_LABEL=claude/haiku` and a small model says for each part of a d
 
 ## Models
 
+Only labels, facts and a filter in your own words use one.
+
 | `AGENT_BRAIN_LLM` | Uses |
 |---|---|
 | `claude/haiku`, `claude/sonnet` | the Claude Code sign-in on the server's computer. For your own use. |
@@ -213,11 +231,11 @@ Set `AGENT_BRAIN_LABEL=claude/haiku` and a small model says for each part of a d
 | `openai/<model>` | `OPENAI_API_KEY`, and `OPENAI_BASE_URL` for Azure, Ollama, vLLM and others |
 | `command:<program>` | any program that reads a prompt and prints JSON |
 
-Without one, everything is searchable but nothing is organised.
+It makes nothing by itself: each brain has its own [switches](#search-labels-and-facts).
 
-`AGENT_BRAIN_LABEL` takes the same values, for a small model that only [labels](#labels). It works with or without the other. `AGENT_BRAIN_EMBED=openai/<model>` adds search by meaning. `AGENT_BRAIN_MONTHLY_TOKENS` sets a limit for each brain. `AGENT_BRAIN_CALLS_AT_ONCE` (4) says how many calls to the model run together while organising: more is faster, but above that it more often records one thing twice.
+`AGENT_BRAIN_LABEL` takes the same values, if another model should make the labels. `AGENT_BRAIN_EMBED=openai/<model>` adds search by meaning. `AGENT_BRAIN_MONTHLY_TOKENS` sets a limit for each brain. `AGENT_BRAIN_CALLS_AT_ONCE` (4) says how many calls to the model run together while making facts: more is faster, but above that it more often records one thing twice.
 
-If your Agent Access runs credits, `AGENT_BRAIN_CREDITS_PER_MILLION_TOKENS` charges whoever presses "Organise now". What the brain organises by itself in the background is not charged to anyone.
+If your Agent Access runs credits, `AGENT_BRAIN_CREDITS_PER_MILLION_TOKENS` charges whoever presses "Read now" on the Feeding page. What the brain reads by itself in the background is not charged to anyone.
 
 ## Host it for a team
 
@@ -225,7 +243,7 @@ If your Agent Access runs credits, `AGENT_BRAIN_CREDITS_PER_MILLION_TOKENS` char
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
 ```
 
-Add to `.env`: `AGENT_BRAIN_LLM` and its key, `AGENT_BRAIN_ORIGIN=https://brain.your-company.com`, and one of the three ways to [sign in](#sign-in). Then:
+Add to `.env`: `AGENT_BRAIN_LLM` and its key if you want labels or facts, `AGENT_BRAIN_ORIGIN=https://brain.your-company.com`, and one of the three ways to [sign in](#sign-in). Then:
 
 ```bash
 docker compose up -d

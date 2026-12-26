@@ -5,10 +5,10 @@
  * Each method does three things and no more: check the role, call the module that knows how, and note
  * who did it. Roles are checked here and nowhere else.
  */
-import { BrainError, BrainInput, Decision, EveryInput, LookInput, RANK, Role, RuleInput, SCOPE, SearchInput, TermInput, TRUST, type Attached, type Claim, type ClaimId, type Entity, type EntityId, type EntityRef, type Everything, type FeedInput, type FeedResult, type FileResult, type Gap, type Id, type Look, type Outline, type Policy, type PolicyInput, type ReviewItem, type Rule, type SearchResult, type Skill, type SkillId, type Source, type SourceId, type Term } from '../types.js';
+import { BrainError, BrainInput, Decision, EveryInput, LookInput, RANK, Role, RuleInput, SCOPE, SearchInput, Switches, TermInput, TRUST, type Attached, type Claim, type ClaimId, type Entity, type EntityId, type EntityRef, type Everything, type FeedInput, type FeedResult, type FileResult, type Gap, type Id, type Look, type Outline, type Policy, type PolicyInput, type ReviewItem, type Rule, type SearchResult, type Skill, type SkillId, type Source, type SourceId, type Term } from '../types.js';
 import { AccessError, type Principal, type Share } from '@agent-access/client';
 import { isId, type Kind } from '../ids.js';
-import { deleteBrain, linkFor, share, sharesOf, unshare, type Caller, type Member } from './access.js';
+import { deleteBrain, linkFor, share, sharesOf, switchesOf, turn, unshare, type Caller, type Member } from './access.js';
 import { note } from './audit.js';
 import { DocParserError, type DocParser } from '@agent-doc-parser/client';
 import { claimsAbout, claimsBefore, claimsFrom, changes, expire, loadClaims, removeClaim } from './claims.js';
@@ -38,8 +38,8 @@ import { addTerm, listTerms } from './terms.js';
 import { oneLine, words } from './text.js';
 import { LimitReached, metered, type Payer } from './usage.js';
 
-/** What a brain works with. All of it is optional: without a model nothing is organised, without a store no originals are kept, without a parser scans have no text. */
-export interface Models { organiser: Organiser | null; /** A small model that says whom and what each part is about. */ labeller?: Organiser | null; embedder: Embedder | null; files?: FileStore | null; parser?: DocParser | null; monthlyTokenLimit?: number | null; callsAtOnce?: number | undefined }
+/** What a brain works with. All of it is optional: without a model there are no facts and no labels, without a store no originals are kept, without a parser scans have no text. */
+export interface Models { organiser: Organiser | null; /** A small model that says whom and what each part is about. Without one, `organiser` does it. */ labeller?: Organiser | null; embedder: Embedder | null; files?: FileStore | null; parser?: DocParser | null; monthlyTokenLimit?: number | null; callsAtOnce?: number | undefined }
 export interface TendResult { /** Files a document parser read. */ read: number; /** Mails a filter looked at. */ screened: number; /** Why files are still waiting for the parser. */ notRead: string | null; labelled: LabelResult | null; organised: OrganiseResult | null; embedded: number; skillsProposed: number; skillsSuspended: number }
 export type Opened =
   | { kind: 'source'; source: Source; text: string; claims: Claim[]; changed: { quote: string; now: string }[]; disputed: { quote: string; now: string }[];
@@ -68,6 +68,7 @@ export class Brain {
 
   private get id(): string { return this.caller.brain.id; }
   private get me(): Member { return this.caller.member; }
+  private get labeller(): Organiser | null { return this.models.labeller ?? this.models.organiser; }
   private in<T>(run: (sql: BrainSql) => Promise<T>): Promise<T> { return this.db.inBrain(this.id, run); }
 
   may(role: Role): boolean { return RANK[this.me.role] >= RANK[role]; }
@@ -84,8 +85,10 @@ export class Brain {
 
   async overview(): Promise<Overview> {
     const review = this.may('owner') ? (await this.review()).length : 0;
-    const { calls, tokens, ...held } = await this.in((sql) => holdings(sql, { facts: !!this.models.organiser, labels: !!this.models.labeller }));
-    return { brain: this.caller.brain, me: this.me, review, ...held, model: { organiser: this.models.organiser?.name ?? null, labeller: this.models.labeller?.name ?? null, embedder: this.models.embedder?.name ?? null, calls, tokens, lastError: await lastError(this.db.admin, this.id) } };
+    const { facts, labels } = await switchesOf(this.db.admin, this.id);
+    const on = { facts, labels: labels ?? false };
+    const { calls, tokens, ...held } = await this.in((sql) => holdings(sql, on));
+    return { brain: this.caller.brain, me: this.me, review, ...held, on, model: { organiser: this.models.organiser?.name ?? null, labeller: this.labeller?.name ?? null, embedder: this.models.embedder?.name ?? null, calls, tokens, lastError: await lastError(this.db.admin, this.id) } };
   }
 
   async search(raw: SearchInput): Promise<SearchResult> {
@@ -280,15 +283,27 @@ export class Brain {
   }
   merged(entityId: string): Promise<{ id: EntityId; name: string }[]> { return this.in((sql) => mergedInto(sql, idOf('entity', entityId))); }
 
+  /** Whoever defines a kind of thing wants it found, so labels go on, unless an owner switched them off. Facts sort by kinds too, but not by topics. */
   async addTerm(raw: TermInput): Promise<void> {
     this.need('owner');
     const term = TermInput.parse(raw);
     await this.in((sql) => addTerm(sql, term));
+    const { facts, labels } = await switchesOf(this.db.admin, this.id);
+    if (labels === null && this.labeller && (term.of === 'topic' || (term.of === 'entity' && !facts))) await this.turn({ labels: true });
+  }
+  /** Facts and labels, on or off. On, they are made of everything that is already here too. Off, what was made stays. */
+  async turn(raw: Switches): Promise<void> {
+    this.need('owner');
+    const to = Switches.parse(raw);
+    if (to.facts && !this.models.organiser) throw new BrainError('conflict', 'No model is set that can make facts. Whoever runs this server can set AGENT_BRAIN_LLM.');
+    if (to.labels && !this.labeller) throw new BrainError('conflict', 'No model is set that can label. Whoever runs this server can set AGENT_BRAIN_LLM, or AGENT_BRAIN_LABEL.');
+    await turn(this.db.admin, this.id, to);
+    await this.in((sql) => note(sql, this.me, 'switched'));
   }
   /** After types or topics have changed: put the labels on again, with the next upkeep. The old ones hold until then. */
   async relabel(): Promise<number> {
     this.need('owner');
-    if (!this.models.labeller) throw new BrainError('conflict', 'No model is set for labels. Whoever runs this server can set AGENT_BRAIN_LABEL.');
+    if (!(await switchesOf(this.db.admin, this.id)).labels) throw new BrainError('conflict', 'Labels are switched off in this brain. Switch them on first.');
     return this.in(labelAgain);
   }
   async update(change: { name?: string | undefined; purpose?: string | undefined; domains?: string[] | undefined }): Promise<void> {
@@ -327,12 +342,13 @@ export class Brain {
     this.need('editor');
     const suspended = await this.in(async (sql) => { await expire(sql); return suspendStale(sql); });
     const paid = (m: Organiser | null | undefined) => (m ? metered(this.db, this.id, m, this.models.monthlyTokenLimit ?? null, options.payer) : null);
-    const [model, labeller] = [paid(this.models.organiser), paid(this.models.labeller)];
+    const on = await switchesOf(this.db.admin, this.id);
+    const [model, labeller] = [on.facts ? paid(this.models.organiser) : null, on.labels ? paid(this.labeller) : null];
     const { files, parser } = this.models;
     const { signal } = options;
     let [read, screened, notRead]: [number, number, string | null] = [0, 0, null];
-    // What a filter in someone's own words lets in needs a model, whichever there is.
-    const reader = model ?? labeller;
+    // What a filter in someone's own words lets in needs a model, whichever there is and whatever is switched on.
+    const reader = paid(this.models.organiser ?? this.labeller);
     if (reader) screened = await screen(this.db, this.id, reader, (id) => this.in((sql) => admit(sql, id)), (id, why) => this.in(async (sql) => {
       const found = await readSource(sql, id);
       if (!found) return;
@@ -344,15 +360,15 @@ export class Brain {
     // A parser that is down keeps its files waiting, and nothing else.
     if (files && parser) read = await readPending(this.db, this.id, files, parser, signal).catch((e: unknown) => { if (!(e instanceof DocParserError)) throw e; notRead = e.message; return 0; });
     const organised = model && await new OrganiseWorker(this.db, model, this.models.callsAtOnce).run(this.id, signal);
-    // Before the embeddings, which take the labels in. If it fails the rest goes on, and it is told at the end.
+    // Before the embeddings, which take the labels in. If either fails the rest goes on, and it is told at the end.
     let failed: unknown;
     const labelled = labeller && await new LabelWorker(this.db, labeller).run(this.id, signal).catch((e: unknown) => { failed = e; return null; });
-    const embedded = this.models.embedder ? await embedPending(this.db, this.id, this.models.embedder, signal) : 0;
+    const embedded = this.models.embedder ? await embedPending(this.db, this.id, this.models.embedder, signal).catch((e: unknown) => { failed ??= e; return 0; }) : 0;
     signal?.throwIfAborted();
     // Not organised here means another worker has this brain: it will look for skills when it is done.
     const skillsProposed = model && organised && options.skills !== false
       ? await seekSkills(this.db, this.id, model, this.me).catch((e: unknown) => { if (e instanceof LimitReached || e instanceof AccessError) return 0; throw e; }) : 0;
-    await this.db.admin.query('update brains set tended_at = now() where id = $1', [this.id]);
+    await this.db.admin.query(`update brains set tended_at = now()${failed ? '' : ', failures = 0, retry_at = null, last_error = null'} where id = $1`, [this.id]);
     if (failed) {
       if (!(failed instanceof LimitReached || failed instanceof AccessError)) await waitAfter(this.db, this.id, failed);
       throw failed;

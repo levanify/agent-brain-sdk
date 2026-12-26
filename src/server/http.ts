@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { createBrain, listBrains, openBrain, openLink, type Who } from '../core/access.js';
 import { Brain, type Models } from '../core/brain.js';
 import type { Db } from '../core/db.js';
-import { BrainError, BrainInput, Decision, EveryInput, FeedInput, LookInput, PolicyInput, RuleInput, SearchInput, TermInput } from '../types.js';
+import { BrainError, BrainInput, Decision, EveryInput, FeedInput, LookInput, PolicyInput, RuleInput, SearchInput, Switches, TermInput } from '../types.js';
 import type { Payer } from '../core/usage.js';
 import { VERSION } from '../version.js';
 import { mcpServer } from './mcp.js';
@@ -138,6 +138,7 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
     return next();
   });
   one.patch('/', async (c) => { await c.var.brain.update(await body(c, z.object({ name: z.string().optional(), purpose: z.string().optional(), domains: z.array(z.string()).optional() }))); return c.json(ok); });
+  one.post('/switches', async (c) => { await c.var.brain.turn(await body(c, Switches)); return c.json(ok); });
   one.delete('/', async (c) => { await c.var.brain.delete(); return c.json(ok); });
   one.on(['GET', 'POST', 'DELETE'], '/sharing', (c) => {
     const { brain, who } = c.var;

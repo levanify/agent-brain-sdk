@@ -60,7 +60,7 @@ export function crew() {
 
 export async function newBrain(db: Db, models: Partial<Models> = {}): Promise<{ brain: Brain; caller: Caller; as: (role: Role) => Brain }> {
   const { people, join } = crew();
-  const caller = await createBrain(db, (await people.identity(join('Mei').id))!, { name: 'Test', domains: ['acme.example'] });
+  const caller = await createBrain(db, (await people.identity(join('Mei').id))!, { name: 'Test', domains: ['acme.example'], facts: !!models.organiser, labels: models.labeller ? true : undefined });
   const full: Models = { organiser: null, embedder: null, ...models };
   return { brain: new Brain(db, full, caller), caller, as: (role) => new Brain(db, full, { ...caller, member: { ...caller.member, role } }) };
 }

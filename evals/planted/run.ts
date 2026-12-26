@@ -19,7 +19,7 @@ if (act === 'feed') {
   const db = await openDb(folder);
   const organiser = rest[0] ? organiserFrom(rest[0])! : null;
   await Promise.all(BRAINS.map(async (b) => {
-    const brain = new Brain(db, { organiser, embedder: null }, await createBrain(db, bench, { name: b.name, purpose: 'The mail of Norbury Pumps, which makes pumps.', domains: ['norbury.example'] }));
+    const brain = new Brain(db, { organiser, embedder: null }, await createBrain(db, bench, { name: b.name, purpose: 'The mail of Norbury Pumps, which makes pumps.', domains: ['norbury.example'], facts: !!organiser }));
     // Mixed, and the same each time: a lie may come before the truth.
     for (const { f } of b.files.map((f) => ({ f, by: sha(f.name) })).sort((x, y) => x.by.localeCompare(y.by))) await brain.feedFile(f.name, f.bytes);
     if (organiser) console.log(b.name, JSON.stringify(await brain.tend({ skills: false })));

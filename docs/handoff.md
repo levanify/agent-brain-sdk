@@ -16,37 +16,36 @@ For the next agent or person. State on 26 December 2026.
 - The work is on the branch `claude/brain-robust-facts`. `main` is as it was. There is no pull request: the owner has not asked for one.
 - Three ways to prepare what is fed, each on top of the one before or alone:
 
-| | Turned on by | Model | Tokens for 1,000 emails |
+| | On when | Model | Tokens for 1,000 emails |
 |---|---|---|---|
 | **Search** | always on | none | 0 |
-| **Labels**: whom and what each part is about | `AGENT_BRAIN_LABEL` | small | 2.1 million, 9 minutes |
-| **Facts**: dated claims, history, map | `AGENT_BRAIN_LLM` | small | 7.4 million, 99 minutes |
+| **Labels**: whom and what each part is about | an owner defines a kind or switches them on | small | 2.1 million, 9 minutes |
+| **Facts**: dated claims, history, map | an owner switches them on | small | 7.4 million, 99 minutes |
 
 - Files with layout, scans and pictures go to a service of its own, [agent-doc-parser-sdk](https://github.com/levanify/agent-doc-parser-sdk). It is on its `main`.
 
 **What the tests say, in one line:** search alone is as good as labels or facts on almost everything, now that it shows up to three parts of a document. Labels win only with kinds an owner defined. Facts may win a little on long chats. They lose on short mail.
 
-## Not decided yet
+## What is on by default
 
-**What should be on by default?** Proposed to the owner, who has not said yes. **Do not build it before they do.**
+Decided by the owner on 26 December 2026, and built ([why](design.md#only-search-by-default)):
 
-- Search only by default.
-- Labels start when an owner defines a kind or switches them on.
-- Facts only when switched on. Keep the code and the facts people already have.
-- The people page is empty without labels or facts. It should say so and offer the switch.
+- Search only.
+- Labels start when an owner defines a kind of thing, or switches them on.
+- Facts only when switched on. The code and the facts people already have stay.
+- An empty people page or map says why it is empty, and offers the switch.
 
-Today a setting of the server turns labels or facts on for every brain on it, so this needs a switch for each brain. Start at `settings` in `src/config.ts` and `due` in `src/server/worker.ts`.
+The switches are two columns of `brains`. `Brain.turn` sets them, `Brain.tend` and `due` in `src/server/worker.ts` keep to them.
 
 ## What to do next
 
-In this order, once the default is settled:
+In this order:
 
-1. **Build the default above**, if the owner agrees.
-2. **A month of a real team's mail.** Every test so far is made up, public, or one mailbox from 2000. This would teach more than any other step.
-3. **Reranking**: a second model that sorts the results again. In [one paper](https://arxiv.org/abs/2604.01733) it helped far more than context lines did. We have not tried it.
-4. **Where labels may help with people**, which we have not measured: nicknames, people who are only named in the text, one person with two addresses.
-5. **Search by meaning on the final code.** The last full comparison used words only. Earlier runs with vectors were level with words.
-6. **A decision model for fixed choices**, such as topics or yes and no. Cheaper, but it sends text to another company, so it has to stay optional.
+1. **A month of a real team's mail.** Every test so far is made up, public, or one mailbox from 2000. This would teach more than any other step.
+2. **Reranking**: a second model that sorts the results again. In [one paper](https://arxiv.org/abs/2604.01733) it helped far more than context lines did. We have not tried it.
+3. **Where labels may help with people**, which we have not measured: nicknames, people who are only named in the text, one person with two addresses.
+4. **Search by meaning on the final code.** The last full comparison used words only. Earlier runs with vectors were level with words.
+5. **A decision model for fixed choices**, such as topics or yes and no. Cheaper, but it sends text to another company, so it has to stay optional.
 
 ## Known and not fixed
 

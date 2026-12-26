@@ -19,7 +19,7 @@ if (act === 'feed') {
   await rm(folder, { recursive: true, force: true });
   const db = await openDb(folder);
   const organiser = rest[0] ? organiserFrom(rest[0])! : null;
-  const brain = new Brain(db, { organiser, embedder: null }, await createBrain(db, bench, { name: 'Fenwick Rail Works', purpose: 'The mail of Fenwick Rail Works, which repairs trains.', domains: ['fenwick.example'] }));
+  const brain = new Brain(db, { organiser, embedder: null }, await createBrain(db, bench, { name: 'Fenwick Rail Works', purpose: 'The mail of Fenwick Rail Works, which repairs trains.', domains: ['fenwick.example'], facts: !!organiser }));
   for (const f of FILES) await brain.feedFile(f.name, f.bytes);
   if (organiser) console.log(JSON.stringify(await brain.tend({ skills: false })));
   await db.close();

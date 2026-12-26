@@ -24,7 +24,7 @@ const say = (s: string) => process.stdout.write(`${s}\n`);
 const HELP = `agent-brain ${VERSION}: a brain your team feeds, that any AI agent can ask
 
 Set up
-  serve [--host 127.0.0.1]    run the server, the dashboard and the background organiser
+  serve [--host 127.0.0.1]    run the server, the dashboard and the work in the background
   create <name> [--purpose <text>] [--domain <acme.com> ...] [--organization <id>]
   brains                      the brains you can open
   connect                     how to connect Claude, Codex and others
@@ -35,7 +35,9 @@ Feed
   feed <file or folder> ...   any file: mail, documents, sheets, pictures, archives   [--external]
   rule add <name> --do <instructions> [--when <schedule>]
   rules | rule remove <id>
-  tend                        organise what is new now, and look for skills
+  tend                        do now what is waiting: read files, and make labels and facts where they are on
+  labels on|off               say for each part whom and what it is about    (off until you define a kind of thing)
+  facts on|off                write down each fact with its date and source  (off: the dearest, and rarely needed)
   relabel                     put the labels on again, after types or topics have changed
 
 Ask
@@ -54,7 +56,8 @@ Look after
 
 Settings (environment)
   AGENT_BRAIN_LLM     anthropic/<model>, openai/<model>, claude/<model> (uses the Claude Code sign-in) or command:<program>
-  AGENT_BRAIN_LABEL   the same, for a small model that labels each part with the people and things it is about
+                      Search needs no model. Labels and facts do, in the brains where they are on
+  AGENT_BRAIN_LABEL   the same, for another model that only makes the labels
   AGENT_BRAIN_EMBED   openai/<model>, optional: adds search by meaning
   AGENT_BRAIN_FILES   where the originals are kept: a folder (default ${join(set.home, 'files')}) or s3://<bucket>/<folder>.
                       For S3 made by others: AGENT_BRAIN_S3_ENDPOINT, AGENT_BRAIN_S3_REGION. Keys as for any AWS tool.
@@ -69,7 +72,7 @@ Settings (environment)
   AGENT_BRAIN_URL, AGENT_BRAIN_KEY   for the other commands: a server elsewhere, and an agent's key to it. An agent cannot
                                      decide, erase or make a brain. Without them they use the server on this computer.
   AGENT_BRAIN_CALLS_AT_ONCE          model calls at the same time while organising (default 4)
-  AGENT_BRAIN_MONTHLY_TOKENS         stop organising after this many model tokens in a month
+  AGENT_BRAIN_MONTHLY_TOKENS         stop making labels and facts after this many model tokens in a month
   AGENT_BRAIN_CREDITS_PER_MILLION_TOKENS   what "organise now" costs whoever asks for it, if Agent Access runs credits`;
 
 const { values: flags, positionals: args } = parseArgs({
@@ -135,6 +138,12 @@ async function files(path: string): Promise<{ path: string; name: string }[]> {
     .map((e) => join(e.parentPath, e.name)).sort().map((p) => ({ path: p, name: relative(root, p).split(sep).join('/') }));
 }
 
+async function flip(what: 'labels' | 'facts'): Promise<void> {
+  if (args[1] !== 'on' && args[1] !== 'off') throw new Error(`Say \`${what} on\` or \`${what} off\`.`);
+  await ask('POST', '/switches', { [what]: args[1] === 'on' });
+  say(args[1] === 'on' ? 'Switched on. What is already here is read too: now with `agent-brain tend`, or by the server in the next minutes.' : 'Switched off. What was made stays.');
+}
+
 const COMMANDS: Record<string, () => Promise<void>> = {
   async serve() {
     const key = await ownerKey();
@@ -144,7 +153,7 @@ const COMMANDS: Record<string, () => Promise<void>> = {
     const db = await openDb(set.db, { pool: set.dbPool });
     const app = await createApp({ db, models, people, creditsPerMillionTokens: set.creditsPerMillionTokens, maxFileBytes: set.maxFileBytes, origin: ORIGIN, webDir: join(dirname(fileURLToPath(import.meta.url)), '..', 'web'), log });
     const server = serve({ fetch: app.fetch, hostname: HOST, port: set.port }, () => {
-      say(`Brain server on ${ORIGIN}${key ? `\n  owner key  ${key}   (to sign in, kept in ${OWNER_KEY})` : ''}\n  agents     ${ORIGIN}/mcp\n  organiser  ${models.organiser?.name ?? 'none: what you feed is searchable, but not organised. Set AGENT_BRAIN_LLM.'}\n  labels     ${models.labeller?.name ?? 'none. Set AGENT_BRAIN_LABEL.'}\n  originals  ${models.files.name}\n  parser     ${set.parser?.url ?? 'none: scans and pictures are kept, without their text. Set AGENT_DOC_PARSER_URL.'}`);
+      say(`Brain server on ${ORIGIN}${key ? `\n  owner key  ${key}   (to sign in, kept in ${OWNER_KEY})` : ''}\n  agents     ${ORIGIN}/mcp\n  model      ${models.organiser?.name ?? models.labeller?.name ?? 'none: everything can be searched. For labels or facts, set AGENT_BRAIN_LLM.'}${models.labeller && models.organiser ? `\n  labels     ${models.labeller.name}` : ''}\n  originals  ${models.files.name}\n  parser     ${set.parser?.url ?? 'none: scans and pictures are kept, without their text. Set AGENT_DOC_PARSER_URL.'}`);
     });
     const stopWorker = startWorker(db, models, log);
     let stopping = false;
@@ -201,8 +210,11 @@ That is every brain you can open. For one alone, add its id: ${address}/<id>${pa
     if (r.screened) say(`Looked at ${r.screened} mails with your filter.`);
     if (r.notRead) say(`Files are still waiting for the document parser: ${r.notRead}`);
     if (r.labelled) say(`Labelled ${r.labelled.sources} sources.`);
-    say(r.organised ? `Organised ${r.organised.sources} sources: ${r.organised.claims} new claims, ${r.organised.entities} new people and things, ${r.skillsProposed} skills proposed.` : 'Nothing was organised: no model is set, or it is already being done.');
+    if (r.organised) say(`Took ${r.organised.claims} new facts from ${r.organised.sources} sources: ${r.organised.entities} new people and things, ${r.skillsProposed} skills proposed.`);
+    if (!r.labelled && !r.organised) say('No labels or facts were made: they are switched off here, no model is set, or it is already being done. Everything can be searched.');
   },
+  async labels() { await flip('labels'); },
+  async facts() { await flip('facts'); },
   async relabel() { const { sources } = await ask<{ sources: number }>('POST', '/relabel'); say(`${sources} sources will be labelled again. Do it now with \`agent-brain tend\`, or leave it to the server.`); },
   async search() { say(await tool('search', { query: want(args.slice(1).join(' '), 'what to look for'), history: flags.history ?? false })); },
   async open() { say(await tool('open', { id: want(args.slice(1).join(' '), 'a name or an id') })); },

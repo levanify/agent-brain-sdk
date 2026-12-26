@@ -2,7 +2,7 @@
 import type { Member } from './access.js';
 import type { BrainSql } from './db.js';
 
-export type Action = 'fed' | 'corrected' | 'struck_out' | 'erased' | 'approved' | 'rejected' | 'separated' | 'ruled' | 'skills_sought';
+export type Action = 'fed' | 'corrected' | 'struck_out' | 'erased' | 'approved' | 'rejected' | 'separated' | 'ruled' | 'skills_sought' | 'switched';
 
 export async function note(sql: BrainSql, by: Member, action: Action, ids: string[] = []): Promise<void> {
   await remember(sql, by);

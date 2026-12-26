@@ -48,8 +48,15 @@ export const BrainInput = z.object({
   domains: z.array(z.string().trim().toLowerCase().regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/)).max(50).default([]),
   /** Which organisation it belongs to. Needed from someone who is in several. */
   organization: z.string().max(200).optional(),
+  /** Dated claims, with their history and the map. The dearest by far, so nothing makes them unless asked. */
+  facts: z.boolean().default(false),
+  /** Whom and what each part is about. Left out, defining a kind of thing puts it on. */
+  labels: z.boolean().optional(),
 });
 export type BrainInput = z.input<typeof BrainInput>;
+/** What a brain has made of its sources, besides searching them. What is left out stays as it is. */
+export const Switches = BrainInput.pick({ labels: true }).extend({ facts: z.boolean().optional() });
+export type Switches = z.input<typeof Switches>;
 /** `organization` is null for a brain that belongs to one person alone, and cannot be shared. */
 export interface Brain { id: string; organization: string | null; name: string; purpose: string; domains: string[]; createdAt: string }
 

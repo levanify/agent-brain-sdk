@@ -55,8 +55,9 @@ The rest is about one brain, under `/v1/brains/:brain`:
 | `DELETE /claims/:id` | remove one fact | whoever fed what it rests on, or an owner. Never an agent |
 | `GET /policies`, `PUT /policies/mine`, `POST /allow` `{key}` | rules and prompts for what they feed, and let in one that was left out | editor, never an agent |
 | `PUT /policies/brain` | the same for the whole brain | owner, never an agent |
-| `POST /tend` | organise now | editor |
+| `POST /tend` | do now what is waiting: read files, make the labels and facts that are on | editor |
 | `GET /review`, `POST /review` `{id, approve}` | what is waiting, and decide | owner, never an agent |
+| `POST /switches` `{labels?, facts?}` | make them or not. A new brain has both off, unless it was made with `{labels: true}` or `{facts: true}` | owner, never an agent |
 | `POST /relabel` | put the labels on everything again, after `/terms` changed | owner, never an agent |
 | `POST /terms`, `PATCH /` `{name?, purpose?, domains?}`, `POST /entities/:id/separate` | look after it | owner, never an agent |
 | `DELETE /` | delete the brain and all in it | owner, never an agent |
@@ -77,6 +78,7 @@ const caller = await createBrain(db, mei, { name: 'Robotics' });   // later: ope
 const mine = new Brain(db, { organiser: organiserFrom('claude/haiku'), embedder: null }, caller);
 
 await mine.feed({ key: 'note:1', kind: 'note', title: 'Call with Priya', text: '...' });
+await mine.turn({ facts: true });                       // or labels. Search needs neither
 await mine.tend();
 const found = await mine.search({ query: 'What did Priya say?' });
 ```

@@ -25,7 +25,7 @@ const db = await openDb('memory:');
 const used = { calls: 0, tokensIn: 0, tokensOut: 0 };
 
 async function tell(story: Scn): Promise<string> {
-  const caller = await createBrain(db, bench, { name: story.id, domains: ['acme.example'] });
+  const caller = await createBrain(db, bench, { name: story.id, domains: ['acme.example'], facts: true });
   const script: unknown[] = [];
   const organiser: Organiser = { ...model!, name: model!.name, complete: async (input) => {
     if (script.length) return { json: script.shift(), inputTokens: 0, outputTokens: 0 };
