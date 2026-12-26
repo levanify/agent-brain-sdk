@@ -21,8 +21,11 @@ export async function unlabel(sql: BrainSql, ids: SourceId[]): Promise<void> {
   await sql.query('update sources set labelled_at = null, labelling_until = null where brain_id = $1 and id = any($2::text[])', [sql.brainId, ids]);
 }
 /** Have everything labelled again, because the types or topics changed. Until then the old labels hold. */
-export const labelAgain = async (sql: BrainSql): Promise<number> =>
-  (await sql.query('update sources set labelled_at = null, labelling_until = null where brain_id = $1 and replaced_by is null and labelled_at is not null returning id', [sql.brainId])).count;
+export async function labelAgain(sql: BrainSql): Promise<number> {
+  // The same texts will ask for the same topics once more.
+  await sql.query(`update terms set wanted = 0 where brain_id = $1 and kind = 'topic' and status = 'proposed'`, [sql.brainId]);
+  return (await sql.query('update sources set labelled_at = null, labelling_until = null where brain_id = $1 and replaced_by is null and labelled_at is not null returning id', [sql.brainId])).count;
+}
 
 /** The sources that name one of these things, by any of its names, or that carry the name as it was typed. */
 export async function naming(sql: BrainSql, things: EntityId[], typed: string): Promise<SourceId[]> {

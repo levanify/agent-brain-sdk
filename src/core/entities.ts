@@ -156,6 +156,12 @@ export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, may
   let id: EntityId | null = at.find((k) => agree(k) || k.id === known?.id || own.some((n) => [k.name, ...k.names].some((m) => maybeSame(n, m))))?.id ?? null;
   const sharing = id ? [] : at.filter((k) => k.type === seen.type);
   const strangers = (k: Known) => isPerson && !!mail && k.mails.length > 0 && !k.mails.includes(mail);
+  // Known by the address, and now by a name that somebody at another address goes by already.
+  const joinedAt = at.find((k) => k.id === id);
+  if (joinedAt && isPerson && whole && ![joinedAt.name, ...joinedAt.names].some((m) => nameKey(m) === nameKey(seen.name))) {
+    const others = (await byKeys(sql, turned(nameKey(seen.name)))).filter((k) => k.id !== id && k.type === seen.type && strangers(k));
+    if (others.length <= MOST_NAMESAKES) for (const k of others) doubts.push({ id: k.id, reason: `Same name, different address: ${k.mails.join(', ')} and ${seen.mail}.` });
+  }
 
   if (!id && known) {
     const k = known;

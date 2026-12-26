@@ -20,7 +20,7 @@ export async function idsOf(db: Db): Promise<Map<string, string>> {
 
 /** Until it is closed, `at` gives what an agent needs to ask one brain. */
 export async function serveTo(db: Db): Promise<{ at: (id: string) => { address: string; key: string }; close: () => void }> {
-  const port = 4900 + (process.pid % 90);
+  const port = 20_000 + (process.pid % 10_000);
   const origin = `http://127.0.0.1:${port}`;
   const people = peopleAt(origin);
   const { address, key } = await people.connecting(bench);

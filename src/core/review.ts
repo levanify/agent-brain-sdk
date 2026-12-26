@@ -11,6 +11,8 @@ import { decideSkill, listSkills } from './skills.js';
 
 /** A term the organiser wanted this often is worth an owner's time. */
 const TERM_WANTED = 3;
+/** And a topic only if at least one document in so many is about it: what people sort by is what there is much of. */
+const TOPIC_ONE_IN = 50;
 
 type Open = Omit<ReviewItem, 'kind'>;
 interface Verdict { approve: boolean; by: string; note: string }
@@ -56,7 +58,7 @@ const TERM = /^t_(entity|relation|topic)_(.+)$/;
 const term = question({
   owns: (id): id is TermId => TERM.test(id),
   async open(sql) {
-    const { rows } = await sql.query<{ kind: string; name: string; about: string; wanted: number }>(`select kind, name, about, wanted from terms where brain_id = $1 and status = 'proposed' and wanted >= $2`, [sql.brainId, TERM_WANTED]);
+    const { rows } = await sql.query<{ kind: string; name: string; about: string; wanted: number }>(`select kind, name, about, wanted from terms where brain_id = $1 and status = 'proposed' and wanted >= case when kind = 'topic' then greatest($2, (select count(*) from sources where brain_id = $1 and replaced_by is null) / $3::int) else $2 end order by wanted desc, name`, [sql.brainId, TERM_WANTED, TOPIC_ONE_IN]);
     return rows.map((t) => ({ id: `t_${t.kind}_${t.name}`, title: t.kind === 'topic' ? `Sort by the topic "${t.name}"?` : `Add "${t.name}" as a kind of ${t.kind}?`, detail: `${t.about} Wanted ${t.wanted} times.` }));
   },
   async decide(sql, id, { approve }) {

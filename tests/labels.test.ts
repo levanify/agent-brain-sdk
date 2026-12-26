@@ -109,6 +109,14 @@ describe('the kinds of label', () => {
 });
 
 describe('one thing under several names', () => {
+  it('is asked about in whatever order two of one name turn up', async () => {
+    const [first, short, other] = ['Edward Krapels <ek@esai.example>', 'Ed Krapels <ek@esai.example>', 'Edward Krapels <other@corvane.example>'];
+    for (const order of [[first, short, other], [short, other, first], [other, short, first], [short, first, other], [other, first, short], [first, other, short]]) {
+      const { brain, feed } = await told({});
+      for (const [i, author] of order.entries()) { await feed(`Mail ${i}`, 'Hello.', { kind: 'email', author, to: ['Mei <mei@acme.example>'] }); await brain.tend(); }
+      expect([(await brain.entities({ type: 'person', words: 'krapels' })).map((e) => e.sources).sort((a, b) => a - b), (await brain.review()).length], order.join()).toEqual([[1, 2], 1]);
+    }
+  });
   it('is one person by itself when the address is the same, and two when it is not', async () => {
     const { brain, feed } = await told({ Notes: { labels: [label('person', 'Ed Krapels')] } });
     await feed('Notes', 'Ed Krapels will speak.');
@@ -125,6 +133,14 @@ describe('one thing under several names', () => {
     const asked = await brain.review();
     expect(asked.length).toBeGreaterThan(0);
     expect(asked.every((r) => r.kind === 'merge')).toBe(true);
+  });
+  it('a topic is asked for only if enough of the brain is about it', async () => {
+    const { brain, feed } = await told(Object.fromEntries(['A', 'B', 'C'].map((t) => [t, { new_topic: 'hiring' }])));
+    for (const t of ['A', 'B', 'C']) await feed(t, 'We look for two engineers.');
+    await brain.tend();
+    expect(await brain.review()).toHaveLength(1);
+    for (let i = 0; i < 200; i++) await feed(`Other ${i}`, `Note ${i}.`);
+    expect(await brain.review()).toHaveLength(0);
   });
   it('is not asked for every pair when many go by the same name, as a front desk does', async () => {
     const { brain, feed } = await told({});
