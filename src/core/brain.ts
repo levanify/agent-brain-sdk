@@ -5,7 +5,7 @@
  * Each method does three things and no more: check the role, call the module that knows how, and note
  * who did it. Roles are checked here and nowhere else.
  */
-import { BrainError, BrainInput, Decision, EveryInput, LookInput, RANK, Role, RuleInput, SCOPE, SearchInput, TermInput, TRUST, type Attached, type Claim, type ClaimId, type Entity, type EntityId, type EntityRef, type Everything, type FeedInput, type FeedResult, type FileResult, type Gap, type Id, type Look, type Policy, type PolicyInput, type ReviewItem, type Rule, type SearchResult, type Skill, type SkillId, type Source, type SourceId, type Term } from '../types.js';
+import { BrainError, BrainInput, Decision, EveryInput, LookInput, RANK, Role, RuleInput, SCOPE, SearchInput, TermInput, TRUST, type Attached, type Claim, type ClaimId, type Entity, type EntityId, type EntityRef, type Everything, type FeedInput, type FeedResult, type FileResult, type Gap, type Id, type Look, type Outline, type Policy, type PolicyInput, type ReviewItem, type Rule, type SearchResult, type Skill, type SkillId, type Source, type SourceId, type Term } from '../types.js';
 import { AccessError, type Principal, type Share } from '@agent-access/client';
 import { isId, type Kind } from '../ids.js';
 import { deleteBrain, linkFor, share, sharesOf, unshare, type Caller, type Member } from './access.js';
@@ -31,9 +31,9 @@ import { holdings, lastError, type Overview } from './overview.js';
 import { entityPage, exportPage, exportPath } from './pages.js';
 import { allow, noteLeftOut, policyOf, screen, setPolicy } from './policy.js';
 import { decide, waiting } from './review.js';
-import { search } from './search.js';
+import { LONG, search } from './search.js';
 import { listSkills, seekSkills, suspendStale } from './skills.js';
-import { around, attached, knownKeys, latestOf, latestSources, readSource } from './sources.js';
+import { around, attached, knownKeys, latestOf, latestSources, outlines, readSource } from './sources.js';
 import { addTerm, listTerms } from './terms.js';
 import { oneLine, words } from './text.js';
 import { LimitReached, metered, type Payer } from './usage.js';
@@ -102,6 +102,9 @@ export class Brain {
     const q = EveryInput.parse(raw);
     return this.in((sql) => everything(sql, q));
   }
+
+  /** The sections of the long ones among these. */
+  outlines(ids: string[]): Promise<Outline[]> { return this.in((sql) => outlines(sql, ids.filter((id) => isId('source', id)), LONG)); }
 
   open(idOrName: string): Promise<Opened> {
     // A passage, `s_...#3`, opens the source it is from.

@@ -13,7 +13,7 @@ import type { Brain, Opened } from '../core/brain.js';
 import { skillFile } from '../core/skills.js';
 import { clip, day, oneLine, passages, stretch, wrap } from '../core/text.js';
 import { dates } from '../core/pages.js';
-import { BrainError, MAX_SOURCE_CHARS, SourceKind, type Attached, type Claim, type DatedBy, type Entity, type Everything, type SearchResult, type SearchScopeInput, type Source } from '../types.js';
+import { BrainError, MAX_SOURCE_CHARS, SourceKind, type Attached, type Claim, type DatedBy, type Entity, type Everything, type Outline, type SearchResult, type SearchScopeInput, type Source } from '../types.js';
 import { VERSION } from '../version.js';
 
 /** Some hosts read only the first 512 characters, so those must be enough on their own. */
@@ -55,6 +55,8 @@ type Said = ReturnType<typeof text>;
 type Reply = (lines: string[], intro: string) => Said;
 const MAX_SOURCE = 60_000;
 const ENTITIES_A_PAGE = 50;
+const MOST_OUTLINES = 6;
+const OUTLINE_CHARS = 9000;
 const oneOrMore = (max: number, most: number) => z.union([z.array(z.string().max(max)).max(most), z.string().max(max)]);
 
 const size = (bytes: number) => (bytes < 1e6 ? `${Math.ceil(bytes / 1000)} kB` : `${(bytes / 1e6).toFixed(1)} MB`);
@@ -129,7 +131,9 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
     // Some agents fill in every field. An empty one is no condition.
     const scope = Object.fromEntries(Object.entries(given).filter(([, v]) => (Array.isArray(v) ? v.length : v))) as SearchScopeInput;
     if (!query?.trim() && !Object.keys(scope).length) return overview(brain, reply);
-    if (all) return every(await brain.every({ query, page, limit, ...scope }), reply);
+    const docs = scope.within ? [scope.within].flat() : [];
+    const sections = docs.length && docs.length <= MOST_OUTLINES ? sectionLines(await brain.outlines(docs)) : [];
+    if (all) return every(await brain.every({ query, page, limit, ...scope }), reply, '', sections);
     const r = await brain.search({ query, history, limit, ...scope });
     const lines = [
       ...(r.entities.length ? ['', 'ABOUT', ...r.entities.map(entityLine)] : []),
@@ -137,10 +141,11 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
       // Below the originals: an agent that reads a claim first stops there, and leaves out what only the mail says.
       ...(r.claims.length ? ['', 'CLAIMS', ...r.claims.map(claimLine)] : []),
       ...(r.more.length ? ['', 'MORE THAT MATCHES, IN PART', ...r.more.map((p) => `- ${p.sourceId}#${p.n} ${p.title} (${p.kind}, ${day(p.at)}${p.file ? `, file ${oneLine(p.file, 80)}` : ''}${p.trust === 'external' ? ', from outside' : ''}): ${p.text}`)] : []),
+      ...sections,
     ];
     if (!lines.length && Object.keys(scope).length) return text('Nothing fits these conditions. Try with fewer of them.');
     if (!lines.length) return text(NOTHING);
-    return reply(lines, `${r.weak ? 'Only weak matches, so do not stretch them. What you look for may be here in other words: try those before you say that it is not. ' : ''}Open an id for the full page, source or history.${hint(r, scope)}`);
+    return reply(lines, `${r.weak ? 'Only weak matches, so do not stretch them. What you look for may be here in other words: try those before you say that it is not. ' : ''}Open an id for the full page, source or history.${twoSides(r.passages)}${hint(r, scope)}`);
   }));
 
   server.registerTool('entities', {
@@ -277,14 +282,26 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
   return server;
 }
 
+/** What the sections of long documents are called: a clause that says "ending" is not found by "terminate", and seen here at once. */
+function sectionLines(all: Outline[]): string[] {
+  const room = Math.floor(OUTLINE_CHARS / Math.max(1, all.length));
+  return all.flatMap((o) => {
+    const line = o.sections.map((s) => `#${s.n} ${oneLine(s.name, 60)}`).join('; ');
+    return ['', `SECTIONS OF ${o.id} ${oneLine(o.title, 80)}. To read one, open ${o.id}#<number>`, line.length > room ? `${line.slice(0, room)}... (${o.sections.length} in all)` : line];
+  });
+}
+/** Said where it matters, when an outsider and the team are side by side. */
+const twoSides = (found: { trust: string }[]): string => (found.some((p) => p.trust === 'external') && found.some((p) => p.trust !== 'external')
+  ? ' What is "from outside" is only that outsider\'s word, also where it quotes a colleague: about the team\'s own matters it does not replace what the team wrote, even if it is newer.' : '');
+
 /** Every document that fits, with how many, and what may be missing. */
-function every(e: Everything, reply: Reply, first = ''): Said {
+function every(e: Everything, reply: Reply, first = '', sections: string[] = []): Said {
   const intro = [first, `${e.total} documents fit${e.partly ? `, and ${e.partly} more hold only some of the words (${e.words.map((w) => `${w.word} ${w.sources}`).join(', ')}). Those may say the same in other words` : ''}.`,
     ...(e.pages > 1 ? [`This is page ${e.page} of ${e.pages}, the newest first.${e.page < e.pages ? ` The next: page=${e.page + 1}.` : ''}`] : e.total ? ['All are here, the newest first.'] : []),
     ...(Object.keys(e.aliases).length ? [`The same thing under two names: ${Object.entries(e.aliases).slice(0, 20).map(([a, b]) => `"${oneLine(a, 60)}" is ${oneLine(b, 60)}`).join(', ')}.`] : []),
     ...e.missing, ...(e.total ? ['A line does not say what a document says: open it, or search within it.'] : ['Fewer words find more, and so do other ways to say it, with OR between them.'])].filter(Boolean).join(' ');
-  if (!e.sources.length) return text(intro);
-  return reply(e.sources.map((p) => `- ${p.sourceId}#${p.n} ${p.title} (${p.kind}, ${day(p.at)}${p.author ? `, by ${oneLine(p.author, 60)}` : ''}${p.trust === 'external' ? ', from outside' : ''}): ${p.text}`), intro);
+  if (!e.sources.length && !sections.length) return text(intro);
+  return reply(e.sources.map((p) => `- ${p.sourceId}#${p.n} ${p.title} (${p.kind}, ${day(p.at)}${p.author ? `, by ${oneLine(p.author, 60)}` : ''}${p.trust === 'external' ? ', from outside' : ''}): ${p.text}`).concat(sections), `${intro}${twoSides(e.sources)}`);
 }
 /** One next step that agents seldom find by themselves, as the exact call. It never changes what was found. */
 function hint(r: SearchResult, scope: SearchScopeInput): string {

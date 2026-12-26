@@ -106,6 +106,24 @@ describe('an agent', () => {
       expect([...found.matchAll(/^- #(\d+) > Clause \d+:$/gm)].map((m) => m[1])).toEqual(expect.arrayContaining(['5', '18', '31']));
     }
   });
+  it('sees what the sections of a long document are called when it searches inside, also if no word fits', async () => {
+    const { call } = await agent(keys.editor);
+    const text = Array.from({ length: 30 }, (_, i) => `# ${i === 21 ? 'Ending this lease' : `Clause ${i}`}\n\n${`Berth ${i} stays clear. `.repeat(40)}`).join('\n\n');
+    const [long, short] = await Promise.all([['pier', text], ['stub', 'A short note on the pier.']].map(async ([key, t]) => /added \((s_\w+)/.exec((await call('feed', { items: [{ key: `doc:${key}`, kind: 'document', title: key, at: '2026-02-03', text: t }] })).text)![1]!));
+    for (const all of [false, true]) {
+      const found = (await call('search', { query: 'terminate', within: [long, short], all })).text;
+      expect(found).toContain(`SECTIONS OF ${long} pier`);
+      expect(found).toMatch(/#21 Ending this lease; #22 Clause 22/);
+      expect(found).not.toContain(`SECTIONS OF ${short}`);
+    }
+    expect((await call('search', { query: 'Berth clear' })).text).not.toContain('SECTIONS');
+  });
+  it('is told what a quote by an outsider is worth, where one stands beside the team\'s own', async () => {
+    const { call } = await agent(keys.editor);
+    await call('feed', { items: [{ key: 'doc:otter1', kind: 'document', title: 'Otter pump', at: '2026-02-03', text: 'The otter pump comes out in March.' }, { key: 'doc:otter2', kind: 'email', title: 'Re: Otter pump', external: true, at: '2026-05-03', text: 'Your chief wrote: "The otter pump comes out in October."' }] });
+    expect((await call('search', { query: 'otter pump' })).text).toMatch(/only that outsider's word, also where it quotes a colleague/);
+    expect((await call('search', { query: 'otter pump', internal: true })).text).not.toMatch(/that outsider's word/);
+  });
   it('lists all that fits, page by page, and what there is by name', async () => {
     const { call } = await agent(keys.editor);
     await call('feed', { items: Array.from({ length: 12 }, (_, i) => ({ key: `doc:ferry${i}`, kind: 'document', title: `Ferry log ${i}`, at: `2026-04-${10 + i}`, text: `The ferry left late on day ${i}.` })) });
@@ -113,7 +131,7 @@ describe('an agent', () => {
     expect(first).toMatch(/12 documents fit\. This is page 1 of 3, the newest first\. The next: page=2\./);
     expect(first.match(/^- s_\w+#0 Ferry log/gm)).toHaveLength(5);
     expect((await call('search', { query: 'ferry late', all: true, limit: 5, page: 3 })).text.match(/^- s_/gm)).toHaveLength(2);
-    expect((await call('search', { query: 'ferry walrus', all: true })).text).toMatch(/0 documents fit, and 12 more hold only some/);
+    expect((await call('search', { query: 'ferry walrus', all: true })).text).toMatch(/0 documents fit, and 12 more hold only some of the words \(ferry 12, walrus 0\)/);
     expect((await call('entities')).text).toMatch(/- organisation \(\d+\): A company, .* Most often: .*Kestrel Robotics/);
     expect((await call('entities', { type: 'organisation', words: 'kest' })).text).toMatch(/1 in all.*\n- Kestrel Robotics \(e_/s);
     expect((await call('entities', { type: 'boat' })).text).toMatch(/there is no kind "boat"\. The kinds: .*person/);

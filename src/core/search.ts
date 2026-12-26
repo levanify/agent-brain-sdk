@@ -44,7 +44,7 @@ const PASSAGE_CHARS = 1000;
 /** So many parts of one document at most, or a single long one would be the whole answer. */
 const PER_SOURCE = 3;
 /** From so many parts on a document is long. What is found in it is shown with the rest of its section, or nobody sees the exception two paragraphs on. */
-const LONG = 12;
+export const LONG = 12;
 const SECTION_CHARS = 3200;
 /** After the passages shown in full, this many more originals get one line each. */
 const MORE = 15;

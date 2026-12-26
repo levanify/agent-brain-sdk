@@ -34,7 +34,9 @@ export async function everything(sql: BrainSql, q: z.output<typeof EveryInput>):
     }
     const found = await holding(sql, [...new Set(wanted.flat())], new Set(ids));
     weight = found.weight;
-    counts = asked.map((word) => ({ word, sources: [...found.held.values()].filter((held) => held.has(word)).length }));
+    // Shown as they were typed, and not as the index cuts them.
+    const typed = new Map(q.query.split(/[^\p{L}\p{N}]+/u).flatMap((t) => words(t).map((w) => [w, t.toLowerCase()] as const)));
+    counts = asked.map((word) => ({ word: typed.get(word) ?? word, sources: [...found.held.values()].filter((held) => held.has(word)).length }));
     const fits = (held: Set<string>) => wanted.some((all) => all.every((w) => held.has(w)));
     ids = [...found.held].filter(([, held]) => fits(held)).map(([id]) => id);
     partly = found.held.size - ids.length;

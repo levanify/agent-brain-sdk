@@ -1,5 +1,5 @@
 /** Reading back what was fed. */
-import { trustName, type Attached, type DatedBy, type Source, type SourceId, type SourceKind, type Trust } from '../types.js';
+import { trustName, type Attached, type DatedBy, type Source, type SourceId, type SourceKind, type Trust, type Outline } from '../types.js';
 import { nameOf } from './audit.js';
 import { written } from './dates.js';
 import type { BrainSql } from './db.js';
@@ -43,6 +43,16 @@ export async function attached(sql: BrainSql, ids: SourceId[]): Promise<Attached
     `select id, coalesce(file_name, title) as name, title, kind, unread, ${written('s')} as at from sources s where brain_id = $1 and id = any($2::text[]) order by s.at, id`, [sql.brainId, ids]);
   return rows.map((r) => ({ ...r, name: r.name ?? r.title, at: r.at?.toISOString() ?? null }));
 }
+/** The sections of those of these that have at least so many parts. What a word search cannot find, someone who reads the headings can. */
+export async function outlines(sql: BrainSql, ids: SourceId[], least: number): Promise<Outline[]> {
+  const { rows } = await sql.query<{ id: SourceId; title: string; n: number; heading: string }>(
+    'select s.id, s.title, p.n, p.heading from passages p join sources s on s.brain_id = p.brain_id and s.id = p.source_id where p.brain_id = $1 and p.source_id = any($2::text[]) order by s.id, p.n', [sql.brainId, ids]);
+  return [...Map.groupBy(rows, (r) => r.id).values()].filter((all) => all.length >= least).map((all) => ({
+    id: all[0]!.id, title: all[0]!.title, parts: all.length,
+    sections: all.filter((r, i) => r.heading && r.heading !== all[i - 1]?.heading).map((r) => ({ n: r.n, name: r.heading.split(' > ').at(-1)! })),
+  })).filter((o) => o.sections.length > 1);
+}
+
 /** The latest of these, a line for each. */
 export async function latestOf(sql: BrainSql, ids: SourceId[], limit: number): Promise<Attached[]> {
   const { rows } = await sql.query<{ id: SourceId }>(`select id from sources s where brain_id = $1 and id = any($2::text[]) and replaced_by is null order by ${written('s')} desc nulls last, id limit $3`, [sql.brainId, ids, limit]);

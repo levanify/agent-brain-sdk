@@ -170,6 +170,9 @@ export const LookInput = z.object({
 export type LookInput = z.input<typeof LookInput>;
 export interface Look { total: number; sources: (Source & { claims: number; inside: number; cameWith: string | null })[]; claims: Claim[]; leftOut: LeftOut[] }
 
+/** What a long document is made of: where each section begins. */
+export interface Outline { id: SourceId; title: string; parts: number; sections: { n: number; name: string }[] }
+
 /** Something that came inside something else, or what it came in. */
 export interface Attached { id: SourceId; name: string; title: string; kind: SourceKind; unread: string | null; at: string | null }
 
