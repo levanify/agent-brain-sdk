@@ -45,7 +45,7 @@ The drop to 96 was chance: on the stories that failed, 10 runs side by side gave
 | | Joined pairs that are right | Pairs of one person that joined | With what an owner is asked |
 |---|---|---|---|
 | Before | 96.3% | 85.4% | 98.4% |
-| After | **100%** | 88.6 to 91.3% | 100% |
+| After | **100%** | 88.1 to 91.3% | 100% |
 
 The mistake was an outsider who wrote under a colleague's name. Now the address decides. Labels brought new noise: "Front Desk", "the Tenant" and a middle letter taken for a surname asked an owner hundreds of questions. Each has a test now.
 
