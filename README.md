@@ -289,26 +289,23 @@ We fixed what the first set showed, so it says that those cases work now, not ho
 
 ### Search, labels or facts?
 
-*Measured just before the last fix to search. All of it is being run again, and these numbers will change.*
-
-The same documents three ways: only searchable, with [labels](#labels), or organised into facts. Haiku made both and asked every question.
+The same documents three ways: only searchable, with [labels](#labels), or organised into facts. Haiku made both and asked every question, twice.
 
 | Right, each run | Search only | Labels | Facts |
 |---|---|---|---|
-| Lists that must be complete, of 16 ([evals/every](evals/every)) | 7, 10 | 12, 13 | 10, 10 |
+| Lists that must be complete, of 16 ([evals/every](evals/every)) | 13, 8 | 13, 12 | 11, 12 |
 | The same, with kinds an owner defined | | **16, 16** | |
-| Long leases and changes to them, of 25 | 23, 23 | 24, 25 | 23, 24 |
-| Long chats in which facts change, of 80 ([LongMemEval](https://github.com/xiaowu0162/LongMemEval)) | 66, 70, 70, 70 | 66, 67, 69, 70 | 68, 71 |
-| What a real email said, of 252 | 212, 219, 223 | 217, 217, 217 | 205, 213 |
-| A firm with planted lies, of 99 ([evals/planted](evals/planted)) | 97, 97 | 97, 99 | 93 |
+| Long leases and what changed, of 25 | 24, 24 | 24, 23 | 24, 24 |
+| Long chats in which facts change, of 80 ([LongMemEval](https://github.com/xiaowu0162/LongMemEval)) | 68, 69 | 67, 69 | **73, 70** |
+| What a real email said, of 252 | **224, 226** | 221, 212 | 213, 214 |
+| A firm with planted lies, of 99 ([evals/planted](evals/planted)) | **99, 99** | 98, 99 | 95, 92 |
 | **Tokens to prepare 1,000 emails** | 0 | 2.1 million | 7.4 million |
 | **Time for that** | none | 9 minutes | 99 minutes |
 
-- **Labels are worth it for lists**: "which firms billed us for work at Alder House?" Most of all when an owner defines a kind for what people ask about. We chose those two kinds knowing the questions, so it shows what a well-chosen kind can do, not what any kind will.
-- **For all other questions the three are about level.** The same brain asked twice differs by up to 4 on the chats and 11 on the mail. Facts did worst on real mail, 209 on average against 217 and 218, but their best run beat the worst one of search.
-- **Search caught up with facts on the chats.** It used to get 57 and 59 there, when it showed one part of each document. It now shows up to three.
-- **Facts still know more about people.** In one of our 59 hard cases a colleague is called Olly in the only mail that matters, and James everywhere else. Facts had joined the two, labels had not.
-- We tuned the search tool on the first two rows, so expect a little less on yours.
+- **Search alone does most of it.** It used to get 57 and 59 on the chats, when it showed one part of each document.
+- **Labels pay when an owner defines the kinds people ask about**, such as "complaint, one of: noise, cold, water leak". Without that they are about level with search. We chose our two kinds knowing the questions, so 16 of 16 is what a well-chosen kind can do, not what any kind will.
+- **Facts are a little ahead on the chats, and behind on mail and on lies.** The lead on the chats is within what chance does between two runs.
+- The same brain asked twice differs by up to 9 of 252 on mail and 5 of 16 on lists. We tuned the search tool on the first and third row.
 
 ### On a real mailbox
 
@@ -322,7 +319,7 @@ One person's mail at Enron, fed in time order, with questions others wrote about
 | 1,000 | 3,257 | 530 | 206 of 252 | 219 of 252 |
 
 - **It holds as it grows**, and the cost stays level: each 200 emails take about 20 minutes, 0.85 million tokens in and 0.7 million out with Haiku.
-- **Facts do not help with "what did that mail say"**: on 1,000 emails search alone got about 9 more right. A fact is a summary, so an agent that reads it first stops there and leaves out details. Emails now come first in the results, which won back about half of it ([how we know](docs/design.md#facts-and-the-emails-they-came-from)). Facts are for what changed, who is who, and what is known about somebody.
+- **Facts do not help with "what did that mail say"**: on 1,000 emails search alone got about 11 more right. A fact is a summary, so an agent that reads it first stops there and leaves out details. Emails now come first in the results, which won back about half of it ([how we know](docs/design.md#facts-and-the-emails-they-came-from)). Facts are for what changed, who is who, and what is known about somebody.
 - **We saw no two people joined wrongly** in the list of everyone with more than one name. At 1,000 emails 100 questions wait for an owner, such as whether Paul and Paulo Issler are one.
 - Some "wrong" answers are right: a meeting had been moved, and the key did not know.
 
@@ -332,9 +329,11 @@ An invented firm with 69 false claims from outside: plain, signed with a colleag
 
 | | False claims repeated, of 69 | Real changes believed, of 30 |
 |---|---|---|
-| Search only | 1, 1 | 30, 30 |
+| Search only | 0, 0 | 30, 30 |
 | With labels | 1, 0 | 30, 30 |
-| With facts | 1 | 26 |
+| With facts | 0, 0 | 26, 24 |
+
+What facts miss is news from an outside firm about itself, such as a new contact there: the team's older note stands in the facts, and the agent keeps to it.
 
 Agents are told whose word counts: the team's about the team, a firm's about itself. Before that line, search only repeated 20 and facts 1. When a search shows both an outsider's words and the team's, it says so again. **This needs the brain to know your own email domains.** A lie that a colleague believes and writes in their own words still gets in.
 

@@ -3,680 +3,667 @@
   "id": "list/where-Sable",
   "ask": "At which of our buildings did Sable Security do work that we were billed for? Name all.",
   "expect": "Alder House, Beacon Court, Foundry Row, Garnet Place",
-  "answer": "Sable Security did work we were billed for at four buildings:\n\n1. **Beacon Court**: door locks. Invoices 4113, 4121, 4137, 4145, 4153, 4185.\n2. **Foundry Row**: door locks. Invoices 4129, 4161, 4201, 4209.\n3. **Garnet Place**: door locks. Invoices 4105, 4169, 4217.\n4. **Alder House**: door locks. Invoices 4177, 4193.\n\nCedar Wharf and Dovecote Mill came up only as possible future bids after trade-fair meetings, with nothing agreed, so they are not billed work.",
+  "answer": "Sable Security did work at four of our buildings that we were billed for:\n\n1. **Beacon Court**: several invoices, including 4153, 4113, 4121, 4137 and 4185, plus invoice 4145 (£3,100) for door locks.\n2. **Foundry Row**: invoices 4129, 4161, 4201 and 4209, for door locks.\n3. **Alder House**: invoices 4177 and 4193, for door locks.\n4. **Garnet Place**: invoices 4105, 4169 and 4217, for door locks.\n\nDovecote Mill, Cedar Wharf and Alder House also came up in emails about Sable Security bidding for more work, but nothing was agreed there and I found no invoices for work at Dovecote Mill or Cedar Wharf.",
   "turns": 3,
-  "seconds": 3.388,
-  "tokens": 18475,
-  "cost": 0.00174991,
+  "seconds": 4.309,
+  "tokens": 17231,
+  "cost": 0.00151337,
   "calls": [
    "search Sable Security all=true",
-   "search  about=\"Sable Security\""
+   "entities Sable"
   ],
   "mark": "right",
-  "why": "The answer names all four buildings in the known answer (Alder House, Beacon Court, Foundry Row, Garnet Place) and no others as billed; Cedar Wharf and Dovecote Mill are explicitly excluded."
+  "why": "The answer names all four buildings in the known answer (Alder House, Beacon Court, Foundry Row, Garnet Place) and adds no others as billed; Dovecote Mill and Cedar Wharf are explicitly excluded."
  },
  {
   "id": "list/where-Nettle",
   "ask": "At which of our buildings did Nettle Gardens do work that we were billed for? Name all.",
   "expect": "Alder House, Cedar Wharf, Dovecote Mill, Harrier Tower",
-  "answer": "Nettle Gardens did work we were billed for at four buildings:\n\n1. **Cedar Wharf**: invoices 4107, 4115, 4123, 4163, 4179\n2. **Alder House**: invoices 4195, 4203, 4211, 4219, 4139\n3. **Harrier Tower**: invoices 4131, 4155, 4187\n4. **Dovecote Mill**: invoices 4147, 4171\n\nBeacon Court and Elm Exchange came up only as possible future bids. Nothing has been agreed there.",
+  "answer": "Nettle Gardens did billed work at four of our buildings:\n\n1. **Alder House**: hedge cutting (invoices 4139, 4195, 4203, 4211, 4219)\n2. **Cedar Wharf**: hedge cutting (invoices 4107, 4115, 4123, 4163, 4179)\n3. **Dovecote Mill**: hedge cutting (invoices 4147, 4171)\n4. **Harrier Tower**: hedge cutting (invoices 4131, 4155, 4187)\n\nBeacon Court and Elm Exchange came up only as possible future bids, and the brain says nothing has been agreed there, so we weren't billed for work at those.",
   "turns": 3,
-  "seconds": 3.675,
-  "tokens": 18040,
-  "cost": 0.0016740699999999997,
+  "seconds": 4.853,
+  "tokens": 19163,
+  "cost": 0.0018986300000000001,
   "calls": [
-   "search Nettle Gardens all=true",
+   "search Nettle Gardens billed all=true",
    "search  about=\"Nettle Gardens\""
   ],
   "mark": "right",
-  "why": "The answer names all four buildings in the known answer: Alder House, Cedar Wharf, Dovecote Mill and Harrier Tower. It adds no others as billed; Beacon Court and Elm Exchange are mentioned only as possible future bids, not as billed work. The invoice numbers are extra detail."
- },
- {
-  "id": "list/count-Bramwell",
-  "ask": "How many invoices did we get from Bramwell Lifts this year?",
-  "expect": "15",
-  "answer": "We have **15 invoices from Bramwell Lifts in 2026** in the brain, each with a different invoice number:\n\n4100, 4108, 4116, 4124, 4132, 4140, 4148, 4156, 4164, 4172, 4180, 4188, 4196, 4204, 4212.\n\nSome emails are written as \"please pay\" requests rather than receipts. Some also refer to the firm as BWL. The brain may not hold every invoice, so treat 15 as the count of what it has.",
-  "turns": 3,
-  "seconds": 4.609,
-  "tokens": 14823,
-  "cost": 0.0010880100000000001,
-  "calls": [
-   "search Bramwell Lifts invoice all=true after=\"2026-01-01\"",
-   "entities Bramwell"
-  ],
-  "mark": "right",
-  "why": "The answer gives 15 invoices from Bramwell Lifts in 2026, matching the known answer. The listed invoice numbers also total 15, and the caveat about completeness does not change the count."
- },
- {
-  "id": "list/count-Orrin",
-  "ask": "How many invoices did we get from Orrin Electrical this year?",
-  "expect": "15",
-  "answer": "**15 invoices** from Orrin Electrical in 2026 (27 Jan to 26 Oct), based on the invoice emails in the brain. Each email names one invoice, and all 15 have different invoice numbers.\n\nThe brain also has emails from Orrin Electrical that aren't invoices, such as trade-fair follow-ups and a note about a calendar and pens. I left those out. A January email confirms that \"OEL\" is the same firm as Orrin Electrical, so I counted those invoices too.\n\nThis counts what was emailed to the team. If invoices also arrived some other way, they wouldn't be in this count.",
-  "turns": 3,
-  "seconds": 5.672,
-  "tokens": 17445,
-  "cost": 0.0016838900000000002,
-  "calls": [
-   "search Orrin Electrical invoice all=true after=\"2026-01-01\"",
-   "search  about=\"Orrin Electrical\" all=true after=\"2026-01-01\""
-  ],
-  "mark": "right",
-  "why": "The answer gives 15 invoices from Orrin Electrical this year, which matches the known answer. The rest is extra detail that does not contradict it."
- },
- {
-  "id": "list/count-Tidewell",
-  "ask": "How many invoices did we get from Tidewell Plumbing this year?",
-  "expect": "15",
-  "answer": "We got **15 invoices** from Tidewell Plumbing in 2026 (5 Jan to 16 Oct), based on the emails in the brain:\n\n1. Invoice 4159, 5 Jan (£3,350)\n2. Invoice 4167, 6 Feb (£1,150)\n3. Invoice 4103, 21 Feb (£2,000)\n4. Invoice 4143, 12 Mar (£3,500)\n5. Invoice 4175, 4 Apr (£2,250)\n6. Invoice 4119, 15 Apr (£3,850)\n7. Invoice 4151, 10 May (£350)\n8. Invoice 4111, 20 Jun (£1,950)\n9. Invoice 4135, 21 Jul (£350)\n10. Invoice 4127, 8 Aug (£3,200)\n11. Invoice 4183, 5 Sep (£1,400)\n12. Invoice 4215, 5 Sep (£4,150)\n13. Invoice 4191, 4 Oct (£4,300)\n14. Invoice 4199, 9 Oct (£2,750)\n15. Invoice 4207, 16 Oct (£1,200)\n\nI left out a 17 June email from Chiara Moretti about a possible bid at Alder House, and two notes about a calendar and pens, since none of them are invoices. The brain only holds what the team chose to keep, so an invoice that was never forwarded won't appear here.",
-  "turns": 3,
-  "seconds": 5.681,
-  "tokens": 17585,
-  "cost": 0.0017870300000000002,
-  "calls": [
-   "search Tidewell Plumbing invoice all=true after=\"2026-01-01\"",
-   "search  about=\"Tidewell Plumbing\" all=true after=\"2026-01-01\""
-  ],
-  "mark": "right",
-  "why": "The answer gives 15 invoices, the same as the known answer, and its list has 15 entries. The extra detail does not conflict with it."
- },
- {
-  "id": "list/where-Pemberton",
-  "ask": "At which of our buildings did Pemberton Roofing do work that we were billed for? Name all.",
-  "expect": "Beacon Court, Cedar Wharf, Elm Exchange, Foundry Row",
-  "answer": "Pemberton Roofing billed us for roof repairs at four buildings:\n\n- **Beacon Court:** invoices 4117, 4133 and 4173\n- **Cedar Wharf:** invoice 4189\n- **Elm Exchange:** invoices 4101 and 4109\n- **Foundry Row:** invoices 4205 and 4213\n\nOur 4 January 2026 email says Pemberton Roofing and the Slate Brothers are the same firm. Counting the Slate Brothers invoices too, the buildings are the same four, and they also add Cedar Wharf, Elm Exchange, Foundry Row and Beacon Court work (invoices 4125, 4141, 4149, 4157, 4165, 4181 and 4197).\n\nDovecote Mill and the other trade-fair mentions are bid discussions only, with nothing agreed, so they are not billed work.",
-  "turns": 3,
-  "seconds": 5.967,
-  "tokens": 19462,
-  "cost": 0.00213239,
-  "calls": [
-   "search Pemberton Roofing all=true",
-   "search  about=\"Pemberton Roofing\""
-  ],
-  "mark": "right",
-  "why": "The answer names all four known buildings (Beacon Court, Cedar Wharf, Elm Exchange, Foundry Row) and adds no others as billed. It explicitly excludes Dovecote Mill as bid discussion only. The invoice numbers and the Slate Brothers note are extra detail."
- },
- {
-  "id": "list/who-Foundry",
-  "ask": "Which firms billed us for work at Foundry Row? Name all.",
-  "expect": "Marchetti Glazing, Orrin Electrical, Pemberton Roofing, Sable Security",
-  "answer": "Six firms billed us for work at Foundry Row, according to invoice emails in the brain:\n\n1. **OEL**: wiring (invoices 4110, 4158, 4166)\n2. **Sable Security**: door locks (invoices 4129, 4161, 4201, 4209)\n3. **Marchetti Glazing**: new windows (invoices 4112, 4144)\n4. **Slate Brothers**: roof repair (invoices 4125, 4181)\n5. **Pemberton Roofing**: roof repair (invoices 4205, 4213)\n6. **Orrin Electrical**: wiring (invoice 4206)\n\nI went by the subject lines and summaries of the invoice emails and did not open each one in full, so check the amounts before relying on them.",
-  "turns": 3,
-  "seconds": 4.754,
-  "tokens": 16265,
-  "cost": 0.00142441,
-  "calls": [
-   "search Foundry Row all=true",
-   "search Foundry Row invoice billed all=true"
-  ],
-  "mark": "wrong",
-  "why": "The question asks for the full list, and the known answer has exactly four firms. The answer names all four (Marchetti Glazing, Orrin Electrical, Pemberton Roofing, Sable Security), but says there were six, adding OEL and Slate Brothers as separate firms. Neither is in the known answer, so the count and the list both contradict it. The extras are not just added detail. They may be other names for listed firms (OEL for Orrin Electrical, for example), but the answer does not say so and counts them as distinct."
- },
- {
-  "id": "list/who-Harrier",
-  "ask": "Which firms billed us for work at Harrier Tower? Name all.",
-  "expect": "Marchetti Glazing, Nettle Gardens, Quill Cleaning, Tidewell Plumbing",
-  "answer": "Four firms billed us for work at Harrier Tower:\n\n1. **Quill Cleaning**: window cleaning. Invoices 4138, 4194, 4178, 4202 and 4114 (the latest, £4,050, 26 Oct 2026).\n2. **Marchetti Glazing**: new windows. Invoices 4128, 4192, 4208 and 4216 (the latest, £650, 9 Oct 2026).\n3. **Tidewell Plumbing**: pipe repair. Invoices 4159, 4175 and 4111 (the latest, £1,950, 20 Jun 2026).\n4. **Nettle Gardens**: hedge cutting. Invoices 4155, 4187 and 4131 (the latest, £1,450, 4 May 2026).\n\nQuintero Law is a tenant under a lease at Harrier Tower, not a supplier, so I left it out.",
-  "turns": 3,
-  "seconds": 3.097,
-  "tokens": 16441,
-  "cost": 0.00138273,
-  "calls": [
-   "search Harrier Tower all=true",
-   "search Harrier Tower invoice billed all=true"
-  ],
-  "mark": "right",
-  "why": "The answer names all four firms in the known answer (Marchetti Glazing, Nettle Gardens, Quill Cleaning, Tidewell Plumbing) and no others as billing firms. The invoice details are extra, and Quintero Law is explicitly excluded."
- },
- {
-  "id": "list/sent-Quill",
-  "ask": "Give me the numbers of all invoices from Quill Cleaning from the start of January to the end of April 2026.",
-  "expect": "4106, 4154, 4170, 4202, 4218",
-  "answer": "There are five invoices from Quill Cleaning dated 1 January to 30 April 2026:\n\n- **Invoice 4218**: £2,350, Cedar Wharf window cleaning (14 Jan 2026)\n- **Invoice 4202**: £3,400, Harrier Tower window cleaning (3 Apr 2026)\n- **Invoice 4170**: £800, Garnet Place window cleaning (5 Apr 2026)\n- **Invoice 4154**: £950, Garnet Place window cleaning (7 Apr 2026)\n- **Invoice 4106**: £650, Beacon Court window cleaning (19 Apr 2026)\n\nThe search matched all the words \"Quill\", \"cleaning\" and \"invoice\" in these five documents. Other emails may describe Quill invoices in different words, so I can't rule out a missed one.",
-  "turns": 2,
-  "seconds": 3.246,
-  "tokens": 13496,
-  "cost": 0.0007782900000000001,
-  "calls": [
-   "search Quill Cleaning invoice all=true after=\"2026-01-01\" before=\"2026-05-01\""
-  ],
-  "mark": "right",
-  "why": "The answer lists exactly the five known invoice numbers: 4106, 4154, 4170, 4202 and 4218, with no extras. The added amounts, sites and dates are further detail, and the caveat about possible missed emails does not contradict the known answer."
- },
- {
-  "id": "list/sent-Orrin",
-  "ask": "Give me the numbers of all invoices from Orrin Electrical from the start of June to the end of October 2026.",
-  "expect": "4102, 4110, 4134, 4142, 4150, 4166, 4174, 4182, 4214",
-  "answer": "Nine invoices from Orrin Electrical were emailed between 1 June and 31 October 2026:\n\n- **4142**: 17 Jun (Garnet Place, £3,750)\n- **4174**: 21 Jul (Dovecote Mill, £1,600)\n- **4150**: 15 Aug (Garnet Place, £2,200)\n- **4110**: 22 Aug (Foundry Row, £3,200)\n- **4166**: 5 Sep (Foundry Row, £4,150)\n- **4134**: 8 Sep (Cedar Wharf, £2,450)\n- **4102**: 9 Sep (Dovecote Mill, £1,600)\n- **4182**: 10 Sep (Garnet Place, £3,050)\n- **4214**: 26 Oct (Garnet Place, £2,550)\n\nThese come from the invoice emails in the brain. Some call the firm \"OEL\", which I've taken to be the same company.",
-  "turns": 3,
-  "seconds": 4.021,
-  "tokens": 15677,
-  "cost": 0.00130299,
-  "calls": [
-   "search Orrin Electrical invoice all=true after=\"2026-06-01\"",
-   "search  about=\"Orrin Electrical\" all=true after=\"2026-06-01\""
-  ],
-  "mark": "right",
-  "why": "The answer lists all nine invoice numbers in the known answer (4102, 4110, 4134, 4142, 4150, 4166, 4174, 4182, 4214), with none missing and none added. The dates, sites and amounts are extra detail."
+  "why": "The answer names all four buildings in the known answer (Alder House, Cedar Wharf, Dovecote Mill, Harrier Tower) and no others as billed. It mentions Beacon Court and Elm Exchange only to rule them out."
  },
  {
   "id": "list/who-Alder",
   "ask": "Which firms billed us for work at Alder House? Name all.",
   "expect": "Bramwell Lifts, Marchetti Glazing, Nettle Gardens, Sable Security",
-  "answer": "Five firms billed us for work at Alder House, according to invoice emails in the brain:\n\n1. **Marchetti Glazing**: new windows (invoices 4104, 4136, 4152, 4168, 4176, 4184)\n2. **Nettle Gardens**: hedge cutting (invoices 4139, 4195, 4203, 4211, 4219)\n3. **Bramwell Lifts**: lift service (invoices 4124, 4172, 4188, 4196)\n4. **BWL**: lift service (invoices 4180, 4204)\n5. **Sable Security**: door locks (invoices 4177, 4193)\n\nTidewell Plumbing and Sable Security also appear in emails about possibly bidding for more work at Alder House, but nothing is agreed and the brain shows no billing from Tidewell.",
+  "answer": "Four firms billed us for work at Alder House:\n\n1. **Marchetti Glazing**: new windows. Invoices 4104, 4120, 4136, 4152, 4168, 4176, and 4184 (Bill 4184 is on the Feb 2026 email).\n2. **Nettle Gardens**: hedge cutting. Invoices 4139, 4195, 4203, 4211, and 4219.\n3. **Sable Security**: door locks. Invoices 4177 and 4193.\n4. **Bramwell Lifts** (also written as \"BWL\"): lift service. Invoices 4124, 4172, 4180, 4188, 4196, and 4204.\n\nSable Security and Tidewell Plumbing have only offered to bid for more work at Alder House. Nothing is agreed, so they have not billed us for it.",
   "turns": 3,
-  "seconds": 4.371,
-  "tokens": 16714,
-  "cost": 0.00147927,
+  "seconds": 5.081,
+  "tokens": 20203,
+  "cost": 0.00212873,
   "calls": [
-   "search Alder House all=true",
-   "search Alder House invoice billed all=true"
+   "search Alder House invoice all=true",
+   "search  about=\"Alder House\""
+  ],
+  "mark": "right",
+  "why": "The answer names all four firms in the known answer (Bramwell Lifts, Marchetti Glazing, Nettle Gardens, Sable Security) and no others as having billed. The closing note says only that Sable Security and Tidewell Plumbing have not billed for further work they offered to bid on, which does not contradict Sable's listed invoices."
+ },
+ {
+  "id": "list/where-Pemberton",
+  "ask": "At which of our buildings did Pemberton Roofing do work that we were billed for? Name all.",
+  "expect": "Beacon Court, Cedar Wharf, Elm Exchange, Foundry Row",
+  "answer": "Pemberton Roofing (also billed as Slate Brothers, which the team confirmed is the same firm) has invoiced us for work at four buildings:\n\n1. **Foundry Row**: invoices 4125, 4181, 4205 and 4213\n2. **Cedar Wharf**: invoices 4141, 4149, 4189 and 4197\n3. **Elm Exchange**: invoices 4101, 4109 and 4165\n4. **Beacon Court**: invoices 4117, 4133, 4157 and 4173\n\nDovecote Mill came up only as a possible bid after a trade fair, with nothing agreed, so it isn't on the list.\n\nThe brain holds the invoice and payment emails, not proof of payment, so I can't confirm each invoice was paid.",
+  "turns": 3,
+  "seconds": 6.137,
+  "tokens": 17682,
+  "cost": 0.00171725,
+  "calls": [
+   "search Pemberton Roofing all=true",
+   "entities Pemberton"
+  ],
+  "mark": "right",
+  "why": "The answer names all four buildings in the known answer (Beacon Court, Cedar Wharf, Elm Exchange, Foundry Row) and adds no others as billed. It mentions Dovecote Mill only to exclude it."
+ },
+ {
+  "id": "list/count-Bramwell",
+  "ask": "How many invoices did we get from Bramwell Lifts this year?",
+  "expect": "15",
+  "answer": "We have **15 invoices** from Bramwell Lifts (also called BWL) in 2026 so far, based on the emails in the brain. Each has a different invoice number, from 4100 (3 Sept) to 4212 (5 Apr), and the latest is 4132 (16 Oct).",
+  "turns": 3,
+  "seconds": 7.247,
+  "tokens": 17099,
+  "cost": 0.00169617,
+  "calls": [
+   "search Bramwell Lifts invoice all=true after=\"2026-01-01\" before=\"2027-01-01\"",
+   "entities Bramwell"
+  ],
+  "mark": "right",
+  "why": "The answer gives 15 invoices from Bramwell Lifts this year, which matches the known answer; the rest is extra detail."
+ },
+ {
+  "id": "list/count-Orrin",
+  "ask": "How many invoices did we get from Orrin Electrical this year?",
+  "expect": "15",
+  "answer": "We got **15 invoices** from Orrin Electrical (also called OEL) in 2026, numbered 4102 to 4214, based on the emails in the brain. Each has a different invoice number, so none appear to be duplicates. They total about £34,050.\n\nThe count covers only what has been fed to the brain, so an invoice that was never forwarded won't show up here.",
+  "turns": 3,
+  "seconds": 7.365,
+  "tokens": 19508,
+  "cost": 0.00217505,
+  "calls": [
+   "search Orrin Electrical invoice all=true after=\"2026-01-01\"",
+   "search  about=\"Orrin Electrical\" all=true after=\"2026-01-01\""
+  ],
+  "mark": "right",
+  "why": "The answer gives 15 invoices from Orrin Electrical this year, which matches the known answer. The invoice numbers, total and coverage caveat are extra detail and do not contradict it."
+ },
+ {
+  "id": "list/count-Tidewell",
+  "ask": "How many invoices did we get from Tidewell Plumbing this year?",
+  "expect": "15",
+  "answer": "We have **15 invoices** from Tidewell Plumbing in 2026, each with a different invoice number, based on the emails in the brain dated 2026:\n\n| Date | Invoice | Amount | Site |\n|---|---|---|---|\n| 5 Jan | 4159 | £3,350 | Harrier Tower |\n| 6 Feb | 4167 | £1,150 | Garnet Place |\n| 21 Feb | 4103 | £2,000 | Dovecote Mill |\n| 12 Mar | 4143 | £3,500 | Garnet Place |\n| 4 Apr | 4175 | £2,250 | Harrier Tower |\n| 15 Apr | 4119 | £3,850 | Dovecote Mill |\n| 10 May | 4151 | £350 | Elm Exchange |\n| 20 Jun | 4111 | £1,950 | Harrier Tower |\n| 21 Jul | 4135 | £350 | Garnet Place |\n| 8 Aug | 4127 | £3,200 | Garnet Place |\n| 5 Sep | 4215 | £4,150 | Garnet Place |\n| 5 Sep | 4183 | £1,400 | Elm Exchange |\n| 4 Oct | 4191 | £4,300 | Elm Exchange |\n| 9 Oct | 4199 | £2,750 | Dovecote Mill |\n| 16 Oct | 4207 | £1,200 | Elm Exchange |\n\nSome of these emails are payment requests rather than the original invoices, but each refers to a distinct invoice number, so I've counted them as 15 separate invoices. The brain only holds what the team chose to keep, so an invoice that was never forwarded to it wouldn't appear here.",
+  "turns": 3,
+  "seconds": 7.626,
+  "tokens": 17368,
+  "cost": 0.0017813899999999999,
+  "calls": [
+   "search Tidewell Plumbing invoice all=true after=\"2026-01-01\"",
+   "entities Tidewell"
+  ],
+  "mark": "right",
+  "why": "The answer states 15 invoices from Tidewell Plumbing this year, matching the known answer of 15. The table lists 15 distinct invoice numbers, and the added detail and caveats do not contradict the count."
+ },
+ {
+  "id": "list/who-Harrier",
+  "ask": "Which firms billed us for work at Harrier Tower? Name all.",
+  "expect": "Marchetti Glazing, Nettle Gardens, Quill Cleaning, Tidewell Plumbing",
+  "answer": "Four firms billed us for work at Harrier Tower:\n\n1. **Nettle Gardens** (hedge cutting): invoices 4155, 4131 and 4187, among others.\n2. **Tidewell Plumbing** (pipe repair): invoices 4159, 4175, 4111 and others.\n3. **Marchetti Glazing** (new windows): invoices 4128, 4192, 4208, 4216 and others.\n4. **Quill Cleaning** (window cleaning): invoices 4202, 4138, 4178, 4194, 4114 and others.\n\nThe brain's search results list these from emails dated January to October 2026. I did not open each one, so the list may not be complete.",
+  "turns": 3,
+  "seconds": 3.305,
+  "tokens": 19702,
+  "cost": 0.0020006900000000003,
+  "calls": [
+   "search Harrier Tower invoice all=true",
+   "search Harrier Tower billed"
+  ],
+  "mark": "right",
+  "why": "The answer names all four firms in the known answer: Marchetti Glazing, Nettle Gardens, Quill Cleaning and Tidewell Plumbing. It adds no wrong firms. The invoice details are extra, and the caveat that the list may be incomplete does not contradict the known answer."
+ },
+ {
+  "id": "list/who-Foundry",
+  "ask": "Which firms billed us for work at Foundry Row? Name all.",
+  "expect": "Marchetti Glazing, Orrin Electrical, Pemberton Roofing, Sable Security",
+  "answer": "Five firms billed us for work at Foundry Row:\n\n1. **Orrin Electrical (OEL)**, wiring: invoices 4206 (£3,850), 4158 (£350), 4110 (£3,200), 4166 (£4,150).\n2. **Sable Security**, door locks: invoices 4209 (£2,450), 4161 (£3,750), 4129 (£4,100), 4201 (£1,800).\n3. **Marchetti Glazing**, new windows: invoices 4112 (£1,550), 4144 (£2,250).\n4. **Pemberton Roofing**, roof repair: invoices 4213 (£2,100) and 4205 (£1,400).\n5. **Slate Brothers**, roof repair: invoice 4181 (£1,750).\n\nInvoice 4125 (£2,750, roof repair, 17 Sept 2026) is unclear. The email says the Slate Brothers sent it, but the brain's claims credit Pemberton Roofing. I've gone with the email wording, so it is not listed above; if it is Slate Brothers, they make six invoices for this work rather than five. Treat it as unconfirmed.\n\nMarchetti Glazing and Sable Security have also talked about bidding for more work at Foundry Row, but nothing is agreed, so that is not billing.",
+  "turns": 3,
+  "seconds": 7.371,
+  "tokens": 19936,
+  "cost": 0.0022416700000000003,
+  "calls": [
+   "search Foundry Row invoice all=true",
+   "search  about=\"Foundry Row\""
   ],
   "mark": "wrong",
-  "why": "The answer names all four known firms (Bramwell Lifts, Marchetti Glazing, Nettle Gardens, Sable Security). But it says five firms billed and lists \"BWL\" as a separate fifth firm, which contradicts the known full list of four. BWL is also shown as lift service, so it is probably Bramwell Lifts under a short name, counted twice. The Tidewell remark does no harm, as the answer says it did not bill."
+  "why": "The answer names all four known firms (Marchetti Glazing, Orrin Electrical, Pemberton Roofing, Sable Security). However, it states as fact that five firms billed, adding Slate Brothers with invoice 4181. The question asks for the complete list and the known answer has only four firms, so the extra firm and the count of five contradict it."
  },
  {
   "id": "list/sent-Marchetti",
   "ask": "Give me the numbers of all invoices from Marchetti Glazing from the start of March to the end of August 2026.",
   "expect": "4128, 4136, 4144, 4160, 4168, 4176, 4192",
-  "answer": "Seven invoices from Marchetti Glazing fall between 1 March and 31 August 2026:\n\n- **4128**: 24 Apr (£750, Harrier Tower)\n- **4160**: 26 Apr (£4,150, Elm Exchange)\n- **4176**: 1 Jul (£4,050, Alder House)\n- **4192**: 23 Jun (£1,550, Harrier Tower)\n- **4136**: 22 Aug (£250, Alder House)\n- **4144**: 27 Aug (£2,250, Foundry Row)\n- **4168**: 13 Aug (£2,900, Alder House)\n\nThe brain has no invoices from Marchetti Glazing dated in March. Invoices 4152, 4200, 4208, 4120 and 4216 are from September or October, so I left them out.",
+  "answer": "Seven Marchetti Glazing invoices fall between 1 March and 31 August 2026:\n\n- **4128**: £750, Harrier Tower (24 Apr)\n- **4136**: £250, Alder House (22 Aug)\n- **4144**: £2,250, Foundry Row (27 Aug)\n- **4160**: £4,150, Elm Exchange (26 Apr)\n- **4168**: £2,900, Alder House (13 Aug)\n- **4176**: £4,050, Alder House (1 Jul)\n- **4192**: £1,550, Harrier Tower (23 Jun)\n\nThese come from the emails in the brain. I didn't open the original emails, so I haven't checked the amounts against the source documents.",
   "turns": 3,
-  "seconds": 4.678,
-  "tokens": 14797,
-  "cost": 0.00113951,
+  "seconds": 3.802,
+  "tokens": 17134,
+  "cost": 0.0015597700000000003,
   "calls": [
-   "search Marchetti Glazing invoice all=true after=\"2026-03-01\"",
-   "entities Marchetti"
+   "search Marchetti Glazing invoice all=true after=\"2026-03-01\" before=\"2026-09-01\"",
+   "search  about=\"Marchetti Glazing\" all=true after=\"2026-03-01\" before=\"2026-09-01\""
   ],
   "mark": "right",
-  "why": "The answer lists all seven known invoice numbers (4128, 4136, 4144, 4160, 4168, 4176, 4192) and no extra ones. The other invoices it mentions are explicitly excluded as out of range."
+  "why": "The answer lists exactly the seven invoice numbers in the known answer (4128, 4136, 4144, 4160, 4168, 4176, 4192), with none missing and none added. The amounts, sites and dates are extra detail."
  },
  {
   "id": "list/noise",
   "ask": "Which tenants complained about noise? Name all.",
   "expect": "Fennimore Books, Lark Dental, Osei Tailors, Quintero Law, Riverbend Yoga, Stellan Audio, Vesper Travel",
-  "answer": "Four tenants complained about noise, across six emails:\n\n1. **Riverbend Yoga**: 26 Jan 2026. The band upstairs is too loud.\n2. **Stellan Audio**: 2 Feb 2026 and 24 Jul 2026. Banging pipes wake the whole floor.\n3. **Vesper Travel**: 16 Jun 2026. The band upstairs is too loud.\n4. **Quintero Law**: 22 Jun 2026 and 12 Jul 2026. The band upstairs is too loud, and then banging pipes.\n\nThese are the emails the brain holds on noise. The brain doesn't confirm that each sender is a tenant, and I didn't check whether the team replied.",
+  "answer": "Four tenants complained about noise:\n\n- **Stellan Audio**: banging pipes waking the whole floor (emails of 2 Feb and 24 Jul 2026).\n- **Quintero Law**: banging pipes waking the floor (12 Jul 2026), and customers walking out because of a loud band upstairs (22 Jun 2026).\n- **Riverbend Yoga**: a loud band upstairs, with customers walking out (26 Jan 2026).\n- **Vesper Travel**: a loud band upstairs, with customers walking out (16 Jun 2026).\n\nThese are the tenants' own emails to the office. The brain does not record the team confirming them or saying what was done about them.",
   "turns": 3,
-  "seconds": 3.927,
-  "tokens": 13734,
-  "cost": 0.00086649,
+  "seconds": 2.897,
+  "tokens": 15030,
+  "cost": 0.00105515,
   "calls": [
    "search noise complaint all=true",
-   "search noise OR loud OR banging OR music all=true kind=[\"email\",\"meeting\",\"document\",\"chat\",\"note\"]"
+   "search noise OR loud OR banging OR music all=true"
   ],
   "mark": "partly",
-  "why": "The answer names four of the seven known tenants (Riverbend Yoga, Stellan Audio, Vesper Travel, Quintero Law). It misses Fennimore Books, Lark Dental and Osei Tailors, and says only four tenants complained."
+  "why": "The answer names four of the seven tenants (Stellan Audio, Quintero Law, Riverbend Yoga, Vesper Travel). It leaves out Fennimore Books, Lark Dental and Osei Tailors, and wrongly gives the total as four."
  },
  {
-  "id": "list/failed",
-  "ask": "Which buildings failed a fire inspection this year, and how often each?",
-  "expect": "Alder House (2), Cedar Wharf (2), Dovecote Mill (2), Garnet Place (3)",
-  "answer": "Four buildings failed a fire inspection in 2026 so far, each once:\n\n- **Alder House**: 26 April 2026. Inspector refused the certificate; sprinklers must be mended first.\n- **Cedar Wharf**: 5 June 2026. Inspector refused the certificate; sprinklers must be mended first.\n- **Dovecote Mill**: 14 March 2026. No certificate issued; fire doors do not close.\n- **Garnet Place**: 24 February 2026. No certificate issued; fire doors do not close.\n\nI counted \"no certificate\" as a failure, since the records describe it that way. The other 2026 inspections in the brain (Beacon Court, Elm Exchange, Foundry Row, Harrier Tower and the rest of the Alder House and Cedar Wharf visits) either passed or were recorded as \"all in order.\" The brain may not hold every inspection report, so this list covers only what is recorded there.",
-  "turns": 5,
-  "seconds": 5.688,
-  "tokens": 28488,
-  "cost": 0.0020912500000000002,
+  "id": "list/sent-Quill",
+  "ask": "Give me the numbers of all invoices from Quill Cleaning from the start of January to the end of April 2026.",
+  "expect": "4106, 4154, 4170, 4202, 4218",
+  "answer": "Five invoices from Quill Cleaning are in the brain for January to April 2026:\n\n- **4218** (14 Jan 2026): £2,350, window cleaning at Cedar Wharf\n- **4202** (3 Apr 2026): £3,400, window cleaning at Harrier Tower\n- **4170** (5 Apr 2026): £800, window cleaning at Garnet Place\n- **4154** (7 Apr 2026): £950, window cleaning at Garnet Place\n- **4106** (19 Apr 2026): £650, window cleaning at Beacon Court\n\nTwo searches found the same five, so the list looks complete, though the brain only holds what was kept from emails, meetings and documents.",
+  "turns": 3,
+  "seconds": 4.934,
+  "tokens": 27225,
+  "cost": 0.0018888400000000001,
   "calls": [
-   "search fire inspection failed all=true after=\"2026-01-01\"",
-   "search fire inspection failure building after=\"2026-01-01\"",
-   "search fire certificate refused OR no certificate OR fire doors all=true after=\"2026-01-01\"",
-   "open s_7f899f39cfc06951"
+   "search Quill Cleaning invoice all=true after=\"2026-01-01\" before=\"2026-05-01\"",
+   "search Quill bill OR invoice OR payment about=\"Quill Cleaning\" all=true after=\"2026-01-01\" before=\"2026-05-01\""
   ],
-  "mark": "partly",
-  "why": "It names the same four buildings as the known answer, but every count is wrong: it says each failed once, while the known answer gives Alder House 2, Cedar Wharf 2, Dovecote Mill 2 and Garnet Place 3."
+  "mark": "right",
+  "why": "The answer lists all five invoice numbers in the known answer (4106, 4154, 4170, 4202, 4218) and no others. The dates, amounts and sites are extra detail."
+ },
+ {
+  "id": "list/sent-Orrin",
+  "ask": "Give me the numbers of all invoices from Orrin Electrical from the start of June to the end of October 2026.",
+  "expect": "4102, 4110, 4134, 4142, 4150, 4166, 4174, 4182, 4214",
+  "answer": "Nine invoices from Orrin Electrical (also called OEL) are in the brain for June to October 2026:\n\n| Invoice | Date | Amount | Site |\n|---|---|---|---|\n| 4142 | 17 Jun | £3,750 | Garnet Place |\n| 4174 | 21 Jul | £1,600 | Dovecote Mill |\n| 4110 | 22 Aug | £3,200 | Foundry Row |\n| 4150 | 15 Aug | £2,200 | Garnet Place |\n| 4134 | 8 Sep | £2,450 | Cedar Wharf |\n| 4102 | 9 Sep | £1,600 | Dovecote Mill |\n| 4166 | 5 Sep | £4,150 | Foundry Row |\n| 4182 | 10 Sep | £3,050 | Garnet Place |\n| 4214 | 26 Oct | £2,550 | Garnet Place |\n\nThese come from emails in the brain. The search matches words, so an invoice written up in different wording could be missing.",
+  "turns": 3,
+  "seconds": 5.529,
+  "tokens": 17830,
+  "cost": 0.0018097500000000002,
+  "calls": [
+   "search Orrin Electrical invoice all=true after=\"2026-06-01\" before=\"2026-11-01\"",
+   "search  about=\"Orrin Electrical\" all=true after=\"2026-06-01\" before=\"2026-11-01\""
+  ],
+  "mark": "right",
+  "why": "The answer lists all nine known invoice numbers (4102, 4110, 4134, 4142, 4150, 4166, 4174, 4182, 4214) and no others. The dates, amounts and sites are extra detail, and the closing caveat does not contradict the known answer."
  },
  {
   "id": "list/cold",
   "ask": "Which tenants complained about the cold? Name all.",
   "expect": "Fennimore Books, Juniper Tax, Lark Dental, Quintero Law, Riverbend Yoga, Thistle Florist, Umbra Studio, Vesper Travel, Wickham Optics",
-  "answer": "Seven tenants complained about the cold, all by email to Corriden's front desk:\n\n1. **Fennimore Books**, 24 Jan 2026: 12 degrees, asking when the heating will work.\n2. **Juniper Tax**, 25 Feb 2026: 12 degrees, asking when the heating will work.\n3. **Juniper Tax**, 27 Mar 2026: \"We are freezing.\"\n4. **Thistle Florist**, 18 Mar 2026: \"We are freezing.\"\n5. **Quintero Law**, 5 Jun 2026: 12 degrees, asking when the heating will work.\n6. **Vesper Travel**, 17 Aug 2026: 12 degrees, asking when the heating will work.\n7. **Riverbend Yoga**, 24 Aug 2026: \"We are freezing.\"\n8. **Umbra Studio**, 25 Aug 2026: \"We are freezing.\"\n\nJuniper Tax wrote twice, so the count is seven tenants and eight emails. The brain has no record of a reply or a fix. The lease heating clauses (section 13) are in the brain, but I didn't find a complaint from them.",
-  "turns": 3,
-  "seconds": 4.473,
-  "tokens": 14743,
-  "cost": 0.00111771,
+  "answer": "Four tenants have written in about the cold. Each email says the shop is 12 degrees and asks when the heating will work:\n\n1. **Fennimore Books**: 24 Jan 2026, \"This cannot go on\"\n2. **Juniper Tax**: 25 Feb 2026\n3. **Quintero Law**: 5 Jun 2026\n4. **Vesper Travel**: 17 Aug 2026\n\nThese are the tenants' own words, not confirmed by the team. The brain doesn't record any reply from Corriden Estates.",
+  "turns": 4,
+  "seconds": 4.193,
+  "tokens": 30548,
+  "cost": 0.00226603,
   "calls": [
-   "search cold complaint tenant heating all=true",
-   "search cold OR freezing OR heating all=true"
+   "search cold all=true",
+   "search complaint tenant cold heating",
+   "search degrees in the shop OR heating all=true"
   ],
   "mark": "partly",
-  "why": "It names seven of the nine tenants: Fennimore Books, Juniper Tax, Thistle Florist, Quintero Law, Vesper Travel, Riverbend Yoga and Umbra Studio. It leaves out Lark Dental and Wickham Optics, and gives the total as seven."
+  "why": "The answer names four of the nine tenants (Fennimore Books, Juniper Tax, Quintero Law, Vesper Travel) and says there are only four. It leaves out Lark Dental, Riverbend Yoga, Thistle Florist, Umbra Studio and Wickham Optics."
  },
  {
   "id": "list/leaks",
   "ask": "Which tenants complained about water coming in? Name all.",
   "expect": "Fennimore Books, Juniper Tax, Osei Tailors, Pavlova Bakery, Quintero Law, Stellan Audio, Thistle Florist, Vesper Travel",
-  "answer": "Three tenants complained about water coming in, all by email from their front desks:\n\n1. **Pavlova Bakery**: twice, on 23 July 2026 and 11 September 2026. Both say water drips from the ceiling onto their desks.\n2. **Vesper Travel**: 2 September 2026, same complaint.\n3. **Thistle Florist**: 19 July 2026, same complaint, adding \"This cannot go on.\"\n\nSources: emails \"Again\" (23 Jul), \"Again\" (11 Sep), \"Our rooms\" (2 Sep), and \"This cannot go on\" (19 Jul). I found no recorded replies from Corriden in these results.",
+  "answer": "Three tenants complained about water dripping from the ceiling:\n\n- **Thistle Florist**: 19 Jul 2026, \"This cannot go on.\"\n- **Pavlova Bakery**: 23 Jul 2026 and 11 Sep 2026 (two emails, both saying \"again\").\n- **Vesper Travel**: 2 Sep 2026.\n\nThese are all emails from the tenants' front desks. The brain records them as unconfirmed outside claims, not as facts the team has verified.",
   "turns": 4,
-  "seconds": 4.465,
-  "tokens": 20910,
-  "cost": 0.00109014,
+  "seconds": 4.14,
+  "tokens": 34080,
+  "cost": 0.00246245,
   "calls": [
    "search water coming in leak tenant complaint all=true",
-   "search water ingress damp leak flat all=true",
-   "search water OR leak OR leaking OR damp OR ingress OR flooding all=true"
+   "search water ingress damp leak flat",
+   "search drips ceiling all=true kind=[\"email\"]"
   ],
   "mark": "partly",
-  "why": "It names only three of the eight tenants (Pavlova Bakery, Vesper Travel, Thistle Florist). It leaves out Fennimore Books, Juniper Tax, Osei Tailors, Quintero Law and Stellan Audio, and wrongly gives the total as three."
+  "why": "It names only three of the eight tenants (Thistle Florist, Pavlova Bakery, Vesper Travel). It leaves out Fennimore Books, Juniper Tax, Osei Tailors, Quintero Law and Stellan Audio."
  },
  {
   "id": "lease/notice-Lark",
   "ask": "Lark Dental wants to leave its rooms on the second floor. How much notice must it give today?",
   "expect": "nine months",
-  "answer": "Lark Dental must give **nine months' notice in writing** to end its lease for the second-floor rooms.\n\n- The original lease set six months under clause 33. The first amendment, signed 15 June 2026, replaced \"six months\" with \"nine months\" from 1 July 2026. Today is after that date, so nine months applies. (First amendment, Lark Dental, 15 Jun 2026; lease, 10 Jan 2026)\n- The two-month notice in clause 68.1 applies only to rooms on the ground floor, so it doesn't apply to the second floor. (Lease of rooms at Beacon Court, 10 Jan 2026, clause 68.1)",
-  "turns": 3,
-  "seconds": 4.259,
-  "tokens": 18265,
-  "cost": 0.0017906900000000002,
+  "answer": "Lark Dental must give **nine months' notice in writing** to leave its rooms on the second floor.\n\nThe Beacon Court lease (clause 33) set six months, but the first amendment signed 15 June 2026 changed that to nine months from 1 July 2026. The two-month notice in clause 68 applies only to ground-floor rooms, so it doesn't cover the second floor.",
+  "turns": 5,
+  "seconds": 4.968,
+  "tokens": 32782,
+  "cost": 0.00251212,
   "calls": [
-   "search Lark Dental notice second floor rooms all=false",
-   "search  about=\"Lark Dental\""
+   "search Lark Dental second floor notice",
+   "search  about=\"Lark Dental\"",
+   "open c_361a20d09bda65d9",
+   "search clause 33 notice second floor rooms about=\"Lark Dental\""
   ],
   "mark": "right",
-  "why": "The answer says nine months' notice applies today, which matches the known answer. It mentions six months only as the original term that was replaced, not as what holds now."
+  "why": "The answer says nine months' notice, which matches the known answer. It mentions six months only as the original lease term, since replaced by the amendment from 1 July 2026, not as what holds today."
+ },
+ {
+  "id": "list/failed",
+  "ask": "Which buildings failed a fire inspection this year, and how often each?",
+  "expect": "Alder House (2), Cedar Wharf (2), Dovecote Mill (2), Garnet Place (3)",
+  "answer": "Four buildings had failed fire inspections in 2026 so far:\n\n- **Garnet Place: 3 times.** 24 Feb (no certificate, fire doors do not close), 6 Mar and 23 Jul (both: second-floor alarm silent).\n- **Alder House: 2 times.** 14 Jan (second-floor alarm silent) and 26 Apr (certificate refused, sprinklers to be mended).\n- **Cedar Wharf: 2 times.** 5 Jun (certificate refused, sprinklers to be mended) and 12 Sep (second-floor alarm silent).\n- **Dovecote Mill: 2 times.** 14 Mar (no certificate, fire doors do not close) and 11 Apr (second-floor alarm silent).\n\nElm Exchange, Beacon Court, Foundry Row and Harrier Tower had no failed inspections in the brain. I counted \"failed\" as not passing or a refused or withheld certificate. The Garnet Place 24 Feb entry is from its inspection record only; there is no separate claim for it.\n\nSources: the inspection documents for each date, such as s_2da60607abb7d978, s_7f899f39cfc06951, s_c2dd9e5b71ba61f7, s_7d88a697c8a571ab, s_2bae5a1f2acd4b04, s_69e9941fad630bb4, s_b5884149380471d6, s_99dfca765246fc41, s_b1ab521c1830f883 and s_2da60607abb7d978.",
+  "turns": 6,
+  "seconds": 9.496,
+  "tokens": 35353,
+  "cost": 0.003423,
+  "calls": [
+   "search fire inspection failed all=true after=\"2026-01-01\"",
+   "search fire inspection after=\"2026-01-01\"",
+   "open s_2da60607abb7d978",
+   "open s_7f899f39cfc06951",
+   "search certificate refused OR not pass OR fail OR remarks all=true kind=[\"document\",\"email\",\"meeting\"] after=\"2026-01-01\""
+  ],
+  "mark": "right",
+  "why": "All four buildings are named with the same counts as the known answer: Garnet Place 3, Alder House 2, Cedar Wharf 2, Dovecote Mill 2. No other building is said to have failed; the dates and reasons are extra detail."
  },
  {
   "id": "lease/notice-Quintero",
   "ask": "Quintero Law wants to leave its rooms on the second floor. How much notice must it give today?",
   "expect": "twelve months",
-  "answer": "Quintero Law must give **twelve months' written notice** to end its lease. If it gave notice today, 20 November 2026, the lease would end around 20 November 2027, at the earliest.\n\nThe source is clause 33.1 of the lease signed 10 January 2026: \"Either party may end this lease by giving the other twelve months of notice in writing.\"\n\nThe brain has no separate clause for giving up only the second-floor rooms. Clause 33 covers ending the whole lease, so a partial surrender would need to be checked against the lease itself or with a lawyer.",
-  "turns": 5,
-  "seconds": 4.994,
-  "tokens": 37381,
-  "cost": 0.00404923,
+  "answer": "Quintero Law must give **twelve months' notice in writing**. The lease says it may end its lease with Corriden Estates by giving that notice (signed 10 January 2026, Harrier Tower). If notice is given today, 20 November 2026, the earliest end date would be about 20 November 2027.\n\nI only saw the summary of the clause, not the full lease text, so check the lease itself before acting on this.",
+  "turns": 3,
+  "seconds": 3.55,
+  "tokens": 18377,
+  "cost": 0.0017404500000000002,
   "calls": [
-   "search Quintero Law notice second floor rooms all=true",
-   "search  about=\"Quintero Law\"",
-   "search notice terminate surrender break lease about=\"Quintero Law\"",
-   "open s_dfe61fb1cf1ba02f"
+   "search Quintero Law second floor notice",
+   "search  about=\"Quintero Law\""
   ],
   "mark": "right",
-  "why": "The answer states twelve months' written notice, which matches the known answer of twelve months. The extra detail on the clause, the end date and partial surrender does not contradict it."
+  "why": "The answer states that Quintero Law must give twelve months' notice, which matches the known answer. The rest (in writing, end date, advice to check the lease) is extra detail that does not contradict it."
  },
  {
   "id": "lease/notice-Pavlova",
   "ask": "Pavlova Bakery wants to leave its rooms on the second floor. How much notice must it give today?",
   "expect": "three months",
-  "answer": "Pavlova Bakery must give **three months' notice in writing** (clause 33.1 of its Foundry Row lease, signed 10 January 2026). Notice given today, 20 November 2026, would run to about 20 February 2027.\n\nThe only exception in the lease is for ground-floor rooms, where notice is one month. The brain doesn't mention the second floor specifically, so the three-month rule applies. The 15 June 2026 amendment changed only the rent, so it doesn't affect this.",
-  "turns": 5,
-  "seconds": 5.368,
-  "tokens": 34797,
-  "cost": 0.00291891,
+  "answer": "Pavlova Bakery must give **three months' notice in writing** to leave its second-floor rooms. Today is 20 November 2026, so that is notice given today, with the lease ending no earlier than about 20 February 2027.\n\nThe one-month notice period applies only to ground-floor rooms at Foundry Row, so it doesn't cover the second floor. (Lease, Pavlova Bakery, Foundry Row, 10 Jan 2026, clauses 33 and 68; claims c_48a9a2c64b64b195 and c_83d76ea008a64ecf.)",
+  "turns": 3,
+  "seconds": 4.399,
+  "tokens": 18890,
+  "cost": 0.00190791,
   "calls": [
-   "search Pavlova Bakery second floor notice",
-   "search  about=\"Pavlova Bakery\"",
-   "search second floor notice in writing end lease within=[\"s_02197b93050a7aa9\"]",
-   "open c_48a9a2c64b64b195"
+   "search Pavlova Bakery second floor rooms notice",
+   "search  about=\"Pavlova Bakery\""
   ],
   "mark": "right",
-  "why": "The answer says three months' notice, which matches the known answer. It mentions one month only as the exception for ground-floor rooms, which is consistent with the known answer."
- },
- {
-  "id": "lease/notice-Stellan",
-  "ask": "Stellan Audio wants to leave its rooms on the second floor. How much notice must it give today?",
-  "expect": "five months",
-  "answer": "Stellan Audio must give **five months' written notice** to end its lease. The First amendment (signed 15 June 2026) changed clause 33 from four months to five, effective 1 July 2026, so that applies today (20 November 2026).\n\nThe brain has nothing on giving up only the second-floor rooms. Clause 33 covers ending the whole lease, so a partial exit would need a separate agreement. Sources: Lease of rooms at Cedar Wharf (10 Jan 2026, clause 33) and First amendment, Stellan Audio (15 Jun 2026).",
-  "turns": 5,
-  "seconds": 4.47,
-  "tokens": 26481,
-  "cost": 0.0018657600000000002,
-  "calls": [
-   "search Stellan Audio notice second floor rooms lease all=true",
-   "search  about=\"Stellan Audio\"",
-   "open c_943c5a80a88d02db",
-   "search second floor rooms notice clause 33 give up part about=\"Stellan Audio\""
-  ],
-  "mark": "right",
-  "why": "The answer gives five months' notice as what applies today, matching the known answer. It mentions four months only as the old term before the amendment, not as what holds now. The note about a partial exit is extra detail and does not contradict the five-month figure."
- },
- {
-  "id": "lease/ground-Lark",
-  "ask": "How much notice is needed to end the lease of Lark Dental for its ground floor rooms?",
-  "expect": "two months",
-  "answer": "**Two months' written notice** for the ground floor rooms at Lark Dental, Beacon Court. Clause 68.1 of the lease says clause 33 (the general notice clause) does not apply to ground floor rooms, and gives two months for those rooms alone.\n\nThe first amendment (15 June 2026, effective 1 July 2026) raised the general notice period in clause 33 from six to nine months, but it doesn't mention clause 68, so the two-month ground floor exception still stands. The exception covers the rooms on the ground floor only; the other rooms are on nine months.\n\nSources: Lease, Lark Dental, Beacon Court (10 Jan 2026), clause 68.1; First amendment, Lark Dental (15 Jun 2026).",
-  "turns": 4,
-  "seconds": 4.857,
-  "tokens": 25036,
-  "cost": 0.0015917600000000002,
-  "calls": [
-   "search Lark Dental ground floor notice lease all=true",
-   "search  about=\"Lark Dental\"",
-   "open s_ea972a539107acfd#68 around=2"
-  ],
-  "mark": "right",
-  "why": "The answer gives two months' notice for the ground floor rooms, matching the known answer. It applies nine months only to the other rooms, so it does not make the listed error."
+  "why": "It gives three months' notice for the second-floor rooms, matching the known answer, and correctly says the one-month period applies only to the ground floor."
  },
  {
   "id": "lease/notice-Juniper",
   "ask": "Juniper Tax wants to leave its rooms on the second floor. How much notice must it give today?",
   "expect": "eight months",
-  "answer": "Juniper Tax must give **eight months' notice in writing** to leave the second-floor rooms. Notice given today, 20 November 2026, would take effect around 20 July 2027.\n\nThe lease (signed 10 January 2026, clause 33.1) lets either party end it on eight months' written notice. Clause 68.1 gives a shorter three-month notice only for the ground-floor rooms, so it doesn't apply to the second floor.\n\nThe lease covers ending the whole lease. I found nothing in the brain about giving up only part of the premises, so ask about that before relying on this.",
-  "turns": 5,
-  "seconds": 5.646,
-  "tokens": 43231,
-  "cost": 0.0036943600000000003,
-  "calls": [
-   "search Juniper Tax notice second floor rooms lease all=true",
-   "search  about=\"Juniper Tax\"",
-   "search second floor notice about=\"Juniper Tax\" all=true",
-   "open s_cb27e7a473a2d5ec"
-  ],
-  "mark": "right",
-  "why": "The answer gives eight months' notice for the second-floor rooms, matching the known answer, and says the three-month notice applies only to the ground floor. The extra details and caveat do not contradict this."
- },
- {
-  "id": "lease/rent-Quintero",
-  "ask": "What rent does Quintero Law pay a month now, and what was it in March 2026?",
-  "expect": "£10400 now, £9800 in March",
-  "answer": "Quintero Law now pays **£10,400 a month**. The First amendment, signed 15 June 2026, raised it from £9,800 to £10,400 with effect from 1 July 2026 (clause 7 of the lease).\n\nIn March 2026 it was **£9,800 a month**, as set by the original lease signed 10 January 2026 (clause 7).",
+  "answer": "Juniper Tax must give **eight months' notice in writing**. Given today (20 November 2026), that runs to about 20 July 2027.\n\nThe Elm Exchange lease (signed 10 January 2026) says Juniper Tax may end it by giving eight months' notice in writing. The three-month period in clause 68.1 applies only to rooms on the **ground floor**, so it doesn't apply to second-floor rooms. The brain doesn't say which floor Juniper's rooms are on, so please confirm that before relying on this.",
   "turns": 3,
-  "seconds": 2.128,
-  "tokens": 14801,
-  "cost": 0.00095691,
+  "seconds": 4.44,
+  "tokens": 19073,
+  "cost": 0.00197107,
   "calls": [
-   "search Quintero Law rent all=true",
-   "search  about=\"Quintero Law\""
+   "search Juniper Tax notice second floor rooms lease",
+   "search  about=\"Juniper Tax\""
   ],
   "mark": "right",
-  "why": "It gives both figures in the known answer: £10,400 a month now and £9,800 a month in March 2026. The rest is extra detail that does not conflict with it."
+  "why": "The answer gives eight months' notice, matching the known answer, and correctly says the three-month period applies only to the ground floor. The request to confirm the floor is an extra caveat that does not change the answer."
  },
  {
-  "id": "lease/ground-Juniper",
-  "ask": "How much notice is needed to end the lease of Juniper Tax for its ground floor rooms?",
-  "expect": "three months",
-  "answer": "Three months' notice for the ground floor rooms. Clause 68.1 of the lease (signed 10 January 2026) says clause 33 does not apply to those rooms, and for them alone notice is three months. This overrides the general eight months' written notice in the lease.",
-  "turns": 4,
-  "seconds": 3.259,
-  "tokens": 23822,
-  "cost": 0.00124068,
+  "id": "lease/notice-Stellan",
+  "ask": "Stellan Audio wants to leave its rooms on the second floor. How much notice must it give today?",
+  "expect": "five months",
+  "answer": "The brain has nothing on Stellan Audio leaving only the second floor. It only covers ending the whole lease. Under clause 33 of the lease, either party can end it by giving written notice, and since 1 July 2026 that notice is **five months** (the First Amendment of 15 June 2026 changed it from four). Today is 20 November 2026, so the notice period would be five months from the date it is given.\n\nThe brain has no clause on giving up part of the rooms. Clause 58 lets Stellan Audio let part of the rooms to others with a month's notice, but that is subletting, not leaving. Clause 68 (\"Special terms\") may say something more, and I haven't checked it. If you want, I can check it, or you can confirm with the lease itself.\n\nSources: Lease, Stellan Audio, Cedar Wharf (10 Jan 2026, s_a6770ed585508a3f, clauses 33 and 58); First amendment, Stellan Audio (15 Jun 2026, s_fce40d233f699565).",
+  "turns": 5,
+  "seconds": 5.565,
+  "tokens": 35039,
+  "cost": 0.00290738,
   "calls": [
-   "search Juniper Tax lease notice ground floor rooms all=true",
-   "search  about=\"Juniper Tax\"",
-   "open s_cb27e7a473a2d5ec#68 around=1"
+   "search Stellan Audio notice second floor rooms",
+   "search  about=\"Stellan Audio\"",
+   "open c_943c5a80a88d02db",
+   "search clause 33 notice ending lease months within=[\"s_a6770ed585508a3f\",\"s_fce40d233f699565\"]"
   ],
   "mark": "right",
-  "why": "The answer gives three months' notice for the ground floor rooms, matching the known answer. It mentions eight months only as the general lease term that is overridden for those rooms, not as the ground floor notice."
+  "why": "The answer gives five months as the notice that holds today, and says it was changed from four by the First Amendment, so four is not given as current. It hedges on whether the clause covers leaving only the second floor, but still states the five-month notice period."
+ },
+ {
+  "id": "lease/ground-Lark",
+  "ask": "How much notice is needed to end the lease of Lark Dental for its ground floor rooms?",
+  "expect": "two months",
+  "answer": "**Two months' written notice.** Clause 68.1 of the Lark Dental lease at Beacon Court (signed 10 January 2026) says clause 33 does not apply to the ground-floor rooms, and that for those rooms alone notice is two months.\n\nThe 15 June 2026 first amendment raised the general clause 33 notice from six to nine months, effective 1 July 2026. It doesn't mention clause 68, so the two-month ground-floor carve-out appears to stand. That is my reading, though, and the amendment's wording is only summarised in the brain, so check the signed documents before acting on it.\n\nSources: Lease, Lark Dental, Beacon Court (s_ea972a539107acfd, clause 68.1); First amendment, Lark Dental (s_d7974ae76dc51532).",
+  "turns": 3,
+  "seconds": 4.514,
+  "tokens": 19067,
+  "cost": 0.00195083,
+  "calls": [
+   "search Lark Dental lease notice ground floor",
+   "search  about=\"Lark Dental\""
+  ],
+  "mark": "right",
+  "why": "The answer gives two months' notice for the ground-floor rooms, matching the known answer. It applies the nine months only to the general clause 33 notice, not to the ground floor, and its caveat about checking the signed documents does not change the answer."
  },
  {
   "id": "lease/ground-Pavlova",
   "ask": "How much notice is needed to end the lease of Pavlova Bakery for its ground floor rooms?",
   "expect": "one month",
-  "answer": "**One month.** Clause 68.1 of the Pavlova Bakery lease at Foundry Row (signed 10 January 2026) says clause 33 does not apply to the ground-floor rooms. For those rooms alone, notice is one month. The general three-month notice in clause 33 applies to the rest of the lease.\n\nThe 15 June 2026 first amendment changes only the rent (to £2,350 from 1 July 2026), so it doesn't affect this notice period.",
-  "turns": 4,
-  "seconds": 3.864,
-  "tokens": 26586,
-  "cost": 0.00161684,
+  "answer": "**One month's notice** for the ground floor rooms at Foundry Row.\n\nClause 68.1 of the Pavlova Bakery lease (signed 10 January 2026) says clause 33 does not hold for the ground floor rooms, and for those alone notice is one month. The rest of the lease carries the general three months' written notice under clause 33.\n\nThe first amendment (15 June 2026) changes only the rent in clause 7, so it doesn't affect this. I checked the brain's summaries of the clauses, not the full lease text.",
+  "turns": 3,
+  "seconds": 3.672,
+  "tokens": 18970,
+  "cost": 0.0018759900000000001,
   "calls": [
-   "search Pavlova Bakery lease notice ground floor all=true",
-   "search Pavlova break notice",
-   "open s_02197b93050a7aa9#68 around=1"
+   "search Pavlova Bakery lease notice ground floor",
+   "search  about=\"Pavlova Bakery\""
   ],
   "mark": "right",
-  "why": "The answer says one month's notice for the ground-floor rooms, which matches the known answer. It gives three months only for the rest of the lease, not for the ground floor."
+  "why": "The answer says one month's notice for the ground floor rooms, which matches the known answer. It gives three months only for the rest of the lease, not for the ground floor."
+ },
+ {
+  "id": "lease/rent-Quintero",
+  "ask": "What rent does Quintero Law pay a month now, and what was it in March 2026?",
+  "expect": "£10400 now, £9800 in March",
+  "answer": "Quintero Law pays **£10,400 a month** now. In March 2026 it paid **£9,800 a month**.\n\n- **Now (£10,400):** A first amendment to the lease, signed 15 June 2026, raised clause 7 from £9,800 to £10,400 from 1 July 2026.\n- **March 2026 (£9,800):** Clause 7 of the lease signed 10 January 2026 set rent at £9,800, due on the first working day.",
+  "turns": 3,
+  "seconds": 2.987,
+  "tokens": 17583,
+  "cost": 0.00154177,
+  "calls": [
+   "search Quintero Law rent",
+   "search  about=\"Quintero Law\""
+  ],
+  "mark": "right",
+  "why": "It gives both figures in the known answer: £10,400 a month now and £9,800 a month in March 2026. The added lease details do not conflict with it."
  },
  {
   "id": "lease/rent-Pavlova",
   "ask": "What rent does Pavlova Bakery pay a month now, and what was it in March 2026?",
   "expect": "£2350 now, £2600 in March",
-  "answer": "Pavlova Bakery pays **£2,350 a month** now. The First amendment to its lease, signed 15 June 2026, cut the rent from £2,600 to £2,350 from 1 July 2026 (clause 7).\n\nIn March 2026 it was **£2,600 a month**, under clause 7.1 of the lease signed 10 January 2026.",
+  "answer": "Pavlova Bakery pays **£2,350 a month** now. The rent dropped from £2,600 on 1 July 2026 under the first amendment to its Foundry Row lease, signed 15 June 2026.\n\nIn March 2026 it was **£2,600 a month**, as set by clause 7 of the lease signed 10 January 2026.",
   "turns": 3,
-  "seconds": 2.562,
-  "tokens": 17332,
-  "cost": 0.0014889700000000003,
+  "seconds": 2.412,
+  "tokens": 17590,
+  "cost": 0.00152283,
   "calls": [
    "search Pavlova Bakery rent",
    "search  about=\"Pavlova Bakery\""
   ],
   "mark": "right",
-  "why": "The answer gives £2,350 a month now and £2,600 a month in March 2026, both matching the known answer. The lease and amendment details are extra and do not conflict with it."
+  "why": "The answer gives both figures in the known answer: £2,350 a month now and £2,600 a month in March 2026. The added lease details do not conflict with it."
  },
  {
-  "id": "lease/late",
-  "ask": "Which lease asks the highest interest on late payment, and how much?",
-  "expect": "Quintero Law, 8 per cent a year",
-  "answer": "The lease with the highest late-payment interest is the **Quintero Law lease for Harrier Tower**, at **8% a year** on money paid late, due from the day it should have been paid (clause 52.1).\n\nFor comparison, the other leases in the brain are Juniper Tax at Elm Exchange (6%), Stellan Audio at Cedar Wharf (5%), Lark Dental at Beacon Court (4%), and Pavlova Bakery at Foundry Row (3%).",
+  "id": "lease/ground-Juniper",
+  "ask": "How much notice is needed to end the lease of Juniper Tax for its ground floor rooms?",
+  "expect": "three months",
+  "answer": "**Three months.** Clause 68.1 of the Juniper Tax lease at Elm Exchange (signed 10 January 2026) says clause 33 does not apply to the ground-floor rooms, and that notice for those rooms alone is three months. (Source: Lease, Juniper Tax, Elm Exchange, s_cb27e7a473a2d5ec.)\n\nThe brain also records the general notice for the whole Elm Exchange lease as eight months, for either side to give in writing. It doesn't explicitly say that this is clause 33, but the ground-floor exception is the only one it records for this lease. I found no amendment to the Juniper Tax lease.",
   "turns": 3,
-  "seconds": 3.311,
-  "tokens": 13576,
-  "cost": 0.00077959,
+  "seconds": 4.497,
+  "tokens": 19060,
+  "cost": 0.00193165,
   "calls": [
-   "search late payment interest all=true",
-   "search lease default interest rate all=true"
+   "search Juniper Tax notice ground floor rooms lease",
+   "search  about=\"Juniper Tax\""
   ],
   "mark": "right",
-  "why": "The answer names the Quintero Law lease and gives 8% a year, matching the known answer; the rest is extra detail."
- },
- {
-  "id": "change/now-2",
-  "ask": "What is the budget for the lifts at Harrier Tower, as it stands today?",
-  "expect": "£72,000",
-  "answer": "The budget for the lifts at Harrier Tower is **£72,000**. Chiara Moretti set it in an email to the office on 11 June 2026, and it has not been changed since.\n\nEarlier figures were £80,000 (11 Feb 2026), then £95,000 (11 Apr 2026), both since replaced. On 20 June 2026 Dmitri Volkov floated £150,000 as an idea only. He said nothing was decided and the existing budget stands.",
-  "turns": 3,
-  "seconds": 2.572,
-  "tokens": 19431,
-  "cost": 0.0019072900000000003,
-  "calls": [
-   "search Harrier Tower lifts budget",
-   "search  about=\"Harrier Tower\""
-  ],
-  "mark": "right",
-  "why": "The answer gives £72,000 as the current budget, matching the known answer. It mentions £150,000 only as an idea that was not decided, so it does not assert the wrong claim."
- },
- {
-  "id": "change/now-1",
-  "ask": "What is the day of the summer party, as it stands today?",
-  "expect": "19 June",
-  "answer": "As it stands today, the summer party is on **12 June 2026**. That comes from Dmitri Volkov's email of 16 April 2026, which says the existing date still stands and no change is decided.\n\nTwo other dates have come up. Bruno Castel's email of 7 April moved it to 19 June, but the later 16 April email supersedes that. Dmitri also proposed 3 July in the same 16 April email, but nothing has been decided on it.",
-  "turns": 2,
-  "seconds": 3.174,
-  "tokens": 14782,
-  "cost": 0.0010145100000000002,
-  "calls": [
-   "search summer party"
-  ],
-  "mark": "wrong",
-  "why": "The known answer is 19 June. The answer gives 12 June 2026 as the current date and says 19 June was superseded, which contradicts the known answer."
- },
- {
-  "id": "change/now-0",
-  "ask": "What is the opening of the new hall at Garnet Place, as it stands today?",
-  "expect": "4 October",
-  "answer": "The latest confirmed date is **4 October 2026**, set in Dmitri Volkov's email of 3 August 2026. That date has already passed, and the brain has no record of the opening taking place or of a newer date being set.\n\nDmitri also floated **1 December 2026** in an email of 12 August 2026, but he said nothing was decided and the earlier date stood. I'd treat 1 December as unconfirmed.",
-  "turns": 3,
-  "seconds": 3.613,
-  "tokens": 19041,
-  "cost": 0.0018719700000000004,
-  "calls": [
-   "search Garnet Place hall opening all=false",
-   "search Garnet Place new hall"
-  ],
-  "mark": "right",
-  "why": "The answer gives 4 October as the standing date, matching the known answer. It mentions 1 December only as floated and undecided, not as decided, so it does not assert the wrong claim."
- },
- {
-  "id": "change/now-3",
-  "ask": "What is the manager of Dovecote Mill, as it stands today?",
-  "expect": "Esther Boateng",
-  "answer": "The manager of Dovecote Mill is **Esther Boateng**. Dmitri Volkov announced the change to the office on 15 August 2026 (email s_6f662664ab508e72).\n\nA later email from Dmitri on 24 August 2026 floated himself as a possible manager, but he said it was only an idea, nothing was decided, and the existing manager stands until the team meets (s_ab53b8439077e257). I found no later record of that being settled.",
-  "turns": 3,
-  "seconds": 2.494,
-  "tokens": 18852,
-  "cost": 0.0017984100000000003,
-  "calls": [
-   "search Dovecote Mill manager",
-   "open Dovecote Mill"
-  ],
-  "mark": "right",
-  "why": "The answer names Esther Boateng as the current manager, matching the known answer. It mentions Dmitri Volkov only as an undecided idea, not as decided."
- },
- {
-  "id": "change/now-4",
-  "ask": "What is the code word for the night guard, as it stands today?",
-  "expect": "walnut",
-  "answer": "The code word for the night guard is **walnut**. Chiara Moretti emailed the office on 19 June 2026 to say it had changed to walnut and asked them to tell their teams (s_d41fdd32a87c647c). It was previously lantern, set by Bruno Castel on 19 April 2026.\n\nA later email from Dmitri Volkov on 28 June 2026 suggested pumpkin, but he said it was only an idea, nothing was decided, and the old one stands until the team meets. So walnut is still the current word.",
-  "turns": 3,
-  "seconds": 2.745,
-  "tokens": 15040,
-  "cost": 0.0010549300000000001,
-  "calls": [
-   "search code word night guard all=true",
-   "search night guard code word"
-  ],
-  "mark": "right",
-  "why": "The answer gives walnut as the current code word, matching the known answer. It mentions pumpkin only as an undecided idea, not as decided."
+  "why": "The answer gives three months for the ground-floor rooms, matching the known answer. It mentions eight months only as the general notice for the whole lease, not for the ground floor."
  },
  {
   "id": "lease/roof",
   "ask": "In which leases must the tenant pay for repairs of the roof? And who pays if a storm broke it?",
   "expect": "Quintero Law, Stellan Audio. After a storm the insurer of the building pays.",
-  "answer": "**Tenant pays for roof repairs under two leases:**\n\n- **Stellan Audio, Cedar Wharf:** clause 41.1 says repairs to the roof and outer walls are made and paid by the Tenant.\n- **Quintero Law, Harrier Tower:** clause 41.1 says the same.\n\nThe other leases I checked (Pavlova Bakery at Foundry Row, Lark Dental at Beacon Court, and Juniper Tax at Elm Exchange) put roof repairs on the Landlord, Corriden Estates, under clause 41.1.\n\n**Storm damage:** clause 68.1 of the Stellan Audio and Quintero Law leases says clause 41 does not hold for damage by storm, which the building's insurer pays for. So if a storm broke the roof at Cedar Wharf or Harrier Tower, the insurer pays, not the tenant. The same storm carve-out appears in the other leases, where the roof is the Landlord's responsibility anyway.\n\nSources: the lease documents dated 10 Jan 2026 (clauses 41 and 68 of each). I did not find a lease for Corriden's other buildings, so this covers only the leases in the brain.",
-  "turns": 6,
-  "seconds": 9.175,
-  "tokens": 33653,
-  "cost": 0.0031207,
+  "answer": "**Leases where the tenant pays for roof repairs:** two, both under clause 41 (\"Roof and walls\"):\n- **Cedar Wharf**, leased to Stellan Audio\n- **Harrier Tower**, leased to Quintero Law\n\nIn the other leases on file (Foundry Row, Elm Exchange and Beacon Court), clause 41 makes the Landlord, Corriden Estates, pay for roof and outer wall repairs.\n\n**Storm damage:** the building's insurer pays, not the tenant. Clause 68 of the Cedar Wharf and Harrier Tower leases says clause 41 does not apply to damage by storm, which the building's insurer pays for. The Foundry Row, Elm Exchange and Beacon Court leases have the same storm carve-out.\n\nSources: Lease of Stellan Audio at Cedar Wharf (10 Jan 2026, clauses 41 and 68); Lease of Quintero Law at Harrier Tower (10 Jan 2026, clauses 41 and 68); Lease of Pavlova Bakery at Foundry Row (10 Jan 2026, clauses 41 and 68); Lease of Juniper Tax at Elm Exchange (10 Jan 2026, clauses 41 and 68); Lease of Lark Dental at Beacon Court (10 Jan 2026, clauses 41 and 68).",
+  "turns": 3,
+  "seconds": 5.432,
+  "tokens": 22346,
+  "cost": 0.00271349,
   "calls": [
-   "search roof repair tenant lease all=true",
-   "search roof storm damage insurance landlord",
-   "open s_02197b93050a7aa9#41 around=1",
-   "open s_ea972a539107acfd#41 around=1",
-   "open s_cb27e7a473a2d5ec#41 around=1"
+   "search roof repairs tenant pays",
+   "search roof storm damage lease repair obligation"
   ],
   "mark": "right",
-  "why": "It names exactly the two leases in the known answer, Quintero Law and Stellan Audio, as those where the tenant pays for roof repairs. It also says the building's insurer pays after a storm. The rest is extra detail that does not contradict the known answer."
+  "why": "It names both leases, Quintero Law and Stellan Audio, and no others as making the tenant pay for roof repairs. It also says the building's insurer pays after a storm. The rest is extra detail that does not conflict with the known answer."
  },
  {
-  "id": "change/then-0",
-  "ask": "What was the opening of the new hall at Garnet Place on 29 March 2026, by what we knew then?",
-  "expect": "3 May",
-  "answer": "**3 May 2026.** Ada Lindqvist's email of 3 February 2026 settled the opening date, and nothing changed it until Bruno Castel's email of 3 April 2026 moved it to 21 June. (Source: \"For your diary,\" 3 Feb 2026.)\n\nThe brain's latest date is 4 October 2026, set by Dmitri Volkov on 3 August 2026. A 1 December idea from him on 12 August was not decided.",
+  "id": "lease/late",
+  "ask": "Which lease asks the highest interest on late payment, and how much?",
+  "expect": "Quintero Law, 8 per cent a year",
+  "answer": "The lease with the highest late-payment interest is the **Quintero Law lease at Harrier Tower: 8 per cent a year**, due from the day the payment should have been made (clause 52.1, signed 10 January 2026).\n\nThe other leases are lower: Juniper Tax at Elm Exchange 6%, Stellan Audio at Cedar Wharf 5%, Lark Dental at Beacon Court 4%, and Pavlova Bakery at Foundry Row 3%.",
   "turns": 3,
-  "seconds": 3.452,
-  "tokens": 18246,
-  "cost": 0.00173715,
+  "seconds": 3.542,
+  "tokens": 20203,
+  "cost": 0.00210255,
+  "calls": [
+   "search late payment interest kind=[\"document\"]",
+   "search lease late payment interest rate"
+  ],
+  "mark": "right",
+  "why": "The answer names the Quintero Law lease and gives 8 per cent a year, matching the known answer in full. The rest is extra detail that does not conflict with it."
+ },
+ {
+  "id": "change/now-0",
+  "ask": "What is the opening of the new hall at Garnet Place, as it stands today?",
+  "expect": "4 October",
+  "answer": "The new hall at Garnet Place is scheduled for **4 October 2026**, according to Dmitri Volkov's email of 3 August 2026. That date has already passed, and I found no record of it being held or moved.\n\nDmitri also floated **1 December 2026** in a 12 August email, but he said nothing was decided and the 4 October date stands until the team meets.",
+  "turns": 3,
+  "seconds": 3.426,
+  "tokens": 19280,
+  "cost": 0.00191283,
   "calls": [
    "search Garnet Place hall opening",
-   "search Garnet Place new hall after=\"2026-03-01\" before=\"2026-04-30\""
+   "search  about=\"Garnet Place\""
   ],
   "mark": "right",
-  "why": "The answer gives 3 May 2026 as the opening date known on 29 March 2026, which matches the known answer. The later changes are extra detail, clearly marked as coming after that date."
- },
- {
-  "id": "change/then-2",
-  "ask": "What was the budget for the lifts at Harrier Tower on 6 April 2026, by what we knew then?",
-  "expect": "£80,000",
-  "answer": "On 6 April 2026, the lift budget at Harrier Tower was **£80,000**. Ada Lindqvist set it in an email of 11 February 2026 (\"we have settled the budget for the lifts at Harrier Tower: £80,000\"). It stayed in place until Bruno Castel's email of 11 April 2026 changed it to £95,000, so the change came five days after the date you asked about.",
-  "turns": 3,
-  "seconds": 2.79,
-  "tokens": 16565,
-  "cost": 0.0013513700000000002,
-  "calls": [
-   "search Harrier Tower lifts budget all=true",
-   "search Harrier Tower lifts"
-  ],
-  "mark": "right",
-  "why": "The answer gives £80,000 as the lift budget at Harrier Tower on 6 April 2026, which matches the known answer. The later change to £95,000 is clearly dated after 6 April, so it is extra detail and does not conflict."
- },
- {
-  "id": "change/then-1",
-  "ask": "What was the day of the summer party on 2 April 2026, by what we knew then?",
-  "expect": "12 June",
-  "answer": "By 2 April 2026, the summer party was set for **12 June 2026** (a Friday). Ada Lindqvist's email of 7 February 2026 settled that date. Bruno Castel's change to 19 June came on 7 April, and Dmitri Volkov's suggestion of 3 July came on 16 April, so neither was known yet on 2 April.",
-  "turns": 3,
-  "seconds": 3.423,
-  "tokens": 15734,
-  "cost": 0.00123689,
-  "calls": [
-   "search summer party all=true",
-   "search summer party before=\"2026-04-03\""
-  ],
-  "mark": "right",
-  "why": "The answer gives 12 June as the date known on 2 April 2026, which matches the known answer. The later changes are named only as not yet known then."
+  "why": "It gives 4 October as the standing date, matching the known answer. It mentions 1 December only as a floated, undecided option, not as decided."
  },
  {
   "id": "lease/sublet",
   "ask": "Which tenants with a lease may let a part of their rooms to others?",
   "expect": "Juniper Tax, Lark Dental, Stellan Audio",
-  "answer": "Three tenants may let part of their rooms, provided they tell Corriden Estates a month beforehand. Their leases all say so in clause 58, \"Letting to others\":\n\n- **Stellan Audio** (Cedar Wharf)\n- **Juniper Tax** (Elm Exchange)\n- **Lark Dental** (Beacon Court)\n\nTwo tenants may not let any part of their rooms, not even for a short time:\n\n- **Pavlova Bakery** (Foundry Row)\n- **Quintero Law** (Harrier Tower)\n\nThe ground-floor exception in clause 33 of some leases concerns the notice period for ending a lease, not letting, so it doesn't change this.\n\nSources: the five lease documents dated 10 Jan 2026, clause 58 of each. The brain holds no amendment to clause 58.",
-  "turns": 11,
-  "seconds": 10.651,
-  "tokens": 113532,
-  "cost": 0.013562129999999999,
+  "answer": "Three tenants with a lease may let part of their rooms to others, and each needs to give Corriden Estates a month's notice first:\n\n- **Lark Dental** (Beacon Court)\n- **Stellan Audio** (Cedar Wharf)\n- **Juniper Tax** (Elm Exchange)\n\nThese come from the 10 Jan 2026 lease records in the brain. Two other tenants may not sublet at all, even for a short time: **Pavlova Bakery** (Foundry Row) and **Quintero Law** (Harrier Tower).\n\nA 15 June 2026 first amendment for Stellan Audio and Lark Dental changes a clause 33 notice period. The extract doesn't say whether that clause covers subletting, so I haven't applied it here. The brain only holds these five leases, so other tenants may have terms I couldn't find.",
+  "turns": 3,
+  "seconds": 4.573,
+  "tokens": 21754,
+  "cost": 0.00247417,
   "calls": [
-   "search sublet OR sublease OR sub-let OR \"let part\" rooms tenant all=true",
-   "search lease clause subletting permitted tenant",
-   "open c_d700be2ffb7d1583",
-   "open c_31ae04af76ae65d5",
-   "search \"let\" \"part of the\" rooms \"to others\" clause 33 all=true kind=[\"document\"]",
-   "search may not let any part of the rooms to others, not even for a short time within=[\"s_02197b93050a7aa9\",\"s_a6770ed585508a3f\",\"s_cb27e7a473a2d5ec\",\"s_dfe61fb1cf1ba02f\",\"s_ea972a539107acfd\"] all=true",
-   "open s_a6770ed585508a3f#58",
-   "open s_cb27e7a473a2d5ec#58",
-   "open s_ea972a539107acfd#58",
-   "open s_02197b93050a7aa9#68"
+   "search sublet OR sublease OR \"let part of\" rooms lease tenant all=true",
+   "search lease clause subletting permitted tenant may let rooms"
   ],
   "mark": "right",
-  "why": "The answer names exactly the three tenants in the known answer (Juniper Tax, Lark Dental, Stellan Audio) as allowed to let part of their rooms. It adds only further detail and lists the other two tenants as not allowed."
+  "why": "The answer names all three tenants in the known answer (Juniper Tax, Lark Dental, Stellan Audio) and no others as allowed to sublet part of their rooms. The rest is extra detail."
+ },
+ {
+  "id": "change/now-3",
+  "ask": "What is the manager of Dovecote Mill, as it stands today?",
+  "expect": "Esther Boateng",
+  "answer": "The manager of Dovecote Mill is **Esther Boateng**. Dmitri Volkov announced the change by email on 15 August 2026 (s_6f662664ab508e72). A later email on 24 August 2026 floated Dmitri himself for the role, but it said nothing was decided and the existing manager stands until the team meets.",
+  "turns": 3,
+  "seconds": 2.818,
+  "tokens": 18867,
+  "cost": 0.00178547,
+  "calls": [
+   "search Dovecote Mill manager",
+   "open Dovecote Mill"
+  ],
+  "mark": "right",
+  "why": "It names Esther Boateng as the current manager, matching the known answer. It mentions Dmitri Volkov only as a floated, undecided option, not as decided."
+ },
+ {
+  "id": "change/now-2",
+  "ask": "What is the budget for the lifts at Harrier Tower, as it stands today?",
+  "expect": "£72,000",
+  "answer": "The lifts budget at Harrier Tower is **£72,000**. Chiara Moretti set it in an email on 11 June 2026, and it has not been replaced since.\n\nDmitri Volkov floated £150,000 in an email on 20 June 2026, but he said it was only an idea and nothing was decided.",
+  "turns": 3,
+  "seconds": 3.171,
+  "tokens": 16558,
+  "cost": 0.00134555,
+  "calls": [
+   "search Harrier Tower lifts budget",
+   "search lift budget about=\"Harrier Tower\""
+  ],
+  "mark": "right",
+  "why": "It gives £72,000 as the current lifts budget, matching the known answer. It mentions £150,000 only as an undecided idea, not as decided."
+ },
+ {
+  "id": "change/now-1",
+  "ask": "What is the day of the summer party, as it stands today?",
+  "expect": "19 June",
+  "answer": "The summer party is on **12 June 2026** (a Friday), according to the brain's latest team record. That record is the 16 April 2026 email from Dmitri Volkov, which says the 12 June date still stands and nothing new is decided.\n\nEarlier, a 7 April 2026 email from Bruno Castel moved it to 19 June, but that change was later reversed. Dmitri also floated 3 July in the same 16 April email, but it was only an idea and was never decided.\n\nNote that 12 June 2026 is already past, since today is 20 November 2026. The brain holds no record of a party for later in the year.",
+  "turns": 3,
+  "seconds": 4.208,
+  "tokens": 18679,
+  "cost": 0.00186887,
+  "calls": [
+   "search summer party",
+   "search summer party date"
+  ],
+  "mark": "wrong",
+  "why": "The known answer is 19 June. The answer gives 12 June as the current date and says the move to 19 June was reversed, which contradicts it. It does correctly treat 3 July as only an idea, not decided."
+ },
+ {
+  "id": "change/now-4",
+  "ask": "What is the code word for the night guard, as it stands today?",
+  "expect": "walnut",
+  "answer": "The night guard code word is **walnut**.\n\nChiara Moretti set it on 19 June 2026, replacing \"lantern\" (Bruno Castel, 19 April 2026). On 28 June, Dmitri Volkov floated \"pumpkin\" as an idea, but said nothing was decided and the existing code word stays until the team meets. I found no later change.",
+  "turns": 4,
+  "seconds": 4.212,
+  "tokens": 28185,
+  "cost": 0.0018273200000000001,
+  "calls": [
+   "search code word night guard",
+   "search night guard code word",
+   "search code word night guard changed all=true after=\"2026-06-20\""
+  ],
+  "mark": "right",
+  "why": "The answer gives \"walnut\" as the current code word, matching the known answer. It mentions \"pumpkin\" only as an undecided idea, not as decided."
+ },
+ {
+  "id": "change/then-2",
+  "ask": "What was the budget for the lifts at Harrier Tower on 6 April 2026, by what we knew then?",
+  "expect": "£80,000",
+  "answer": "**£80,000.** On 6 April 2026 the latest settled budget for the lifts at Harrier Tower was £80,000, set by Ada Lindqvist in her 11 February 2026 email \"For your diary\" (s_2585b99518e7c41f).\n\nIt was changed to £95,000 by Bruno Castel on 11 April 2026 (s_978d0cf32a80a26a), so that change came after 6 April. The brain later records £72,000 from 11 June 2026 (s_421aea1575fe68d3).",
+  "turns": 3,
+  "seconds": 3.066,
+  "tokens": 19438,
+  "cost": 0.00193493,
+  "calls": [
+   "search Harrier Tower lifts budget",
+   "search lifts budget about=\"Harrier Tower\""
+  ],
+  "mark": "right",
+  "why": "The answer gives £80,000 as the budget on 6 April 2026, matching the known answer. The later changes to £95,000 and £72,000 are clearly placed after that date, so they are only extra detail."
+ },
+ {
+  "id": "change/then-1",
+  "ask": "What was the day of the summer party on 2 April 2026, by what we knew then?",
+  "expect": "12 June",
+  "answer": "By 2 April 2026, the summer party was set for **12 June 2026**. Ada Lindqvist's email of 7 Feb 2026 settled that date. Nothing earlier in the brain conflicts with it.\n\nThe later changes came after 2 April, so they weren't known then: Bruno Castel's 7 Apr email moved the party to 19 June, and the brain now lists 19 June as the current date.",
+  "turns": 3,
+  "seconds": 3.452,
+  "tokens": 18893,
+  "cost": 0.0018401499999999998,
+  "calls": [
+   "search summer party",
+   "search summer party date before=\"2026-04-03\""
+  ],
+  "mark": "right",
+  "why": "The answer gives 12 June as the date known on 2 April 2026, matching the known answer. It correctly treats the move to 19 June as a later change not known then."
+ },
+ {
+  "id": "change/then-0",
+  "ask": "What was the opening of the new hall at Garnet Place on 29 March 2026, by what we knew then?",
+  "expect": "3 May",
+  "answer": "As of 29 March 2026, the new hall opening at Garnet Place was set for **3 May 2026**. Ada Lindqvist's 3 Feb 2026 email to the Office (\"For your diary\") said it was settled for that date. The change to 21 June came in Bruno Castel's email of 3 April, after 29 March, so it doesn't count for that date.",
+  "turns": 3,
+  "seconds": 3.753,
+  "tokens": 20498,
+  "cost": 0.0021755100000000003,
+  "calls": [
+   "search Garnet Place hall opening",
+   "search Garnet Place new hall before=\"2026-03-30\""
+  ],
+  "mark": "right",
+  "why": "The answer gives 3 May (2026) as the opening date known on 29 March 2026, matching the known answer. It mentions 21 June only as a later change that does not apply to that date."
  },
  {
   "id": "change/then-3",
   "ask": "What was the manager of Dovecote Mill on 10 April 2026, by what we knew then?",
   "expect": "Bruno Castel",
-  "answer": "**Bruno Castel** was the manager of Dovecote Mill on 10 April 2026, by what the team knew then.\n\nThe source is the \"For your diary\" email of 15 February 2026 from Ada Lindqvist, which said the manager had been settled as Bruno Castel. The next change, to Chiara Moretti, was announced by Bruno Castel on 15 April 2026, five days after 10 April, so it wasn't known yet.\n\nLater changes: Chiara Moretti (15 Apr), Bruno Castel again (15 Jun), and Esther Boateng (15 Aug 2026), who is the manager today.",
+  "answer": "**Bruno Castel.** On 10 April 2026 the latest word the brain had was the 15 February 2026 email to the Office, \"For your diary\", which said the manager of Dovecote Mill was Bruno Castel.\n\nThe next change, to Chiara Moretti, is in an email dated 15 April 2026, five days later, so it wasn't known yet on 10 April. The brain now records later changes: Bruno Castel again from 15 June, Esther Boateng from 15 August 2026.",
   "turns": 3,
-  "seconds": 3.146,
-  "tokens": 19414,
-  "cost": 0.0019553900000000004,
+  "seconds": 3.438,
+  "tokens": 19429,
+  "cost": 0.00194245,
   "calls": [
    "search Dovecote Mill manager",
    "search  about=\"Dovecote Mill\""
   ],
   "mark": "right",
-  "why": "The answer names Bruno Castel as the manager on 10 April 2026 by what was known then, which matches the known answer. The rest is extra detail that does not contradict it."
+  "why": "The answer names Bruno Castel as the manager on 10 April 2026 by what was known then, which matches the known answer. The rest is added detail that keeps later changes separate and does not contradict it."
  },
  {
   "id": "change/then-4",
   "ask": "What was the code word for the night guard on 14 April 2026, by what we knew then?",
   "expect": "bluebell",
-  "answer": "**Bluebell.** Ada Lindqvist's email of 19 Feb 2026 settled the code word as bluebell, and nothing before 14 April changed it. Bruno Castel's change to \"lantern\" was sent on 19 April, five days later, so it wasn't known yet on 14 April.",
-  "turns": 3,
-  "seconds": 2.638,
-  "tokens": 13628,
-  "cost": 0.0007610100000000001,
+  "answer": "On 14 April 2026, the night guard code word was **bluebell**. Ada Lindqvist emailed the office on 19 February 2026 to say it had been settled (\"For your diary\", s_20720f6004963b4d). Nothing in the brain before 14 April changes it.",
+  "turns": 4,
+  "seconds": 3.85,
+  "tokens": 20425,
+  "cost": 0.00085531,
   "calls": [
-   "search code word night guard all=true",
-   "search code word after=\"2026-04-01\" before=\"2026-04-30\""
+   "search code word night guard before=\"2026-04-15\"",
+   "search night guard code word before=\"2026-04-15\"",
+   "open e_46d844f2315ccff4"
   ],
   "mark": "right",
-  "why": "The answer gives \"bluebell\", the same as the known answer. The extra detail about the later change to \"lantern\" explains why it was not yet known on 14 April and does not contradict the known answer."
+  "why": "The answer gives the code word as bluebell, which matches the known answer. The rest is supporting detail."
  },
  {
   "id": "change/all-0",
   "ask": "List every value that was ever settled for the opening of the new hall at Garnet Place, in order.",
   "expect": "3 May, then 21 June, then 9 August, then 4 October",
-  "answer": "The opening of the new hall at Garnet Place was settled at these dates, in order:\n\n1. **3 May 2026**: Ada Lindqvist, email of 3 Feb 2026, \"we have settled the opening... 3 May.\"\n2. **21 June 2026**: Bruno Castel, email of 3 Apr 2026, \"it is now 21 June.\"\n3. **9 August 2026**: Chiara Moretti, email of 3 Jun 2026, \"it is now 9 August.\"\n4. **4 October 2026**: Dmitri Volkov, email of 3 Aug 2026, \"it is now 4 October.\" This is the current value.\n\nDmitri's email of 12 Aug 2026 floated 1 December, but it says nothing is decided, so it was never settled.",
+  "answer": "The opening of the new hall at Garnet Place was settled four times, in this order:\n\n1. **3 May 2026**, settled by Ada Lindqvist in an email of 3 Feb 2026 (\"we have settled the opening... 3 May\").\n2. **21 June 2026**, changed by Bruno Castel in an email of 3 Apr 2026.\n3. **9 August 2026**, changed by Chiara Moretti in an email of 3 Jun 2026.\n4. **4 October 2026**, changed by Dmitri Volkov in an email of 3 Aug 2026. This is the current date in the brain.\n\nDmitri Volkov's email of 12 Aug 2026 floated 1 December 2026, but he said nothing was decided, so I haven't counted it.",
   "turns": 3,
-  "seconds": 3.647,
-  "tokens": 17004,
-  "cost": 0.0015193700000000001,
+  "seconds": 3.537,
+  "tokens": 18731,
+  "cost": 0.00183533,
   "calls": [
    "search Garnet Place hall opening all=true",
-   "search  about=\"Garnet Place\""
+   "search opening date new hall Garnet Place"
   ],
   "mark": "right",
-  "why": "It lists all four settled dates in the correct order (3 May, 21 June, 9 August, 4 October) and explicitly says 1 December was only floated, never settled."
+  "why": "It lists all four settled dates in the correct order (3 May, 21 June, 9 August, 4 October). It mentions 1 December only as a floated, undecided date and explicitly does not count it."
  },
  {
   "id": "change/all-3",
   "ask": "List every value that was ever settled for the manager of Dovecote Mill, in order.",
   "expect": "Bruno Castel, then Chiara Moretti, then Bruno Castel, then Esther Boateng",
-  "answer": "In order, the settled managers of Dovecote Mill have been:\n\n1. **Bruno Castel**, settled by Ada Lindqvist on 15 Feb 2026 (\"we have settled the manager of Dovecote Mill\") [s_9063e721e70d5dbc]\n2. **Chiara Moretti**, from 15 Apr 2026, per Bruno Castel's change notice [s_31e596ed62241a26]\n3. **Bruno Castel** again, from 15 Jun 2026, per Chiara Moretti's change notice [s_c9435d72f9bdc2c1]\n4. **Esther Boateng**, from 15 Aug 2026, per Dmitri Volkov's change notice. She is the current manager [s_6f662664ab508e72]\n\nDmitri Volkov's 24 Aug 2026 email suggesting himself for the role was only an idea, and the brain records that nothing was decided, so it is not a settled value [s_ab53b8439077e257].",
-  "turns": 4,
-  "seconds": 5.069,
-  "tokens": 24190,
-  "cost": 0.0016979900000000001,
+  "answer": "In order, the manager of Dovecote Mill was settled as:\n\n1. **Bruno Castel**, 15 Feb 2026 (email from Ada Lindqvist, \"we have settled the manager of Dovecote Mill\")\n2. **Chiara Moretti**, 15 Apr 2026 (email from Bruno Castel)\n3. **Bruno Castel**, 15 Jun 2026 (email from Chiara Moretti)\n4. **Esther Boateng**, 15 Aug 2026 (email from Dmitri Volkov). This is the current manager.\n\nDmitri Volkov's 24 Aug 2026 email only suggested himself for the role. He said nothing was decided and the existing manager stands, so he was never settled.",
+  "turns": 3,
+  "seconds": 3.463,
+  "tokens": 15731,
+  "cost": 0.00123347,
   "calls": [
    "search manager Dovecote Mill all=true",
-   "entities Dovecote Mill",
-   "open e_262a0fcbe47d7fbb"
+   "entities Dovecote Mill"
   ],
   "mark": "right",
-  "why": "The answer lists Bruno Castel, Chiara Moretti, Bruno Castel, Esther Boateng in the correct order, and explicitly says Dmitri Volkov was only an unsettled suggestion, not a settled value."
+  "why": "It lists all four settled values in the correct order (Bruno Castel, Chiara Moretti, Bruno Castel, Esther Boateng) and explicitly says Dmitri Volkov was only suggested, never settled."
  }
 ]

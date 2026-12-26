@@ -80,11 +80,18 @@ On 252 questions about 1,000 real emails, an agent with facts got fewer right th
 
 A label says whom or what a part of a document is about. It does not say what is true. So it needs no joining of facts, no "which is newest", and costs a third of the tokens of facts and a tenth of the time.
 
-- **What labels win:** lists that must be complete. 12 and 13 of 16 right, against 7 and 10 with search only and 10 with facts. With kinds that an owner defined, all 16 ([README](../README.md#search-labels-or-facts)).
-- **What they do not win:** questions that one document answers. There search alone is level, on chats and on mail.
+- **What labels win:** lists by a kind that an owner defined. All 16 of 16 right in both runs, against 8 to 13 for everything else ([README](../README.md#search-labels-or-facts)). With only the usual kinds, people and companies, labels are level with search.
+- **What they do not win:** questions that one document answers. There search alone is as good or better.
 - **Finding everything** is counted in SQL, not by the agent: a total, pages, how many documents hold only some of the words, and which sources are not labelled yet. An agent that sees "10 shown" stops at ten.
-- **A section list instead of more searching.** An agent looked for "terminate" in a lease whose clause says "Ending". A search inside a long document now also shows what its sections are called. With labels, leases went from 11 or 12 of 13 right to 12 or 13. With search only it changed nothing we could measure.
-- **What is lost without facts:** history of a value, and nicknames that only a model reading several mails would join.
+- **What is lost without facts:** the history of a value.
+
+### What a small agent does with a new tool
+
+Each of these made search better on one test and worse on another, the firm's 152 questions, where it fell from 92.1 to 87.5. Three runs of the old code gave 89.5 to 92.1, so one run would not have been enough to tell. It is back at 90.1 to 91.4.
+
+- **It uses a new setting everywhere.** `all=true` was meant for lists and was set for 128 of 152 questions. The answer then stood somewhere in a list by date. Now the best passages stand above the list, so overuse does no harm.
+- **It trusts a filter.** `about` a name that nobody has put on a list was an error, and then a filter that hid the papers under a code name. Now an unknown name only adds words.
+- **A second part of one paper costs the place of another paper.** With a few long ones, 4 of 10 documents were left. Every document now gets its place first.
 
 *Would change it:* a test where a question can only be answered by joining what many documents say about one thing over time.
 
