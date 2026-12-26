@@ -110,23 +110,23 @@ describe('the kinds of label', () => {
 
 describe('one thing under several names', () => {
   it('is asked about in whatever order two of one name turn up', async () => {
-    const [first, short, other] = ['Edward Krapels <ek@esai.example>', 'Ed Krapels <ek@esai.example>', 'Edward Krapels <other@corvane.example>'];
+    const [first, short, other] = ['Edward Norrell <ek@esker.example>', 'Ed Norrell <ek@esker.example>', 'Edward Norrell <other@corvane.example>'];
     for (const order of [[first, short, other], [short, other, first], [other, short, first], [short, first, other], [other, first, short], [first, other, short]]) {
       const { brain, feed } = await told({});
       for (const [i, author] of order.entries()) { await feed(`Mail ${i}`, 'Hello.', { kind: 'email', author, to: ['Mei <mei@acme.example>'] }); await brain.tend(); }
-      expect([(await brain.entities({ type: 'person', words: 'krapels' })).map((e) => e.sources).sort((a, b) => a - b), (await brain.review()).length], order.join()).toEqual([[1, 2], 1]);
+      expect([(await brain.entities({ type: 'person', words: 'norrell' })).map((e) => e.sources).sort((a, b) => a - b), (await brain.review()).length], order.join()).toEqual([[1, 2], 1]);
     }
   });
   it('is one person by itself when the address is the same, and two when it is not', async () => {
-    const { brain, feed } = await told({ Notes: { labels: [label('person', 'Ed Krapels')] } });
-    await feed('Notes', 'Ed Krapels will speak.');
+    const { brain, feed } = await told({ Notes: { labels: [label('person', 'Ed Norrell')] } });
+    await feed('Notes', 'Ed Norrell will speak.');
     await brain.tend();
     const mail = (title: string, author: string) => feed(title, `About ${title}.`, { kind: 'email', author, to: ['Mei <mei@acme.example>'] });
-    await mail('First', 'Edward Krapels <ek@esai.example>');
-    await mail('Second', 'Ed Krapels <ek@esai.example>');
-    await mail('Third', 'Edward Krapels <other@corvane.example>');
+    await mail('First', 'Edward Norrell <ek@esker.example>');
+    await mail('Second', 'Ed Norrell <ek@esker.example>');
+    await mail('Third', 'Edward Norrell <other@corvane.example>');
     await brain.tend();
-    const all = (await brain.entities({ type: 'person', words: 'krapels' })).map((e) => [e.name, e.sources]);
+    const all = (await brain.entities({ type: 'person', words: 'norrell' })).map((e) => [e.name, e.sources]);
     // The note, which says only a name, is with the one who goes by it. The two addresses stay apart, and an owner is asked.
     expect(all).toHaveLength(2);
     expect(all.map(([, n]) => n)).toEqual([3, 1]);

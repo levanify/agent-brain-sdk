@@ -2,6 +2,8 @@
 
 Read [docs/design.md](docs/design.md) first: it says what was decided and why.
 
+To continue the work, start at [docs/handoff.md](docs/handoff.md): where it stands, what is undecided, what to do next. What was tried already, with the scores, is in [docs/experiments.md](docs/experiments.md). Add yours there, also when it did not help.
+
 ```bash
 pnpm typecheck && pnpm lint && pnpm test
 ```

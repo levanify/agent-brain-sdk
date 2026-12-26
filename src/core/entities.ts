@@ -24,7 +24,7 @@ export function nameKey(name: string): string {
 const PART = new Set(('company group firm business organisation organization corporation entity parent subsidiary borrower lender bank fund issuer seller buyer purchaser vendor supplier customer client '
   + 'investor shareholder founder owner partner manager management board team target expert analyst adviser advisor consultant contact party clinic hospital school agency department office tenant landlord lessor lessee licensor licensee guarantor contractor subcontractor employer employee insurer insured trustee building premises property site we us our they them you i me it a an the').split(' '));
 export const isPart = (key: string): boolean => key.split(' ').every((w) => PART.has(w) || w.length === 1 || /^\d+$/.test(w));
-/** An address that spells a name out, as a pattern for Postgres: zimin.lu@, lu_zimin@ and ziminlu2@ are Zimin Lu. Many mails carry nothing but the address. */
+/** An address that spells a name out, as a pattern for Postgres: rumi.tan@, tan_rumi@ and rumitan2@ are Rumi Tan. Many mails carry nothing but the address. */
 export function spelling(name: string): string | null {
   const own = nameKey(name).split(' ').filter((w) => w.length > 1);
   const [first, last] = [own[0], own.at(-1)];

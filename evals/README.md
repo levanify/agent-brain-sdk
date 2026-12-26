@@ -1,6 +1,6 @@
 # Test the brain again
 
-Every test we ran, what it needs and how to run it. **What we made is in this folder.** What others made is fetched by one command, always the same version, and checked.
+Every test we ran, what it needs and how to run it. **What we made is in this folder.** What others made is fetched by one command, always the same version, and checked. What we learned from them: [docs/experiments.md](../docs/experiments.md).
 
 ```bash
 pnpm install

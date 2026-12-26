@@ -1,0 +1,164 @@
+diff --git a/evals/agent.ts b/evals/agent.ts
+index 21cc4a2..6ade168 100644
+--- a/evals/agent.ts
++++ b/evals/agent.ts
+@@ -29,7 +29,7 @@ export async function ask(brain: { address: string; key: string }, question: str
+   if (!events.some((e) => e.type === 'system' && e.subtype === 'init' && e.tools?.includes('mcp__brain__search'))) throw new Error('The brain was not connected. Run this again to ask what is missing.');
+   const r = events.find((e) => e.type === 'result') as Out;
+   if (r.is_error || !r.result) throw new Error(r.result);
+-  const calls = events.flatMap((e) => (e.type === 'assistant' ? e.message.content : [])).flatMap((c) => (c.type === 'tool_use' ? [`${c.name.replace('mcp__brain__', '')} ${c.input.query ?? c.input.id ?? c.input.from ?? ''}`] : []));
++  const calls = events.flatMap((e) => (e.type === 'assistant' ? e.message.content : [])).flatMap((c) => (c.type === 'tool_use' ? [`${c.name.replace('mcp__brain__', '')} ${c.input.query ?? c.input.id ?? c.input.from ?? ''}${c.input.labels ? ` LABELS ${JSON.stringify(c.input.labels)}` : ''}`] : []));
+   const u = r.usage;
+   return { answer: r.result, turns: r.num_turns, seconds: r.duration_ms / 1000, tokens: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + u.output_tokens, cost: r.total_cost_usd, calls };
+ }
+diff --git a/src/core/brain.ts b/src/core/brain.ts
+index d3ade15..64de8eb 100644
+--- a/src/core/brain.ts
++++ b/src/core/brain.ts
+@@ -81,6 +81,10 @@ export class Brain {
+     return { brain: this.caller.brain, me: this.me, review, ...held, model: { organiser: this.models.organiser?.name ?? null, embedder: this.models.embedder?.name ?? null, calls, tokens, lastError: await lastError(this.db.admin, this.id) } };
+   }
+ 
++  labels(): Promise<string> { return this.in(async (sql) => {
++    const { rows } = await sql.query<{ key: string; v: string }>(`select k.key, v.value as v from chunk_notes n, jsonb_each(n.labels) k, jsonb_array_elements_text(k.value) v where n.brain_id = $1 group by 1, 2 order by count(*) desc`, [sql.brainId]);
++    return [...Map.groupBy(rows, (r) => r.key)].map(([k, v]) => `${k} (${v.slice(0, 12).map((x) => x.v).join(', ')}${v.length > 12 ? `, and ${v.length - 12} more` : ''})`).join('; ');
++  }); }
+   async search(raw: SearchInput): Promise<SearchResult> {
+     const q = SearchInput.parse(raw);
+     // Outside the transaction: a slow embedding server must not hold a database connection.
+diff --git a/src/core/feed.ts b/src/core/feed.ts
+index b8d5e1b..d0df52f 100644
+--- a/src/core/feed.ts
++++ b/src/core/feed.ts
+@@ -147,6 +147,13 @@ export async function index(sql: BrainSql, id: SourceId): Promise<void> {
+   const prefix = wordPrefix(sql.brainId);
+   const name = s.file_name && !s.title.includes(s.file_name) ? s.file_name : '';
+   const cut = passages(s.text);
++  const notes = new Map(process.env.LAB_NOTES ? (await sql.query<{ n: number; context: string; holds: string; labels: Record<string, string[]> }>('select n, context, holds, labels from chunk_notes where brain_id = $1 and source_id = $2', [sql.brainId, id])).rows.map((r) => [r.n, r]) : []);
++  for (const p of cut) {
++    const note = notes.get(p.n);
++    if (!note) continue;
++    const use = process.env.LAB_NOTES!;
++    p.heading = [p.heading, use.includes('c') && note.context, use.includes('h') && note.holds, use.includes('l') && Object.entries(note.labels).filter(([, v]) => v.length).map(([k, v]) => `${k}: ${v.join(', ')}`).join('; ')].filter(Boolean).join(' | ');
++  }
+   // A picture or a program holds no words, and is still found by its name.
+   const all = cut.length ? cut : [{ n: 0, heading: '', text: `[File "${s.file_name ?? s.title}". ${s.unread ?? 'It holds no text.'}]` }];
+   for (let from = 0; from < all.length; from += PART) {
+diff --git a/src/core/search.ts b/src/core/search.ts
+index f7b7ddc..d9b0999 100644
+--- a/src/core/search.ts
++++ b/src/core/search.ts
+@@ -61,6 +61,8 @@ export async function search(sql: BrainSql, q: Query, vector: number[] | null, e
+   const asked = words(q.query).slice(0, 200);
+   // The other names of what was asked about count as if they had been typed too, but not towards "was this answered".
+   const extra = words([...entities, ...await behind(sql, entities.map((e) => e.id))].flatMap((e) => [e.name, ...e.names]).join(' ')).filter((w) => !asked.includes(w));
++  // Lab: a list of other names, "Project Falcon=Veridane Diagnostics".
++  for (const pair of (process.env.LAB_ALIASES ?? '').split(';').filter(Boolean)) { const [a, b] = pair.split('=').map((n) => words(n)); for (const [x, y] of [[a!, b!], [b!, a!]] as const) if (x.some((w) => asked.includes(w) && !['project'].includes(w))) extra.push(...y.filter((w) => !asked.includes(w))); }
+   const statuses: ClaimStatus[] = q.history ? ['current', 'disputed', 'past'] : ['current', 'disputed'];
+ 
+   const claims = await rankClaims(sql, asked, extra, statuses, vector, embedModel, scope.claims);
+@@ -70,7 +72,7 @@ export async function search(sql: BrainSql, q: Query, vector: number[] | null, e
+   const about = (h: ClaimHit) => Math.min(2, h.things.filter((e) => subjects.has(e)).length);
+   for (const h of claims) h.score *= 1 + 0.25 * about(h);
+   claims.sort((a, b) => b.score - a.score);
+-  const { passages, weight } = await rankPassages(sql, asked, extra, vector, embedModel, scope.sources);
++  const { passages, weight } = await rankPassages(sql, asked, extra, vector, embedModel, scope.sources, scope.chunks);
+ 
+   let left = q.budget;
+   const chosen: Claim[] = [];
+@@ -100,8 +102,23 @@ export async function search(sql: BrainSql, q: Query, vector: number[] | null, e
+ }
+ 
+ /** Which claims and which originals the conditions of a search leave. Null for all. */
+-interface Scope { claims: Set<ClaimId> | null; sources: Set<SourceId> | null }
+-async function scopeOf(sql: BrainSql, q: SearchScope): Promise<Scope> {
++interface Scope { claims: Set<ClaimId> | null; sources: Set<SourceId> | null; chunks?: Set<string> }
++const PER_SOURCE = Number(process.env.LAB_PER_SOURCE ?? 1);
++async function scopeOf(sql: BrainSql, { labels, ...q }: SearchScope): Promise<Scope> {
++  const scope = await plainScope(sql, q);
++  if (!labels) return scope;
++  let chunks = null as Set<string> | null;
++  for (const l of labels) {
++    const [, type, value] = /^(?:([\w ]+?)\s*:\s*)?(.*)$/.exec(l)!;
++    const asked = words(value!);
++    const { rows } = await sql.query<{ id: string; v: string }>(`select n.source_id || '#' || n.n as id, v.value as v from chunk_notes n, jsonb_each(n.labels) k, jsonb_array_elements_text(k.value) v where n.brain_id = $1 and ($2::text is null or k.key = $2)`, [sql.brainId, type?.toLowerCase() ?? null]);
++    const fits = new Set(rows.filter((r) => { const own = words(r.v); return asked.every((w) => own.includes(w)) || (own.length > 0 && own.every((w) => asked.includes(w))); }).map((r) => r.id));
++    const before = chunks; chunks = before ? new Set([...before].filter((c) => fits.has(c))) : fits;
++  }
++  const sources = new Set([...chunks!].map((c) => c.split('#')[0] as SourceId).filter((s) => !scope.sources || scope.sources.has(s)));
++  return { claims: scope.claims ?? new Set(), sources, chunks: chunks! };
++}
++async function plainScope(sql: BrainSql, q: SearchScope): Promise<Scope> {
+   if (!SCOPE.some((k) => q[k] !== undefined)) return { claims: null, sources: null };
+   // Someone is meant by every name and address they go by, and by what was typed.
+   const spellings = async (who: string | undefined) => (who === undefined ? null : [...new Set([who, ...(await lookup(sql, who)).flatMap((e) => [e.name, ...e.names, ...e.mails])].map((n) => n.trim().toLowerCase()).filter((n) => n.length > 1))]);
+@@ -252,7 +269,7 @@ async function rankClaims(sql: BrainSql, asked: string[], extra: string[], statu
+ }
+ 
+ /** The best passage of each of the best documents. */
+-async function rankPassages(sql: BrainSql, asked: string[], extra: string[], vector: number[] | null, model: string | null, within: Set<SourceId> | null): Promise<{ passages: PassageHit[]; weight: Map<string, number> }> {
++async function rankPassages(sql: BrainSql, asked: string[], extra: string[], vector: number[] | null, model: string | null, within: Set<SourceId> | null, chunks?: Set<string>): Promise<{ passages: PassageHit[]; weight: Map<string, number> }> {
+   interface Unit { source: SourceId; part: number }
+   const { hits, weights } = await rank<string, Unit>(sql, {
+     sources: 't.id, t.trust, t.id as source, 0 as part',
+@@ -267,19 +284,23 @@ async function rankPassages(sql: BrainSql, asked: string[], extra: string[], vec
+     [sql.brainId, weights.keys, units.map((h) => h.source), units.map((h) => h.part)])).rows : [];
+   const average = Math.max(NOT_LONG, rows.reduce((sum, r) => sum + r.length, 0) / (rows.length || 1));
+   const best = new Map<SourceId, PassageHit>();
++  const every: PassageHit[] = [];
+   for (const r of rows) {
++    if (chunks && !chunks.has(r.id)) continue;
+     const s = score(r, weights, average);
+     const unit = unitOf.get(`${r.source}/${r.part}`)!;
+     const all = Math.max(unit.score, PASSAGE_ALONE * s.score) + PASSAGE_SHARE * s.score;
++    every.push({ id: r.id, source: r.source, trust: unit.trust, covered: s.covered, score: all });
+     if (all > (best.get(r.source)?.score ?? 0)) best.set(r.source, { id: r.id, source: r.source, trust: unit.trust, covered: s.covered, score: all });
+   }
+-  const lexical = [...best.values()].sort((a, b) => b.score - a.score);
++  const top = <T extends { source: SourceId }>(list: T[]) => { const seen = new Map<SourceId, number>(); return list.filter((h) => { const n = (seen.get(h.source) ?? 0) + 1; seen.set(h.source, n); return n <= PER_SOURCE; }); };
++  const lexical = (PER_SOURCE > 1 ? top(every.sort((a, b) => b.score - a.score)) : [...best.values()]).sort((a, b) => b.score - a.score);
+   if (!vector || !model) return { passages: lexical, weight };
+   const near = (await sql.query<Omit<PassageHit, 'score' | 'covered'> & { near: number }>(
+     `select t.id, t.source_id as source, (select s.trust from sources s where s.brain_id = t.brain_id and s.id = t.source_id) as trust, 1 - (t.embedding <=> $2::vector) as near
+-       from passages t where t.brain_id = $1 and t.embedding_model = $3 and ($4::text[] is null or t.source_id = any($4)) order by t.embedding <=> $2::vector limit 60`, [sql.brainId, `[${vector.join(',')}]`, model, within && [...within]])).rows;
+-  const nearest = near.filter((r, i) => near.findIndex((o) => o.source === r.source) === i).map((r) => ({ ...r, score: 0, covered: r.near }));
+-  return { passages: fuse(lexical, nearest, (h) => h.source), weight };
++       from passages t where t.brain_id = $1 and t.embedding_model = $3 and ($4::text[] is null or t.source_id = any($4)) order by t.embedding <=> $2::vector limit 200`, [sql.brainId, `[${vector.join(',')}]`, model, within && [...within]])).rows;
++  const nearest = top(near.filter((r) => !chunks || chunks.has(r.id))).map((r) => ({ ...r, score: 0, covered: r.near }));
++  return { passages: fuse(lexical, nearest, (h) => (PER_SOURCE > 1 ? h.id : h.source)), weight };
+ }
+ 
+ /** Two rankings as one, by place. Closeness in meaning counts as an answer only when it is close. */
+diff --git a/src/server/mcp.ts b/src/server/mcp.ts
+index 88c8a87..49e74f6 100644
+--- a/src/server/mcp.ts
++++ b/src/server/mcp.ts
+@@ -74,6 +74,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
+   const skills = brains.length === 1 ? await brains[0]!.skills() : [];
+   const extensions = skills.length ? [await SkillsExtension.load(memorySkillFiles(Object.fromEntries(skills.map((s) => [`${s.name}/SKILL.md`, skillFile(s)]))))] : [];
+   const server = new McpServer({ name: 'agent-brain', version: VERSION, title: brains.length === 1 ? `${brains[0]!.caller.brain.name} brain` : 'Agent Brain' }, { instructions: instructions(brains), extensions });
++  const known = process.env.LAB_FILTER ? await brains[0]!.labels() : '';
+   const which = { brain: z.string().max(200).optional().describe('Which brain, by name or id. Only needed when there are several.') };
+   /** A problem the agent can act on is told to it; anything else is a fault of the server. */
+   const inside = async (named: string | undefined, run: (brain: Brain, reply: Reply, name: string) => Promise<Said>): Promise<Said & { isError?: boolean }> => (async () => {
+@@ -100,6 +101,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
+       person: z.string().max(200).optional().describe('Only what this person wrote, got, was copied on or attended.'),
+       after: z.string().max(40).optional().describe('Only what was written on this day or later, YYYY-MM-DD. Leaves out what shows no date.'), before: z.string().max(40).optional().describe('Only what was written before this day.'),
+       about: z.string().max(300).optional().describe('A name or e_ id: only claims about it and the originals behind them.'),
++      ...(known ? { labels: z.array(z.string().max(200)).max(8).optional().describe(`Only parts that carry all of these labels, each as "type: value". The labels were made by a model and may miss some, so if little comes back, search again without them. Types, and the most used values: ${known}`) } : {}),
+       within: z.string().max(100).optional().describe('An s_ id: only that original, what came with it and its conversation.'),
+       internal: z.boolean().optional().describe('True leaves out what was written outside the team.'),
+     }),
+diff --git a/src/types.ts b/src/types.ts
+index ace44f8..963edab 100644
+--- a/src/types.ts
++++ b/src/types.ts
+@@ -241,6 +241,8 @@ const SearchScope = z.object({
+   about: Line(300),
+   /** Only claims with this relation, and originals such claims rest on. */
+   relation: Line(40),
++  /** Lab: "person: Ann Lee". Only chunks with all of these labels. */
++  labels: z.array(Line(200)).min(1).max(8),
+   /** An `s_` id: only that original, what came with it, and its conversation. */
+   within: Line(100),
+ }).partial();

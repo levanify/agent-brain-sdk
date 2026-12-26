@@ -320,7 +320,7 @@ One person's mail at Enron, fed in time order, with questions others wrote about
 
 - **It holds as it grows**, and the cost stays level: each 200 emails take about 20 minutes, 0.85 million tokens in and 0.7 million out with Haiku.
 - **Facts do not help with "what did that mail say"**: on 1,000 emails search alone got about 11 more right. A fact is a summary, so an agent that reads it first stops there and leaves out details. Emails now come first in the results, which won back about half of it ([how we know](docs/design.md#facts-and-the-emails-they-came-from)). Facts are for what changed, who is who, and what is known about somebody.
-- **We saw no two people joined wrongly** in the list of everyone with more than one name. At 1,000 emails 100 questions wait for an owner, such as whether Paul and Paulo Issler are one.
+- **We saw no two people joined wrongly** in the list of everyone with more than one name. At 1,000 emails 100 questions wait for an owner, such as whether two people with nearly the same first name are one.
 - Some "wrong" answers are right: a meeting had been moved, and the key did not know.
 
 ### When somebody lies to it
@@ -353,6 +353,8 @@ People see it on the Map page of the dashboard. On those 1,000 real emails all o
 
 ## More
 
+- [docs/handoff.md](docs/handoff.md): where the work stands and how to continue it
+- [docs/experiments.md](docs/experiments.md): everything we tried, with scores
 - [docs/design.md](docs/design.md): the decisions, why, and what the research says
 - [evals/README.md](evals/README.md): every test, its last score, and how to run it again
 - [docs/integrate.md](docs/integrate.md): agent platforms, HTTP, using it in your own code

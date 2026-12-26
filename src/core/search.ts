@@ -148,7 +148,7 @@ async function spellings(sql: BrainSql, who: string | undefined): Promise<string
   return [...new Set([...names.map((n) => n.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')), ...names.flatMap((n) => spelling(n) ?? [])])];
 }
 const FULL_NAME = /^\p{Lu}[\p{L}.'’-]*(\s+\p{Lu}[\p{L}.'’-]*){1,3}$/u;
-/** "When did I last speak to Zimin Lu?" is answered by who a mail is from and to. The words of it seldom say so. */
+/** "When did I last speak to Rumi Tan?" is answered by who a mail is from and to. The words of it seldom say so. */
 async function contact(sql: BrainSql, q: Query): Promise<SearchResult['contact']> {
   const name = q.about?.length === 1 ? bare(q.about[0]!) : q.about ? '' : q.query.trim();
   if (q.person !== undefined || q.from !== undefined || !FULL_NAME.test(name)) return null;
