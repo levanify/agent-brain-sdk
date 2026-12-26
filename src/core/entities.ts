@@ -23,7 +23,7 @@ export function nameKey(name: string): string {
 /** Words that say what someone is in one text, not who: "the Company", "Customer B", "us". In the next text they are somebody else. */
 const PART = new Set(('company group firm business organisation organization corporation entity parent subsidiary borrower lender bank fund issuer seller buyer purchaser vendor supplier customer client '
   + 'investor shareholder founder owner partner manager management board team target expert analyst adviser advisor consultant contact party clinic hospital school agency department office we us our they them you i me it a an the').split(' '));
-const isPart = (key: string): boolean => key.split(' ').every((w) => PART.has(w) || w.length === 1 || /^\d+$/.test(w));
+export const isPart = (key: string): boolean => key.split(' ').every((w) => PART.has(w) || w.length === 1 || /^\d+$/.test(w));
 export const mailNameKey = (address: string): string => `@${address.trim().toLowerCase()}`;
 export const mailOf = (who: string): string | null => /<\s*([^\s<>@]+@[^\s<>@]+)\s*>\s*$/.exec(who)?.[1]?.toLowerCase() ?? (/^\s*([^\s<>@]+@[^\s<>@]+)\s*$/.exec(who)?.[1]?.toLowerCase() ?? null);
 
@@ -64,7 +64,7 @@ export function maybeSame(a: string, b: string): boolean {
 }
 
 /** A name of one word says too little about who a person is. In scripts written without spaces a whole name is one word. */
-const isWhole = (name: string): boolean => { const key = nameKey(name); return key.includes(' ') || /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}$/u.test(key); };
+export const isWhole = (name: string): boolean => { const key = nameKey(name); return key.includes(' ') || /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}$/u.test(key); };
 
 export interface Groups {
   /** The entity that stands for this one. */
@@ -150,7 +150,7 @@ export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, may
 
   // An address and a name together identify. An address alone may be shared, by a couple or by someone's assistant.
   const at = mail ? await byKeys(sql, [mailNameKey(mail)]) : [];
-  let id: EntityId | null = at.find((k) => agree(k) || k.id === known?.id)?.id ?? null;
+  let id: EntityId | null = at.find((k) => agree(k) || k.id === known?.id || own.some((n) => [k.name, ...k.names].some((m) => maybeSame(n, m))))?.id ?? null;
   const sharing = id ? [] : at.filter((k) => k.type === seen.type);
   const strangers = (k: Known) => isPerson && !!mail && k.mails.length > 0 && !k.mails.includes(mail);
 

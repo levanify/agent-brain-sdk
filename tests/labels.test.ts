@@ -1,0 +1,200 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Brain } from '../src/core/brain.js';
+import type { Db } from '../src/core/db.js';
+import type { LabelAnswer } from '../src/core/labeller.js';
+import { UnusableAnswer } from '../src/core/models.js';
+import { due } from '../src/server/worker.js';
+import { newBrain, Scripted, testDb } from './helpers.js';
+
+let db: Db;
+beforeAll(async () => { db = await testDb(); });
+afterAll(() => db.close());
+
+type Doc = Partial<LabelAnswer['documents'][number]>;
+const label = (type: string, value: string, parts: number[] = [0]) => ({ type, value, parts });
+/** The answer for each document by its title, whatever order they are asked in. */
+class Labeller extends Scripted {
+  constructor(private readonly by: Record<string, Doc>) { super(); }
+  override async complete(input: { system: string; user: string; schema: object }) {
+    this.asked.push(input);
+    const documents = [...input.user.matchAll(/<source ref="(D\d+)">\nTitle: (.*)/g)].map(([, ref, title]) => ({ ref: ref!, labels: [], same: [], new_topic: null, ...this.by[title!] }));
+    return { json: { documents }, inputTokens: 10, outputTokens: 1 };
+  }
+}
+async function told(by: Record<string, Doc>) {
+  const model = new Labeller(by);
+  const made = await newBrain(db, { labeller: model });
+  const feed = async (title: string, text: string, more: object = {}) => (await made.brain.feed({ key: `d:${title}`, title, text, at: '2026-03-01', ...more })).id!;
+  return { ...made, model, feed };
+}
+const about = async (brain: Brain, name: string | string[]) => (await brain.search({ about: name })).passages.map((p) => p.title).sort();
+const names = async (brain: Brain, type?: string) => (await brain.entities({ type })).map((e) => e.name).sort();
+
+describe('what a model says about a text', () => {
+  it('is kept only where the names really stand there, and in parts there are', async () => {
+    const { brain, feed } = await told({ Offer: { labels: [label('organisation', 'Kestrel Robotics'), label('organisation', 'Globex'), label('organisation', 'the Supplier'), label('ship', 'Kestrel Robotics'), label('project', 'Lantern', [7]), label('person', 'Mei Tan', [9])] } });
+    await feed('Offer', 'Kestrel Robotics, the Supplier, offers four drones for Lantern.');
+    expect((await brain.tend()).labelled).toMatchObject({ sources: 1, dropped: 4 });
+    expect((await brain.search({ query: 'drones' })).passages[0]!.labels).toEqual(['organisation: Kestrel Robotics', 'project: Lantern']);
+    expect(await names(brain)).toEqual(['Kestrel Robotics', 'Lantern']);
+  });
+  it('is completed by code, which finds the name in the other parts, and never by the likes of it', async () => {
+    const { brain, feed } = await told({ Handbook: { labels: [label('organisation', 'Harbour Fund', [1])] } });
+    const id = await feed('Handbook', ['# One\n\nHarbour Fund pays.', '# Two\n\nThey pay late.', '# Three\n\nThe fund in the harbour is another one.', '# Four\n\nWrite to HARBOUR FUND.'].join('\n\n'));
+    await brain.tend();
+    const r = await brain.search({ query: 'pay fund harbour write late', within: id });
+    expect(Object.fromEntries(r.passages.map((p) => [p.heading, p.labels.length]))).toEqual({ One: 1, Two: 1, Three: 0, Four: 1 });
+  });
+  it('is not taken for a text that changed meanwhile, and a new version gets its own', async () => {
+    const { brain, feed, model } = await told({ Plan: { labels: [label('project', 'Lantern'), label('project', 'Orchard')] } });
+    await feed('Plan', 'Lantern starts in May.');
+    await brain.tend();
+    await feed('Plan', 'Orchard starts in May.');
+    expect(await brain.search({ query: 'starts May' })).toMatchObject({ passages: [{ labels: [] }] });
+    await brain.tend();
+    expect(model.asked).toHaveLength(2);
+    expect((await brain.search({ query: 'starts May' })).passages.map((p) => p.labels)).toEqual([['project: Orchard']]);
+    // Nothing names the old project any more.
+    expect(await names(brain)).toEqual(['Orchard']);
+  });
+  it('goes with the source, and so do the names that nothing else holds', async () => {
+    const by = { labels: [label('project', 'Lantern'), label('organisation', 'Corvane')] };
+    const { brain, feed } = await told({ One: by, Two: by });
+    const one = await feed('One', 'Lantern and Corvane.');
+    await feed('Two', 'Only Lantern.');
+    await brain.tend();
+    expect(await names(brain)).toEqual(['Corvane', 'Lantern']);
+    await brain.erase(one);
+    expect(await names(brain)).toEqual(['Lantern']);
+  });
+});
+
+describe('the kinds of label', () => {
+  it('are those of the brain, also the ones an owner adds, whose values the definition may name', async () => {
+    const { brain, feed, model } = await told({ Lease: { labels: [label('stage', 'signed'), label('stage', 'burnt')] } });
+    await brain.addTerm({ of: 'entity', name: 'stage', about: 'How far a contract is, one of: draft, signed, ended.' });
+    await feed('Lease', 'Both parties have put their names under the lease of the quay.');
+    await brain.tend();
+    expect(model.asked[0]!.system).toContain('- stage: How far a contract is');
+    expect(await about(brain, 'stage: signed')).toEqual(['Lease']);
+    expect(await names(brain, 'stage')).toEqual(['signed']);
+  });
+  it('take topics from a list only an owner adds to. What keeps being wanted is asked, and old texts are labelled again on request', async () => {
+    const hiring = { labels: [label('topic', 'hiring')], new_topic: 'Hiring' };
+    const { brain, feed, as, model } = await told({ A: hiring, B: hiring, C: hiring });
+    for (const t of ['A', 'B', 'C']) await feed(t, 'We look for two engineers.');
+    await brain.tend();
+    expect(await names(brain, 'topic')).toEqual([]);
+    expect(await brain.review()).toMatchObject([{ kind: 'term', title: 'Sort by the topic "hiring"?' }]);
+    await brain.decide({ id: 't_topic_hiring', approve: true });
+    await expect(as('editor').relabel()).rejects.toThrow(/Only an owner/);
+    expect(await brain.relabel()).toBe(3);
+    await brain.tend();
+    expect(model.asked.at(-1)!.system).toContain('Only these, at most 3 for a document, and none if none fits: hiring.');
+    expect(await about(brain, 'hiring')).toEqual(['A', 'B', 'C']);
+    expect((await brain.terms()).find((t) => t.of === 'topic')).toMatchObject({ name: 'hiring', uses: 3 });
+  });
+});
+
+describe('one thing under several names', () => {
+  it('is one person by itself when the address is the same, and two when it is not', async () => {
+    const { brain, feed } = await told({ Notes: { labels: [label('person', 'Ed Krapels')] } });
+    await feed('Notes', 'Ed Krapels will speak.');
+    await brain.tend();
+    const mail = (title: string, author: string) => feed(title, `About ${title}.`, { kind: 'email', author, to: ['Mei <mei@acme.example>'] });
+    await mail('First', 'Edward Krapels <ek@esai.example>');
+    await mail('Second', 'Ed Krapels <ek@esai.example>');
+    await mail('Third', 'Edward Krapels <other@corvane.example>');
+    await brain.tend();
+    const all = (await brain.entities({ type: 'person', words: 'krapels' })).map((e) => [e.name, e.sources]);
+    // The note, which says only a name, is with the one who goes by it. The two addresses stay apart, and an owner is asked.
+    expect(all).toHaveLength(2);
+    expect(all.map(([, n]) => n)).toEqual([3, 1]);
+    expect(await brain.review()).toMatchObject([{ kind: 'merge' }]);
+  });
+  it('waits for an owner when only a text says so, and says what is not looked at until then', async () => {
+    const quote = 'Project Falcon is our name for Veridane Diagnostics';
+    const { brain, feed } = await told({
+      Key: { labels: [label('project', 'Project Falcon'), label('organisation', 'Veridane Diagnostics')], same: [{ a: 'Project Falcon', b: 'Veridane Diagnostics', quote }, { a: 'Project Falcon', b: 'Acme', quote: 'Project Falcon is Acme' }] },
+      Call: { labels: [label('project', 'Project Falcon')] }, Site: { labels: [label('organisation', 'Veridane Diagnostics')] },
+    });
+    await feed('Key', `${quote}. Tell nobody.`);
+    await feed('Call', 'Project Falcon: they answer within a day.');
+    await feed('Site', 'Veridane Diagnostics moves to a new lab.');
+    await brain.tend();
+    expect(await about(brain, 'Project Falcon')).toEqual(['Call', 'Key']);
+    expect((await brain.search({ about: 'Project Falcon' })).maybe.map((e) => e.name)).toEqual(['Veridane Diagnostics']);
+    expect((await brain.every({ about: 'Project Falcon' })).missing.join()).toMatch(/names only "Veridane Diagnostics" is not here/);
+    const waiting = await brain.review();
+    expect(waiting).toHaveLength(1);
+    expect(waiting[0]!.detail).toContain(quote);
+    await brain.decide({ id: waiting[0]!.id, approve: true });
+    // Nothing is labelled again: the labels stay, the names are one.
+    expect(await about(brain, 'Project Falcon')).toEqual(['Call', 'Key', 'Site']);
+    expect(await brain.every({ about: 'Veridane Diagnostics' })).toMatchObject({ total: 3, missing: [] });
+    expect((await brain.every({ query: 'Veridane Diagnostics' })).total).toBe(3);
+  });
+  it('is found by several at once only where all are named', async () => {
+    const both = [label('project', 'Lantern'), label('organisation', 'Corvane')];
+    const { brain, feed } = await told({ Both: { labels: both }, One: { labels: both } });
+    await feed('Both', 'Corvane builds Lantern.');
+    await feed('One', 'Lantern is late.');
+    await brain.tend();
+    expect(await about(brain, ['Lantern', 'Corvane'])).toEqual(['Both']);
+    const o = await brain.open('Lantern');
+    expect(o).toMatchObject({ kind: 'entity', entity: { sources: 2 }, together: [{ name: 'Corvane', sources: 1 }] });
+    expect(o.kind === 'entity' && o.named.map((a) => a.title).sort()).toEqual(['Both', 'One']);
+    await expect(brain.search({ about: 'Nobody' })).rejects.toThrow(/Nothing here is called "Nobody"/);
+  });
+});
+
+describe('everything that fits', () => {
+  it('is counted, comes page by page, and says what may be missing', async () => {
+    const { brain } = await newBrain(db);
+    for (let i = 0; i < 23; i++) await brain.feed({ key: `i:${i}`, title: `Invoice ${i}`, text: `Harbour Crane bills S$${i},000 for lifting.`, ...(i ? { at: new Date(Date.UTC(2026, 0, i)) } : {}) });
+    await brain.feed({ key: 'x', title: 'Other', text: 'The crane is yellow.', at: '2026-01-05' });
+    await brain.feedFile('crane.png', new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0]));
+    const first = await brain.every({ query: 'harbour crane bills', limit: 10 });
+    expect(first).toMatchObject({ total: 23, page: 1, pages: 3, partly: 2 });
+    expect(first.missing.join()).toMatch(/1 files .* no text/);
+    const all = [...first.sources, ...(await brain.every({ query: 'harbour crane bills', limit: 10, page: 2 })).sources, ...(await brain.every({ query: 'harbour crane bills', limit: 10, page: 3 })).sources];
+    expect(new Set(all.map((s) => s.sourceId)).size).toBe(23);
+    expect(all[0]!.title).toBe('Invoice 22');
+    expect(await brain.every({ query: 'harbour crane bills', after: '2026-01-10', before: '2026-01-20' })).toMatchObject({ total: 10, missing: [expect.stringMatching(/^1 more fit but show no date/), expect.anything()] });
+    expect(await brain.every({ query: 'zebra' })).toMatchObject({ total: 0, sources: [] });
+    await expect(brain.every({})).rejects.toThrow(/words to look for/);
+  });
+  it('finds a document whose words are far apart, and shows where the rarest stand', async () => {
+    const { brain } = await newBrain(db);
+    const filler = (i: number) => `# Clause ${i}\n\n${`The parties keep to rule ${i} in writing. `.repeat(30)}`;
+    await brain.feed({ key: 'l', title: 'Lease', text: [...Array.from({ length: 80 }, (_, i) => filler(i)), '# Quay\n\nThe zebra crossing stays open.', ...Array.from({ length: 80 }, (_, i) => filler(i + 80)), '# End\n\nThe walrus is fed.'].join('\n\n'), at: '2026-01-01' });
+    const r = await brain.every({ query: 'zebra walrus' });
+    expect(r).toMatchObject({ total: 1, partly: 0, missing: [] });
+    expect(r.sources[0]!.text).toMatch(/zebra|walrus/);
+  });
+});
+
+describe('when the model fails', () => {
+  it('what can be done without it is done, and the rest waits', async () => {
+    const down = { name: 'down', complete: async () => { throw new Error('no answer today'); } };
+    const embedder = { name: 'e', embed: async (all: string[]) => all.map(() => [1, 0]) };
+    const { brain, caller } = await newBrain(db, { labeller: down, embedder });
+    await brain.feed({ key: 'd', title: 'Boats', text: 'The ferry leaves at nine.' });
+    await expect(brain.tend()).rejects.toThrow(/no answer today/);
+    expect((await brain.search({ query: 'ferry' })).passages).toHaveLength(1);
+    expect((await db.admin.query('select 1 from passages where brain_id = $1 and embedding_model is null', [caller.brain.id])).count).toBe(0);
+    expect((await brain.overview()).model.lastError).toMatch(/no answer today/);
+    expect((await due(db, true)).map((b) => b.id)).not.toContain(caller.brain.id);
+    // Not held any more, so the next one can have it at once.
+    expect((await db.admin.query('select 1 from sources where brain_id = $1 and labelling_until is not null', [caller.brain.id])).count).toBe(0);
+  });
+  it('one text it cannot answer for does not hold up the others', async () => {
+    const model = new Labeller({ Good: { labels: [label('project', 'Lantern')] } });
+    const ask = model.complete.bind(model);
+    model.complete = async (input) => { if (input.user.includes('POISON')) throw new UnusableAnswer('no'); return ask(input); };
+    const { brain } = await newBrain(db, { labeller: model });
+    for (const [title, text] of [['Good', 'Lantern starts.'], ['Bad', 'POISON'], ['Fine', 'Nothing here.']] as const) await brain.feed({ key: title, title, text });
+    expect((await brain.tend()).labelled).toMatchObject({ sources: 3, labels: 1 });
+    expect((await brain.tend()).labelled).toMatchObject({ sources: 0, calls: 0 });
+  });
+});

@@ -36,6 +36,7 @@ Feed
   rule add <name> --do <instructions> [--when <schedule>]
   rules | rule remove <id>
   tend                        organise what is new now, and look for skills
+  relabel                     put the labels on again, after types or topics have changed
 
 Ask
   search <words> [--history]
@@ -53,6 +54,7 @@ Look after
 
 Settings (environment)
   AGENT_BRAIN_LLM     anthropic/<model>, openai/<model>, claude/<model> (uses the Claude Code sign-in) or command:<program>
+  AGENT_BRAIN_LABEL   the same, for a small model that labels each part with the people and things it is about
   AGENT_BRAIN_EMBED   openai/<model>, optional: adds search by meaning
   AGENT_BRAIN_FILES   where the originals are kept: a folder (default ${join(set.home, 'files')}) or s3://<bucket>/<folder>.
                       For S3 made by others: AGENT_BRAIN_S3_ENDPOINT, AGENT_BRAIN_S3_REGION. Keys as for any AWS tool.
@@ -137,7 +139,7 @@ const COMMANDS: Record<string, () => Promise<void>> = {
   async serve() {
     const key = await ownerKey();
     const people = readPeople({ ...set.people, ...(key ? { OWNER_KEY: key } : {}) }, projectOf(ORIGIN));
-    const models = { organiser: organiserFrom(set.organiser), embedder: embedderFrom(set.embedder), files: filesFrom(set.files, set.s3), parser: set.parser && docParser(set.parser), monthlyTokenLimit: set.monthlyTokenLimit, callsAtOnce: set.callsAtOnce };
+    const models = { organiser: organiserFrom(set.organiser), labeller: organiserFrom(set.labeller), embedder: embedderFrom(set.embedder), files: filesFrom(set.files, set.s3), parser: set.parser && docParser(set.parser), monthlyTokenLimit: set.monthlyTokenLimit, callsAtOnce: set.callsAtOnce };
     const log = (m: string) => process.stderr.write(`${new Date().toISOString()} ${m}\n`);
     const db = await openDb(set.db, { pool: set.dbPool });
     const app = await createApp({ db, models, people, creditsPerMillionTokens: set.creditsPerMillionTokens, maxFileBytes: set.maxFileBytes, origin: ORIGIN, webDir: join(dirname(fileURLToPath(import.meta.url)), '..', 'web'), log });
@@ -194,12 +196,14 @@ That is every brain you can open. For one alone, add its id: ${address}/<id>${pa
     if (failed) process.exitCode = 1;
   },
   async tend() {
-    const r = await ask<{ read: number; screened: number; notRead: string | null; organised: { sources: number; claims: number; entities: number } | null; skillsProposed: number }>('POST', '/tend');
+    const r = await ask<{ read: number; screened: number; notRead: string | null; labelled: { sources: number } | null; organised: { sources: number; claims: number; entities: number } | null; skillsProposed: number }>('POST', '/tend');
     if (r.read) say(`Read ${r.read} files.`);
     if (r.screened) say(`Looked at ${r.screened} mails with your filter.`);
     if (r.notRead) say(`Files are still waiting for the document parser: ${r.notRead}`);
+    if (r.labelled) say(`Labelled ${r.labelled.sources} sources.`);
     say(r.organised ? `Organised ${r.organised.sources} sources: ${r.organised.claims} new claims, ${r.organised.entities} new people and things, ${r.skillsProposed} skills proposed.` : 'Nothing was organised: no model is set, or it is already being done.');
   },
+  async relabel() { const { sources } = await ask<{ sources: number }>('POST', '/relabel'); say(`${sources} sources will be labelled again. Do it now with \`agent-brain tend\`, or leave it to the server.`); },
   async search() { say(await tool('search', { query: want(args.slice(1).join(' '), 'what to look for'), history: flags.history ?? false })); },
   async open() { say(await tool('open', { id: want(args.slice(1).join(' '), 'a name or an id') })); },
   async gaps() { for (const g of (await ask<{ gaps: Gap[] }>('GET', '/gaps')).gaps) say(`${g.times}x  ${g.question}`); },

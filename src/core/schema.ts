@@ -358,6 +358,19 @@ ${ownBrain('left_out')}
 -- Links that let whoever holds one fetch or send one file for a few minutes. Read before a brain is known.
 create table tickets (
   hash text primary key, brain_id uuid not null references brains on delete cascade, what jsonb not null, expires_at timestamptz not null);
+`, `
+-- What each part of a source is about: one row for each name in it. \`key\` is the form names are compared in, as in
+-- \`names\`, so whoever knows the other names of a thing finds them all. Part -1 is the head of a mail: who is on it.
+create table labels (
+  brain_id uuid not null, source_id text not null, n int not null,
+  type text not null, key text not null, value text not null,
+  primary key (brain_id, source_id, n, type, key), foreign key (brain_id, source_id) references sources on delete cascade);
+create index on labels (brain_id, key);
+${ownBrain('labels')}
+alter table sources add column labelled_at timestamptz, add column labelling_until timestamptz;
+create index on sources (brain_id, at) where labelled_at is null and replaced_by is null;
+-- Topics come from a list that owners keep, or every text would get one of its own.
+alter table terms drop constraint terms_kind_check, add constraint terms_kind_check check (kind in ('entity', 'relation', 'topic'));
 `];
 
 /** Where every brain starts. Small on purpose: what does not fit is proposed, with examples, not invented. */

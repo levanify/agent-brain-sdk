@@ -51,13 +51,13 @@ const conflict = question({
   decide: (sql, id, { approve }) => settle(sql, id, approve),
 });
 
-type TermId = `t_${'entity' | 'relation'}_${string}`;
-const TERM = /^t_(entity|relation)_(.+)$/;
+type TermId = `t_${'entity' | 'relation' | 'topic'}_${string}`;
+const TERM = /^t_(entity|relation|topic)_(.+)$/;
 const term = question({
   owns: (id): id is TermId => TERM.test(id),
   async open(sql) {
     const { rows } = await sql.query<{ kind: string; name: string; about: string; wanted: number }>(`select kind, name, about, wanted from terms where brain_id = $1 and status = 'proposed' and wanted >= $2`, [sql.brainId, TERM_WANTED]);
-    return rows.map((t) => ({ id: `t_${t.kind}_${t.name}`, title: `Add "${t.name}" as a kind of ${t.kind}?`, detail: `${t.about} Wanted ${t.wanted} times.` }));
+    return rows.map((t) => ({ id: `t_${t.kind}_${t.name}`, title: t.kind === 'topic' ? `Sort by the topic "${t.name}"?` : `Add "${t.name}" as a kind of ${t.kind}?`, detail: `${t.about} Wanted ${t.wanted} times.` }));
   },
   async decide(sql, id, { approve }) {
     const [, kind, name] = TERM.exec(id) ?? [];

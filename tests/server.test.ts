@@ -106,6 +106,18 @@ describe('an agent', () => {
       expect([...found.matchAll(/^- #(\d+) > Clause \d+:$/gm)].map((m) => m[1])).toEqual(expect.arrayContaining(['5', '18', '31']));
     }
   });
+  it('lists all that fits, page by page, and what there is by name', async () => {
+    const { call } = await agent(keys.editor);
+    await call('feed', { items: Array.from({ length: 12 }, (_, i) => ({ key: `doc:ferry${i}`, kind: 'document', title: `Ferry log ${i}`, at: `2026-04-${10 + i}`, text: `The ferry left late on day ${i}.` })) });
+    const first = (await call('search', { query: 'ferry late', all: true, limit: 5 })).text;
+    expect(first).toMatch(/12 documents fit\. This is page 1 of 3, the newest first\. The next: page=2\./);
+    expect(first.match(/^- s_\w+#0 Ferry log/gm)).toHaveLength(5);
+    expect((await call('search', { query: 'ferry late', all: true, limit: 5, page: 3 })).text.match(/^- s_/gm)).toHaveLength(2);
+    expect((await call('search', { query: 'ferry walrus', all: true })).text).toMatch(/0 documents fit, and 12 more hold only some/);
+    expect((await call('entities')).text).toMatch(/- organisation \(\d+\): A company, .* Most often: .*Kestrel Robotics/);
+    expect((await call('entities', { type: 'organisation', words: 'kest' })).text).toMatch(/1 in all.*\n- Kestrel Robotics \(e_/s);
+    expect((await call('entities', { type: 'boat' })).text).toMatch(/there is no kind "boat"\. The kinds: .*person/);
+  });
   it('can read every part of a source too long to show at once', async () => {
     const { call } = await agent(keys.editor);
     const long = Array.from({ length: 3000 }, (_, i) => (i === 2500 ? 'The mooring password is on the zebra card.' : `Line ${i} says nothing of note here at all.`)).join('\n\n');
@@ -158,11 +170,11 @@ describe('an agent', () => {
     expect((await send('POST', `${up}?name=x.txt`, {}, bytes)).status).toBe(404);
   });
   it('that may only read is offered only reading, whether its person or the brain says so', async () => {
-    const reading = ['open', 'related', 'search'];
+    const reading = ['entities', 'open', 'related', 'search'];
     const readOnly = people.allow(mei.id, { scopes: ['read'] });
     expect(await (await agent(keys.viewer)).tools()).toEqual(reading);
     expect(await (await agent(readOnly)).tools()).toEqual(reading);
-    expect(await (await agent(keys.owner)).tools()).toEqual(['correct', 'feed', 'feeding_plan', 'open', 'related', 'search']);
+    expect(await (await agent(keys.owner)).tools()).toEqual(['correct', 'entities', 'feed', 'feeding_plan', 'open', 'related', 'search']);
     for (const key of [keys.viewer, readOnly]) expect((await send('POST', at('/feed'), by(key), { key: 'k', title: 't', text: 'x' })).status).toBe(403);
     expect((await send('GET', '/v1/brains', by(people.allow(mei.id, { scopes: ['write'] })))).status).toBe(403);
   });

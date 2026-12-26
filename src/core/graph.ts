@@ -2,20 +2,24 @@
 import { isId } from '../ids.js';
 import type { Claim, ClaimId, Entity, EntityId, EntityRef } from '../types.js';
 import { claimTime, loadClaims } from './claims.js';
+import { written } from './dates.js';
 import type { BrainSql } from './db.js';
-import { describe, groups, mentioned, namesAgree, type Known } from './entities.js';
+import { describe, groups, mentioned, nameKey, namesAgree, type Known } from './entities.js';
 
 /** With how many claims speak of each, under any of its merged names. One query, as a list can hold a thousand; a lookup for each and not a join, which embedded Postgres plans badly. */
 export async function toEntities(sql: BrainSql, known: Known[]): Promise<Entity[]> {
   if (!known.length) return [];
   const { members } = await groups(sql);
   const pairs = known.flatMap((e) => members(e.id).map((id) => [id, e.id] as const));
-  const { rows } = await sql.query<{ id: EntityId; n: number }>(
-    `select h.id, (select count(distinct c.claim_id) from claim_entities c where c.brain_id = $1 and c.entity_id = any(h.members))::int as n
-       from (select id, array_agg(member) as members from unnest($2::text[], $3::text[]) x(member, id) group by id) h`,
+  const { rows } = await sql.query<{ id: EntityId; claims: number; sources: number; latest: Date | null }>(
+    `select h.id, (select count(distinct c.claim_id) from claim_entities c where c.brain_id = $1 and c.entity_id = any(h.members))::int as claims, s.sources, s.latest
+       from (select id, array_agg(member) as members from unnest($2::text[], $3::text[]) x(member, id) group by id) h
+       cross join lateral (select count(*)::int as sources, max(${written('s')}) as latest from sources s where s.brain_id = $1 and s.id = any(array(
+         select l.source_id from names n join labels l on l.brain_id = $1 and l.key = n.key where n.brain_id = $1 and n.entity_id = any(h.members)
+         union select e.source_id from claim_entities c join evidence e on e.brain_id = $1 and e.claim_id = c.claim_id where c.brain_id = $1 and c.entity_id = any(h.members)))) s`,
     [sql.brainId, pairs.map(([member]) => member), pairs.map(([, id]) => id)]);
-  const claims = new Map(rows.map((r) => [r.id, r.n]));
-  return known.map((e) => ({ id: e.id, type: e.type, name: e.name, also: [...e.names, ...e.mails], claims: claims.get(e.id) ?? 0 }));
+  const held = new Map(rows.map((r) => [r.id, r]));
+  return known.map((e) => { const h = held.get(e.id); return { id: e.id, type: e.type, name: e.name, also: [...e.names, ...e.mails], claims: h?.claims ?? 0, sources: h?.sources ?? 0, latest: h?.latest?.toISOString() ?? null }; });
 }
 
 export interface Link { claim: Claim; hop: number }
@@ -81,12 +85,16 @@ export async function lookup(sql: BrainSql, idOrName: string): Promise<Known[]> 
   return exact.length ? exact : near.filter((e) => [e.name, ...e.names].some((n) => namesAgree(n, idOrName)));
 }
 
-/** The best-connected entities, of one type or all. */
-export async function listEntities(sql: BrainSql, options: { type?: string | undefined; limit: number }): Promise<Entity[]> {
-  const { rows } = await sql.query<{ id: EntityId }>(
-    `select e.id from entities e where e.brain_id = $1 and e.merged_into is null and ($2::text is null or e.type = $2)
-      order by (select count(*) from claim_entities c where c.brain_id = $1 and c.entity_id = e.id) desc, e.name limit $3`, [sql.brainId, options.type ?? null, options.limit]);
-  return toEntities(sql, await describe(sql, rows.map((r) => r.id)));
+export interface EntityQuery { type?: string | undefined; /** Words of the name, or of any other name it has. */ words?: string | undefined; limit?: number | undefined; offset?: number | undefined }
+/** What this brain knows by name, of one type or all, what is spoken of most first. */
+export async function listEntities(sql: BrainSql, { type, words = '', limit = 200, offset = 0 }: EntityQuery): Promise<{ total: number; entities: Entity[] }> {
+  const { rows } = await sql.query<{ id: EntityId; total: number }>(
+    `select e.id, count(*) over ()::int as total from entities e where e.brain_id = $1 and e.merged_into is null and ($2::text is null or e.type = $2)
+        and (cardinality($3::text[]) = 0 or exists (select 1 from names n where n.brain_id = $1 and (n.entity_id = e.id or n.entity_id in (select m.id from entities m where m.brain_id = $1 and m.merged_into = e.id))
+          and not exists (select 1 from unnest($3::text[]) w where position(w in n.key) = 0)))
+      order by (select count(*) from claim_entities c where c.brain_id = $1 and c.entity_id = e.id) + (select count(distinct l.source_id) from names n join labels l on l.brain_id = $1 and l.key = n.key where n.brain_id = $1 and n.entity_id = e.id) desc, e.name, e.id
+      limit $4 offset $5`, [sql.brainId, type ?? null, nameKey(words).split(' ').filter(Boolean), limit, offset]);
+  return { total: rows[0]?.total ?? 0, entities: await toEntities(sql, await describe(sql, rows.map((r) => r.id))) };
 }
 
 export interface Drawing {

@@ -135,10 +135,11 @@ export async function dropUnsupported(sql: BrainSql): Promise<ClaimId[]> {
     await sql.query(`update claims set status = 'current', valid_until = null, replaced_by = null where brain_id = $1 and replaced_by = any($2::text[])`, [sql.brainId, gone]);
     await sql.query(`update claims set status = 'current', disputes = null where brain_id = $1 and disputes = any($2::text[])`, [sql.brainId, gone]);
   }
-  // Names learned from sources that are gone go too, unless the entity still has claims to hang them on.
+  // Names learned from sources that are gone go too, unless the entity still has claims to hang them on, or a text that names it.
   await sql.query(
     `delete from entities e where brain_id = $1
        and not exists (select 1 from claim_entities c where c.brain_id = e.brain_id and c.entity_id = e.id)
+       and not exists (select 1 from names n join labels l on l.brain_id = n.brain_id and l.key = n.key and l.type = e.type where n.brain_id = e.brain_id and n.entity_id = e.id)
        and not exists (select 1 from entities m where m.brain_id = e.brain_id and m.merged_into = e.id)`, [sql.brainId]);
   return gone;
 }

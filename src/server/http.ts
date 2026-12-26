@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { createBrain, listBrains, openBrain, openLink, type Who } from '../core/access.js';
 import { Brain, type Models } from '../core/brain.js';
 import type { Db } from '../core/db.js';
-import { BrainError, BrainInput, Decision, FeedInput, LookInput, PolicyInput, RuleInput, SearchInput, TermInput } from '../types.js';
+import { BrainError, BrainInput, Decision, EveryInput, FeedInput, LookInput, PolicyInput, RuleInput, SearchInput, TermInput } from '../types.js';
 import type { Payer } from '../core/usage.js';
 import { VERSION } from '../version.js';
 import { mcpServer } from './mcp.js';
@@ -146,9 +146,10 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
 
   one.get('/overview', async (c) => c.json(await c.var.brain.overview()));
   one.post('/search', async (c) => c.json(await c.var.brain.search(await body(c, SearchInput))));
+  one.post('/every', async (c) => c.json(await c.var.brain.every(await body(c, EveryInput))));
   one.get('/open/:id', async (c) => c.json(await c.var.brain.open(c.req.param('id'))));
   one.get('/related', async (c) => { const q = z.object({ from: z.string().min(1), to: z.string().optional(), hops: z.coerce.number().int().min(1).max(3).optional() }).parse(c.req.query()); return c.json(await c.var.brain.related(q.from, q)); });
-  one.get('/entities', async (c) => c.json({ entities: await c.var.brain.entities(z.object({ type: z.string().optional(), limit: z.coerce.number().int().min(1).max(1000).optional() }).parse(c.req.query())) }));
+  one.get('/entities', async (c) => c.json(await c.var.brain.directory(z.object({ type: z.string().optional(), words: z.string().max(200).optional(), limit: z.coerce.number().int().min(1).max(1000).optional(), offset: z.coerce.number().int().min(0).optional() }).parse(c.req.query()))));
   one.get('/graph', async (c) => { const q = z.object({ sources: z.coerce.number().int().min(1).max(100).optional(), crowded: z.stringbool().optional() }).parse(c.req.query()); return c.json(await c.var.brain.graph(q)); });
   one.get('/sources', async (c) => c.json({ sources: await c.var.brain.sources(500) }));
   one.get('/skills', async (c) => c.json({ skills: await c.var.brain.skills() }));
@@ -156,6 +157,7 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
   one.delete('/gaps/:id', async (c) => { await c.var.brain.closeGap(c.req.param('id')); return c.json(ok); });
   one.get('/terms', async (c) => c.json({ terms: await c.var.brain.terms() }));
   one.post('/terms', async (c) => { await c.var.brain.addTerm(await body(c, TermInput)); return c.json(ok); });
+  one.post('/relabel', async (c) => c.json({ sources: await c.var.brain.relabel() }));
 
   one.post('/feed', async (c) => c.json(await c.var.brain.feed(await body(c, FeedInput))));
   one.post('/files', async (c) => c.json(await takeFile(c.var.brain, c)));

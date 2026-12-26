@@ -9,7 +9,7 @@ import { latestSources } from './sources.js';
 export interface Overview {
   brain: Brain; me: Member; sources: number; claims: number; entities: number; pending: number; review: number;
   top: Entity[]; latest: Source[]; skills: Pick<Skill, 'id' | 'name' | 'description'>[]; types: { type: string; n: number }[];
-  model: { organiser: string | null; embedder: string | null; calls: number; tokens: number; lastError: string | null };
+  model: { organiser: string | null; labeller: string | null; embedder: string | null; calls: number; tokens: number; lastError: string | null };
 }
 
 export type Holdings = Omit<Overview, 'brain' | 'me' | 'review' | 'model'> & { calls: number; tokens: number };
@@ -22,7 +22,7 @@ export async function holdings(sql: BrainSql): Promise<Holdings> {
             (select coalesce(sum(input_tokens + output_tokens), 0) from model_usage where brain_id = $1 and month = date_trunc('month', now())::date)::float as tokens`, [sql.brainId])).rows[0]!;
   const types = (await sql.query<{ type: string; n: number }>('select type, count(*)::int as n from entities where brain_id = $1 and merged_into is null group by type order by n desc', [sql.brainId])).rows;
   return {
-    ...counts, types, top: await listEntities(sql, { limit: 12 }), latest: await latestSources(sql, 8),
+    ...counts, types, top: (await listEntities(sql, { limit: 12 })).entities, latest: await latestSources(sql, 8),
     skills: (await listSkills(sql, ['approved'])).map(({ id, name, description }) => ({ id, name, description })),
   };
 }

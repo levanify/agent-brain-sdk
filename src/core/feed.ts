@@ -5,6 +5,7 @@ import { dropUnsupported } from './claims.js';
 import { dateAtTop, isSure, written } from './dates.js';
 import type { BrainSql } from './db.js';
 import { mailOf, nameKey } from './entities.js';
+import { labelsOf, unlabel } from './labels.js';
 import { withoutRepeats, type Kept } from './mail.js';
 import { trustOf } from './trust.js';
 import { clean, oneLine, passages, sha, toVector, wordNumber, wordPrefix } from './text.js';
@@ -127,6 +128,7 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
     // The old version stays readable as history, but answers come from the new one.
     await sql.query('update sources set replaced_by = $3, to_read = false, to_screen = false where brain_id = $1 and id = $2', [sql.brainId, old.id, id]);
     await unindex(sql, old.id);
+    await unlabel(sql, [old.id]);
     // What came with the old version and not with this one hangs on nothing now, so it stays with this.
     await sql.query('insert into attachments (brain_id, parent_id, child_id, name, brought) select brain_id, $3, child_id, name, brought from attachments where brain_id = $1 and parent_id = $2 on conflict do nothing', [sql.brainId, old.id, id]);
     await sql.query('insert into attachments (brain_id, parent_id, child_id, name, brought) select brain_id, parent_id, $3, name, brought from attachments where brain_id = $1 and child_id = $2 on conflict do nothing', [sql.brainId, old.id, id]);
@@ -145,6 +147,7 @@ export async function index(sql: BrainSql, id: SourceId): Promise<void> {
   const s = (await sql.query<{ title: string; people: string[]; text: string; file_name: string | null; unread: string | null }>('select title, people, text, file_name, unread from sources where brain_id = $1 and id = $2', [sql.brainId, id])).rows[0]!;
   await unindex(sql, id);
   const prefix = wordPrefix(sql.brainId);
+  const about = await labelsOf(sql, id);
   const name = s.file_name && !s.title.includes(s.file_name) ? s.file_name : '';
   const cut = passages(s.text);
   // A picture or a program holds no words, and is still found by its name.
@@ -153,8 +156,8 @@ export async function index(sql: BrainSql, id: SourceId): Promise<void> {
     const searched: string[] = [];
     const rows: { n: number; heading: string; text: string; terms: string; length: number }[] = [];
     for (const p of all.slice(from, from + PART)) {
-      // Title, headings and people are searched along with the words, so "Mei's email about cranes" finds it.
-      searched.push([s.title, name, p.heading, s.people.join(' '), p.text].join('\n'));
+      // Title, headings, people and labels are searched along with the words, so "Mei's email about cranes" finds it.
+      searched.push([s.title, name, p.heading, s.people.join(' '), ...(about.get(p.n) ?? []), p.text].join('\n'));
       const { vector, length } = toVector(prefix, searched.at(-1)!);
       rows.push({ n: p.n, heading: p.heading, text: p.text, terms: vector, length });
     }
@@ -183,6 +186,7 @@ export async function setText(sql: BrainSql, id: SourceId, read: { text: string 
   const text = found.length >= s.text.length / 2 ? found || s.text : s.text;
   const unread = text ? null : 'unread' in read ? oneLine(read.unread, 300) : 'It holds no text.';
   await sql.query('update sources set text = $3, unread = $4, to_read = false, read_to = 0, organised_at = case when $5 then now() end where brain_id = $1 and id = $2', [sql.brainId, id, text, unread, !text]);
+  if (text !== s.text) await unlabel(sql, [id]);
   const shown = isSure(s.dated_by) ? null : dateAtTop(text);
   if (shown) await redate(sql, id, shown);
   if (!s.to_screen) await index(sql, id);

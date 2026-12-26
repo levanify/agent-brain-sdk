@@ -8,28 +8,29 @@ const EVERY_MS = 30_000;
 const QUIET_SECONDS = 45;
 const LONGEST_MINUTES = 10;
 
-export async function due(db: Db): Promise<{ id: string; skills: boolean }[]> {
+export async function due(db: Db, labels = false): Promise<{ id: string; skills: boolean }[]> {
   // Looking for skills reads many sources, so it happens at most once a day.
   return (await db.admin.query<{ id: string; skills: boolean }>(
     `select b.id, not exists (select 1 from audit a where a.brain_id = b.id and a.action = 'skills_sought' and a.at > now() - interval '1 day') as skills
-       from brains b left join sources s on s.brain_id = b.id and s.organised_at is null and s.replaced_by is null
+       from brains b left join sources s on s.brain_id = b.id and (s.organised_at is null or ($1 and s.labelled_at is null and not s.to_read and not s.to_screen)) and s.replaced_by is null
       where (b.lease_until is null or b.lease_until < now()) and (b.retry_at is null or b.retry_at < now())
       group by b.id having max(s.fed_at) < now() - make_interval(secs => ${QUIET_SECONDS}) or min(s.fed_at) < now() - make_interval(mins => ${LONGEST_MINUTES})
         or exists (select 1 from claims c where c.brain_id = b.id and c.status = 'current' and c.valid_until <= now())
-      order by min(s.fed_at)`)).rows;
+      order by min(s.fed_at)`, [labels])).rows;
 }
 
 export function startWorker(db: Db, models: Models, log: (message: string) => void): () => Promise<void> {
-  if (!models.organiser && !models.embedder && !models.parser && !models.files) return async () => {};
+  if (!models.organiser && !models.labeller && !models.embedder && !models.parser && !models.files) return async () => {};
   const stop = new AbortController();
   let running: Promise<void> | null = null;
   const round = async () => {
-    for (const { id, skills } of await due(db)) {
+    for (const { id, skills } of await due(db, !!models.labeller)) {
       if (stop.signal.aborted) return;
       try {
         const r = await new Brain(db, models, await systemCaller(db, id)).tend({ skills, signal: stop.signal });
         if (r.read) log(`${id}: read ${r.read} files`);
         if (r.notRead) log(`${id}: files are waiting for the document parser: ${r.notRead}`);
+        if (r.labelled?.sources) log(`${id}: labelled ${r.labelled.sources} sources`);
         if (r.organised) log(`${id}: organised ${r.organised.sources} sources into ${r.organised.claims} claims${r.skillsProposed ? `, proposed ${r.skillsProposed} skills` : ''}`);
       } catch (e) { if (!stop.signal.aborted) log(`${id}: ${(e as Error).message}`); }
     }

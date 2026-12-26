@@ -5,7 +5,7 @@
  * Each method does three things and no more: check the role, call the module that knows how, and note
  * who did it. Roles are checked here and nowhere else.
  */
-import { BrainError, BrainInput, Decision, LookInput, RANK, Role, RuleInput, SCOPE, SearchInput, TermInput, TRUST, type Attached, type Claim, type ClaimId, type Entity, type EntityId, type FeedInput, type FeedResult, type FileResult, type Gap, type Id, type Look, type Policy, type PolicyInput, type ReviewItem, type Rule, type SearchResult, type Skill, type SkillId, type Source, type SourceId, type Term } from '../types.js';
+import { BrainError, BrainInput, Decision, EveryInput, LookInput, RANK, Role, RuleInput, SCOPE, SearchInput, TermInput, TRUST, type Attached, type Claim, type ClaimId, type Entity, type EntityId, type EntityRef, type Everything, type FeedInput, type FeedResult, type FileResult, type Gap, type Id, type Look, type Policy, type PolicyInput, type ReviewItem, type Rule, type SearchResult, type Skill, type SkillId, type Source, type SourceId, type Term } from '../types.js';
 import { AccessError, type Principal, type Share } from '@agent-access/client';
 import { isId, type Kind } from '../ids.js';
 import { deleteBrain, linkFor, share, sharesOf, unshare, type Caller, type Member } from './access.js';
@@ -15,36 +15,43 @@ import { claimsAbout, claimsBefore, claimsFrom, changes, expire, loadClaims, rem
 import { correctClaim, type Correction } from './correct.js';
 import type { BrainSql, Db } from './db.js';
 import { embedPending } from './embed.js';
-import { mergedInto, separate } from './entities.js';
+import { describe, groups, mergedInto, separate } from './entities.js';
+import { everything } from './every.js';
 import { admit, erase, linkedTo, type Erased } from './feed.js';
 import { addGap, addRule, closeGap, listGaps, listRules, ranRule, removeRule } from './feeding.js';
-import { drawing, listEntities, lookup, related, toEntities, type Drawing, type Link } from './graph.js';
+import { drawing, listEntities, lookup, related, toEntities, type Drawing, type EntityQuery, type Link } from './graph.js';
+import { LabelWorker, type LabelResult } from './labeller.js';
+import { labelAgain, naming, together } from './labels.js';
 import type { Embedder, Organiser } from './models.js';
 import type { FileStore } from './files.js';
 import { original, readPending, sweep, takeFile, takeText, type Door, type FileOptions } from './intake.js';
 import { look } from './look.js';
-import { OrganiseWorker, type OrganiseResult } from './organise.js';
+import { OrganiseWorker, waitAfter, type OrganiseResult } from './organise.js';
 import { holdings, lastError, type Overview } from './overview.js';
 import { entityPage, exportPage, exportPath } from './pages.js';
 import { allow, noteLeftOut, policyOf, screen, setPolicy } from './policy.js';
 import { decide, waiting } from './review.js';
 import { search } from './search.js';
 import { listSkills, seekSkills, suspendStale } from './skills.js';
-import { around, attached, knownKeys, latestSources, readSource } from './sources.js';
+import { around, attached, knownKeys, latestOf, latestSources, readSource } from './sources.js';
 import { addTerm, listTerms } from './terms.js';
 import { oneLine, words } from './text.js';
 import { LimitReached, metered, type Payer } from './usage.js';
 
 /** What a brain works with. All of it is optional: without a model nothing is organised, without a store no originals are kept, without a parser scans have no text. */
-export interface Models { organiser: Organiser | null; embedder: Embedder | null; files?: FileStore | null; parser?: DocParser | null; monthlyTokenLimit?: number | null; callsAtOnce?: number | undefined }
-export interface TendResult { /** Files a document parser read. */ read: number; /** Mails a filter looked at. */ screened: number; /** Why files are still waiting for the parser. */ notRead: string | null; organised: OrganiseResult | null; embedded: number; skillsProposed: number; skillsSuspended: number }
+export interface Models { organiser: Organiser | null; /** A small model that says whom and what each part is about. */ labeller?: Organiser | null; embedder: Embedder | null; files?: FileStore | null; parser?: DocParser | null; monthlyTokenLimit?: number | null; callsAtOnce?: number | undefined }
+export interface TendResult { /** Files a document parser read. */ read: number; /** Mails a filter looked at. */ screened: number; /** Why files are still waiting for the parser. */ notRead: string | null; labelled: LabelResult | null; organised: OrganiseResult | null; embedded: number; skillsProposed: number; skillsSuspended: number }
 export type Opened =
   | { kind: 'source'; source: Source; text: string; claims: Claim[]; changed: { quote: string; now: string }[]; disputed: { quote: string; now: string }[];
     /** The passage asked for, with `s_...#3`. */
     passage: number | null;
     /** What came with it, what it came with, and the rest of its conversation. */
     inside: Attached[]; cameWith: Attached[]; conversation: Attached[] }
-  | { kind: 'entity'; entity: Entity; page: string; claims: Claim[] }
+  | { kind: 'entity'; entity: Entity; page: string; claims: Claim[];
+    /** The latest originals that name it, by their labels. */
+    named: Attached[];
+    /** What is named most often in the same part of a text. */
+    together: (EntityRef & { sources: number })[] }
   | { kind: 'claim'; claim: Claim; history: Claim[] }
   | { kind: 'skill'; skill: Skill }
   | { kind: 'several'; entities: Entity[] };
@@ -78,7 +85,7 @@ export class Brain {
   async overview(): Promise<Overview> {
     const review = this.may('owner') ? (await this.review()).length : 0;
     const { calls, tokens, ...held } = await this.in(holdings);
-    return { brain: this.caller.brain, me: this.me, review, ...held, model: { organiser: this.models.organiser?.name ?? null, embedder: this.models.embedder?.name ?? null, calls, tokens, lastError: await lastError(this.db.admin, this.id) } };
+    return { brain: this.caller.brain, me: this.me, review, ...held, model: { organiser: this.models.organiser?.name ?? null, labeller: this.models.labeller?.name ?? null, embedder: this.models.embedder?.name ?? null, calls, tokens, lastError: await lastError(this.db.admin, this.id) } };
   }
 
   async search(raw: SearchInput): Promise<SearchResult> {
@@ -88,6 +95,12 @@ export class Brain {
     const result = await this.in((sql) => search(sql, q, vector, this.models.embedder?.name ?? null));
     if (result.weak && !SCOPE.some((k) => q[k] !== undefined) && words(q.query).length >= 2) await this.in((sql) => addGap(sql, q.query));
     return result;
+  }
+
+  /** Not the best few but all that fits, with how many there are and what may be missing. */
+  async every(raw: EveryInput): Promise<Everything> {
+    const q = EveryInput.parse(raw);
+    return this.in((sql) => everything(sql, q));
   }
 
   open(idOrName: string): Promise<Opened> {
@@ -110,7 +123,9 @@ export class Brain {
     });
   }
 
-  entities(options: { type?: string | undefined; limit?: number | undefined } = {}): Promise<Entity[]> { return this.in((sql) => listEntities(sql, { type: options.type, limit: Math.min(options.limit ?? 200, 1000) })); }
+  async entities(options: Partial<EntityQuery> = {}): Promise<Entity[]> { return (await this.directory(options)).entities; }
+  /** The same, with how many there are in all. */
+  directory(options: Partial<EntityQuery> = {}): Promise<{ total: number; entities: Entity[] }> { return this.in((sql) => listEntities(sql, { ...options, limit: Math.min(options.limit ?? 200, 1000) })); }
   graph(options: { sources?: number | undefined; crowded?: boolean | undefined } = {}): Promise<Drawing> { return this.in((sql) => drawing(sql, options)); }
   sources(limit = 100): Promise<Source[]> { return this.in((sql) => latestSources(sql, limit)); }
   skills(): Promise<Skill[]> { return this.in((sql) => listSkills(sql, ['approved'])); }
@@ -267,6 +282,12 @@ export class Brain {
     const term = TermInput.parse(raw);
     await this.in((sql) => addTerm(sql, term));
   }
+  /** After types or topics have changed: put the labels on again, with the next upkeep. The old ones hold until then. */
+  async relabel(): Promise<number> {
+    this.need('owner');
+    if (!this.models.labeller) throw new BrainError('conflict', 'No model is set for labels. Whoever runs this server can set AGENT_BRAIN_LABEL.');
+    return this.in(labelAgain);
+  }
   async update(change: { name?: string | undefined; purpose?: string | undefined; domains?: string[] | undefined }): Promise<void> {
     this.need('owner');
     const b = this.caller.brain;
@@ -298,11 +319,12 @@ export class Brain {
 
   // Learning
 
-  /** One round of upkeep: end what has ended, read files, apply filters, understand what is new, embed it, and unless told not to, look for skills. Cheap when nothing changed. */
+  /** One round of upkeep: end what has ended, read files, apply filters, understand what is new, label it, embed it, and unless told not to, look for skills. Cheap when nothing changed. */
   async tend(options: { skills?: boolean; payer?: Payer | null; /** Stops it after what it is busy with. The rest keeps waiting. */ signal?: AbortSignal | undefined } = {}): Promise<TendResult> {
     this.need('editor');
     const suspended = await this.in(async (sql) => { await expire(sql); return suspendStale(sql); });
-    const model = this.models.organiser && metered(this.db, this.id, this.models.organiser, this.models.monthlyTokenLimit ?? null, options.payer);
+    const paid = (m: Organiser | null | undefined) => (m ? metered(this.db, this.id, m, this.models.monthlyTokenLimit ?? null, options.payer) : null);
+    const [model, labeller] = [paid(this.models.organiser), paid(this.models.labeller)];
     const { files, parser } = this.models;
     const { signal } = options;
     let [read, screened, notRead]: [number, number, string | null] = [0, 0, null];
@@ -317,13 +339,20 @@ export class Brain {
     // A parser that is down keeps its files waiting, and nothing else.
     if (files && parser) read = await readPending(this.db, this.id, files, parser, signal).catch((e: unknown) => { if (!(e instanceof DocParserError)) throw e; notRead = e.message; return 0; });
     const organised = model && await new OrganiseWorker(this.db, model, this.models.callsAtOnce).run(this.id, signal);
+    // Before the embeddings, which take the labels in. If it fails the rest goes on, and it is told at the end.
+    let failed: unknown;
+    const labelled = labeller && await new LabelWorker(this.db, labeller).run(this.id, signal).catch((e: unknown) => { failed = e; return null; });
     const embedded = this.models.embedder ? await embedPending(this.db, this.id, this.models.embedder, signal) : 0;
     signal?.throwIfAborted();
     // Not organised here means another worker has this brain: it will look for skills when it is done.
     const skillsProposed = model && organised && options.skills !== false
       ? await seekSkills(this.db, this.id, model, this.me).catch((e: unknown) => { if (e instanceof LimitReached || e instanceof AccessError) return 0; throw e; }) : 0;
     await this.db.admin.query('update brains set tended_at = now() where id = $1', [this.id]);
-    return { read, screened, notRead, organised, embedded, skillsProposed, skillsSuspended: suspended.length };
+    if (failed) {
+      if (!(failed instanceof LimitReached || failed instanceof AccessError)) await waitAfter(this.db, this.id, failed);
+      throw failed;
+    }
+    return { read, screened, notRead, organised, labelled, embedded, skillsProposed, skillsSuspended: suspended.length };
   }
 
   /** Every page as a file, for a repository, a wiki or another brain. */
@@ -360,7 +389,13 @@ async function openEntity(sql: BrainSql, idOrName: string): Promise<Opened> {
   const [entity, ...others] = entities;
   if (!entity || others.length) return { kind: 'several', entities };
   const claims = await claimsAbout(sql, entity.id);
-  return { kind: 'entity', entity, claims, page: entityPage(entity, claims) };
+  const members = (await groups(sql)).members(entity.id);
+  const near = await together(sql, members, 15);
+  const names = new Map((await describe(sql, near.map((n) => n.id))).map((e) => [e.id, e]));
+  return {
+    kind: 'entity', entity, claims, page: entityPage(entity, claims), named: await latestOf(sql, await naming(sql, members, entity.name), 15),
+    together: near.flatMap((n) => { const e = names.get(n.id); return e ? [{ id: e.id, type: e.type, name: e.name, sources: n.sources }] : []; }),
+  };
 }
 async function named(sql: BrainSql, idOrName: string) {
   const found = await lookup(sql, idOrName);

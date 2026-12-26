@@ -5,7 +5,7 @@ import type { Embedder } from './models.js';
 const AT_ONCE = 64;
 /** Requests at a time. A long document has thousands of passages. */
 const REQUESTS = 4;
-const TEXT = { passages: `heading || E'\\n' || text`, claims: 'text' } as const;
+const TEXT = { passages: `heading || E'\\n' || coalesce((select string_agg(l.value, ', ' order by l.type, l.value) || E'\\n' from labels l where l.brain_id = passages.brain_id and l.source_id = passages.source_id and l.n = passages.n), '') || text`, claims: 'text' } as const;
 
 export async function embedPending(db: Db, brainId: string, model: Embedder, signal?: AbortSignal): Promise<number> {
   let done = 0;

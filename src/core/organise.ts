@@ -135,6 +135,10 @@ interface Held { id: ClaimId; things: EntityId[]; trust: Trust; from: Date | nul
 interface Turn { brainId: string; lease: string; domains: string[] }
 export interface OrganiseResult { sources: number; claims: number; entities: number; calls: number; /** Claims of the model that did not pass: no such quote, or about nothing it had listed. */ dropped: number }
 
+/** A model failed. The background leaves this brain alone for a while, longer each time, and says why. */
+export const waitAfter = (db: Db, brainId: string, why: unknown): Promise<unknown> => db.admin.query(
+  'update brains set failures = failures + 1, last_error = $2, retry_at = now() + make_interval(mins => least(1440, 2 ^ least(failures + 1, 11))::int) where id = $1', [brainId, (why as Error).message.slice(0, 500)]);
+
 export class OrganiseWorker {
   constructor(private readonly db: Db, private readonly model: Organiser, private readonly atOnce: number = AT_ONCE) {}
 
@@ -160,9 +164,10 @@ export class OrganiseWorker {
       // Whoever asked may not spend that much, or the server is stopping. That is no fault of the brain's, so it does not have to wait.
       if (e instanceof AccessError || signal?.aborted) await this.db.admin.query('update brains set lease_until = null where id = $1 and lease = $2', [brainId, lease]);
       // Wait longer after each failure, up to a day. The sources stay pending, and stay searchable.
-      else await this.db.admin.query(
-        `update brains set lease_until = null, failures = failures + 1, last_error = $3, retry_at = now() + make_interval(mins => least(1440, 2 ^ least(failures + 1, 11))::int) where id = $1 and lease = $2`,
-        [brainId, lease, (e as Error).message.slice(0, 500)]);
+      else {
+        await this.db.admin.query('update brains set lease_until = null where id = $1 and lease = $2', [brainId, lease]);
+        await waitAfter(this.db, brainId, e);
+      }
       throw e;
     }
     return done;

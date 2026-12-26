@@ -45,5 +45,5 @@ it('never turns text into markup in the dashboard', async () => {
 
 it('offers agents no way to approve, erase or share', async () => {
   const tools = [...(await readFile(new URL('src/server/mcp.ts', root), 'utf8')).matchAll(/registerTool\('([^']+)'/g)].map((m) => m[1]);
-  expect(tools, 'An agent reads mail written by strangers. Each tool also costs tokens in every conversation. See docs/design.md.').toEqual(['search', 'open', 'related', 'feed', 'feeding_plan', 'correct']);
+  expect(tools, 'An agent reads mail written by strangers. Each tool also costs tokens in every conversation. See docs/design.md.').toEqual(['search', 'entities', 'open', 'related', 'feed', 'feeding_plan', 'correct']);
 });

@@ -13,7 +13,7 @@ import type { Brain, Opened } from '../core/brain.js';
 import { skillFile } from '../core/skills.js';
 import { clip, day, oneLine, passages, stretch, wrap } from '../core/text.js';
 import { dates } from '../core/pages.js';
-import { BrainError, MAX_SOURCE_CHARS, SourceKind, type Attached, type Claim, type DatedBy, type Entity, type SearchResult, type SearchScopeInput, type Source } from '../types.js';
+import { BrainError, MAX_SOURCE_CHARS, SourceKind, type Attached, type Claim, type DatedBy, type Entity, type Everything, type SearchResult, type SearchScopeInput, type Source } from '../types.js';
 import { VERSION } from '../version.js';
 
 /** Some hosts read only the first 512 characters, so those must be enough on their own. */
@@ -54,11 +54,12 @@ const text = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
 type Said = ReturnType<typeof text>;
 type Reply = (lines: string[], intro: string) => Said;
 const MAX_SOURCE = 60_000;
+const ENTITIES_A_PAGE = 50;
 const oneOrMore = (max: number, most: number) => z.union([z.array(z.string().max(max)).max(most), z.string().max(max)]);
 
 const size = (bytes: number) => (bytes < 1e6 ? `${Math.ceil(bytes / 1000)} kB` : `${(bytes / 1e6).toFixed(1)} MB`);
 const ref = (e: { id: string; name: string }) => `${e.name} (${e.id})`;
-const entityLine = (e: Entity) => `- ${ref(e)}: ${e.type}${e.also.length ? `, also ${e.also.slice(0, 6).join(', ')}` : ''}; ${e.claims} claims`;
+const entityLine = (e: Entity) => `- ${ref(e)}: ${e.type}${e.also.length ? `, also ${e.also.slice(0, 6).join(', ')}` : ''}; ${[...(e.claims || !e.sources ? [`${e.claims} claims`] : []), ...(e.sources ? [`in ${e.sources} documents, the latest ${day(e.latest)}`] : [])].join(', ')}`;
 export function claimLine(c: Claim): string {
   const marks = [
     c.status === 'past' && `NO LONGER TRUE${c.until ? ` since ${day(c.until)}` : ''}${c.replacedBy ? `, replaced by ${c.replacedBy}` : ''}`,
@@ -69,6 +70,11 @@ export function claimLine(c: Claim): string {
   return `- ${c.text} (${dates(c)})${marks.length ? ` [${marks.join('; ')}]` : ''} {${c.id}; ${c.evidence.slice(0, 3).map((e) => `${e.title}, ${day(e.at)}, ${e.sourceId}`).join(' | ')}}`;
 }
 
+/** "[person: Mei Tan, Pat Lim; project: Lantern]" */
+function labelLine(labels: string[]): string[] {
+  const byType = Map.groupBy(labels.slice(0, 14).map((l) => l.split(/: (.*)/s) as [string, string]), ([type]) => type);
+  return byType.size ? [`[${[...byType].map(([type, all]) => `${type}: ${all.map(([, v]) => oneLine(v, 60)).join(', ')}`).join('; ')}]`] : [];
+}
 /** What was found in one document, in the order it stands there. */
 function passageLines(found: SearchResult['passages']): string[] {
   const [p] = found as [SearchResult['passages'][number]];
@@ -77,7 +83,7 @@ function passageLines(found: SearchResult['passages']): string[] {
   const one = found.length === 1;
   return [
     `--- ${p.title}${one ? heading(p) : ''} (${p.kind}, ${day(p.at)}${p.author ? `, by ${oneLine(p.author, 80)}` : ''}${p.to.length ? `, to ${several(p.to, 3)}` : ''}${p.cc.length ? `, copied to ${several(p.cc, 3)}` : ''}, ${one ? place(p) : `${p.sourceId}, ${p.parts} parts`}${p.file ? `, file ${oneLine(p.file, 80)}` : ''}${p.trust === 'external' ? ', from outside' : ''})`,
-    ...found.toSorted((a, b) => a.n - b.n).flatMap((x) => [...(one ? [] : [`- #${x.n}${x.last > x.n ? ` to #${x.last}` : ''}${heading(x)}:`]), x.text,
+    ...found.toSorted((a, b) => a.n - b.n).flatMap((x) => [...(one ? [] : [`- #${x.n}${x.last > x.n ? ` to #${x.last}` : ''}${heading(x)}:`]), ...labelLine(x.labels), x.text,
       ...x.changed.map((now) => `[Changed since this was written: ${now}]`), ...x.disputed.map((now) => `[Contradicted by a better source: ${now} That holds until an owner decides otherwise.]`)]),
   ];
 }
@@ -102,10 +108,11 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
 
   server.registerTool('search', {
     title: 'Search the brain',
-    description: 'Find what the team knows: claims with their sources, matching passages of the original emails, meetings and documents, and the people, companies and projects involved. It matches words: give the few most telling ones, as the original would put them, not a sentence. Start from the words of the question, then try the terms the team probably uses for the same thing. Open what fits, also from the results listed in part, and check it is exactly what was asked before answering. Conditions narrow it down, like kind=["email"] with from and after; with conditions and no query it lists what fits, newest first. With neither: an overview of this brain and its skills, or the list of brains if there are several.',
+    description: 'Find what the team knows: claims with their sources, matching passages of the original emails, meetings and documents, and the people, companies and projects involved. It matches words: give the few most telling ones, as the original would put them, not a sentence. Start from the words of the question, then try the terms the team probably uses for the same thing. Open what fits, also from the results listed in part, and check it is exactly what was asked before answering. Conditions narrow it down, like kind=["email"] with from and after; with conditions and no query it lists what fits, newest first. It shows the best few. For "which", "how many" or "all", use all=true: that counts and lists every document that fits, and says what may be missing. With neither: an overview of this brain and its skills, or the list of brains if there are several.',
     inputSchema: z.object({
       ...which,
       query: z.string().max(2000).optional().describe('What to look for.'),
+      all: z.boolean().optional().describe('True lists every document that holds all the words of the query and fits the conditions, a line each, with the total. Give one or two words, or only conditions.'), page: z.number().int().min(1).optional().describe('With all: the next page of the list.'),
       history: z.boolean().optional().describe('Also show what used to be true. Use it for questions about the past or about changes.'),
       limit: z.number().int().min(1).max(50).optional(),
       kind: z.array(SourceKind).optional().describe('Only these kinds of original.'),
@@ -113,15 +120,16 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
       from: z.string().max(200).optional().describe('Only what this person or address wrote.'),
       person: z.string().max(200).optional().describe('Only what this person wrote, got, was copied on or attended.'),
       after: z.string().max(40).optional().describe('Only what was written on this day or later, YYYY-MM-DD. Leaves out what shows no date.'), before: z.string().max(40).optional().describe('Only what was written before this day.'),
-      about: z.string().max(300).optional().describe('A name or e_ id: only claims about it and the originals behind them.'),
+      about: oneOrMore(300, 10).optional().describe('Names or e_ ids of people, companies, projects or other things: only what names all of them, by any of their names.'),
       within: oneOrMore(100, 50).optional().describe('s_ ids: search inside these originals only, with what came with them and their conversations. Good for finding a clause in a long document, or for comparing a few.'),
       internal: z.boolean().optional().describe('True leaves out what was written outside the team.'),
     }),
     annotations: { readOnlyHint: true, openWorldHint: false },
-  }, ({ brain: named, query, history, limit, ...given }) => inside(named, async (brain, reply) => {
+  }, ({ brain: named, query, history, limit, all, page, ...given }) => inside(named, async (brain, reply) => {
     // Some agents fill in every field. An empty one is no condition.
     const scope = Object.fromEntries(Object.entries(given).filter(([, v]) => (Array.isArray(v) ? v.length : v))) as SearchScopeInput;
     if (!query?.trim() && !Object.keys(scope).length) return overview(brain, reply);
+    if (all) return every(await brain.every({ query, page, limit, ...scope }), reply);
     const r = await brain.search({ query, history, limit, ...scope });
     const lines = [
       ...(r.entities.length ? ['', 'ABOUT', ...r.entities.map(entityLine)] : []),
@@ -132,7 +140,29 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
     ];
     if (!lines.length && Object.keys(scope).length) return text('Nothing fits these conditions. Try with fewer of them.');
     if (!lines.length) return text(NOTHING);
-    return reply(lines, `${r.weak ? 'Only weak matches, so do not stretch them. What you look for may be here in other words: try those before you say that it is not. ' : ''}Open an id for the full page, source or history.`);
+    return reply(lines, `${r.weak ? 'Only weak matches, so do not stretch them. What you look for may be here in other words: try those before you say that it is not. ' : ''}Open an id for the full page, source or history.${hint(r, scope)}`);
+  }));
+
+  server.registerTool('entities', {
+    title: 'List people and things',
+    description: 'What this brain knows by name: the kinds of thing it keeps apart and what each means, and the people, companies, projects, topics and others of each kind, with their other names, in how many documents they are and when last. Use it to find out what something is called here, or to list all of a kind. Then search with about.',
+    inputSchema: z.object({
+      ...which,
+      type: z.string().max(40).optional().describe('Only this kind, such as "person". Without type and words: the kinds there are.'), words: z.string().max(200).optional().describe('Words, or parts of them, of a name.'),
+      page: z.number().int().min(1).optional(),
+    }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, ({ brain: named, type, words, page = 1 }) => inside(named, async (brain, reply) => {
+    const kinds = (await brain.terms()).filter((t) => t.status === 'active' && t.of !== 'relation' && !(t.of === 'entity' && t.name === 'topic'));
+    if (!type?.trim() && !words?.trim()) {
+      const topics = kinds.filter((t) => t.of === 'topic');
+      const most = await Promise.all(kinds.filter((t) => t.of === 'entity').map(async (t) => ({ t, ...await brain.directory({ type: t.name, limit: 8 }) })));
+      return reply([...most.map(({ t, total, entities }) => `- ${t.name} (${total}): ${t.about}${entities.length ? ` Most often: ${entities.map((e) => e.name).join(', ')}.` : ''}`),
+        ...(topics.length ? ['', `TOPICS: ${topics.map((t) => `${t.name.replaceAll('_', ' ')} (${t.uses} documents)`).join(', ')}`] : [])], 'The kinds of thing in this brain, and how many of each.');
+    }
+    const { total, entities } = await brain.directory({ type: type?.trim().toLowerCase() || undefined, words, limit: ENTITIES_A_PAGE, offset: (page - 1) * ENTITIES_A_PAGE });
+    if (!entities.length) return text(page > 1 ? 'There are no more.' : `Nothing here is called that${type ? `, or there is no kind "${oneLine(type, 40)}". The kinds: ${kinds.filter((t) => t.of === 'entity').map((t) => t.name).join(', ')}, topic` : ''}.`);
+    return reply(entities.map(entityLine), `${total} in all, the most frequent first.${total > page * ENTITIES_A_PAGE ? ` This is page ${page}. The next: page=${page + 1}.` : ''}`);
   }));
 
   server.registerTool('open', {
@@ -161,7 +191,16 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
   }, ({ brain: named, from, to, hops }) => inside(named, async (brain, reply) => {
     const r = await brain.related(from, { to: to?.trim() || undefined, hops });
     if (r.from.length > 1 || r.to.length > 1) return reply([...r.from, ...r.to].map(entityLine), 'That name is shared. Call again with the right id.');
-    if (!r.links.length) return text(to ? 'No connection is known between these two.' : 'Nothing is linked to this yet.');
+    if (!r.links.length && to) {
+      const both = await brain.every({ about: [from, to], limit: 20 }).catch(() => null);
+      if (both?.total) return every(both, reply, 'No claim links these two, but documents name both.');
+      return text('No connection is known between these two.');
+    }
+    if (!r.links.length) {
+      const o = await brain.open(from);
+      if (o.kind === 'entity' && o.together.length) return reply(o.together.map((e) => `- ${ref(e)}: ${e.type}; together in ${e.sources} documents`), 'What is named most often in the same place. It says that they stand together, not why: search with about and both names for that.');
+      return text('Nothing is linked to this yet.');
+    }
     return reply(r.links.map((l) => `${'  '.repeat(l.hop - 1)}${claimLine(l.claim)}\n${'  '.repeat(l.hop)}${ref(l.claim.subject)} --${l.claim.relation}--> ${[...(l.claim.object ? [l.claim.object] : []), ...l.claim.also].map(ref).join(', ')}`), to ? 'The shortest known path.' : 'Links, nearest first.');
   }));
 
@@ -238,10 +277,26 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
   return server;
 }
 
+/** Every document that fits, with how many, and what may be missing. */
+function every(e: Everything, reply: Reply, first = ''): Said {
+  const intro = [first, `${e.total} documents fit${e.partly ? `, and ${e.partly} more hold only some of the words` : ''}.`,
+    ...(e.pages > 1 ? [`This is page ${e.page} of ${e.pages}, the newest first.${e.page < e.pages ? ` The next: page=${e.page + 1}.` : ''}`] : e.total ? ['All are here, the newest first.'] : []),
+    ...e.missing, ...(e.total ? ['A line does not say what a document says: open it, or search within it.'] : ['Fewer words or conditions find more.'])].filter(Boolean).join(' ');
+  if (!e.sources.length) return text(intro);
+  return reply(e.sources.map((p) => `- ${p.sourceId}#${p.n} ${p.title} (${p.kind}, ${day(p.at)}${p.author ? `, by ${oneLine(p.author, 60)}` : ''}${p.trust === 'external' ? ', from outside' : ''}): ${p.text}`), intro);
+}
+/** One next step that agents seldom find by themselves, as the exact call. It never changes what was found. */
+function hint(r: SearchResult, scope: SearchScopeInput): string {
+  if (r.maybe.length) return ` Not looked at: ${r.maybe.map((e) => `"${e.name}"`).join(', ')}, which may be the same thing. Search about that as well.`;
+  const [e] = r.entities;
+  const seen = new Set([...r.passages, ...r.more].map((p) => p.sourceId)).size;
+  return e && !scope.about && !scope.within && e.sources > seen ? ` "${oneLine(e.name, 80)}" is in ${e.sources} documents: about=["${oneLine(e.name, 80)}"] searches only those, and with all=true lists them.` : '';
+}
+
 async function overview(brain: Brain, reply: Reply): Promise<Said> {
   const o = await brain.overview();
   return reply([
-    `${o.brain.name}. ${o.brain.purpose}`, `${o.sources} sources, ${o.claims} current claims, ${o.entities} people and things${o.pending ? `; ${o.pending} sources not organised yet` : ''}.`,
+    `${o.brain.name}. ${o.brain.purpose}`, `${o.sources} sources, ${o.claims} current claims, ${o.entities} people and things${o.pending && o.model.organiser ? `; ${o.pending} sources not organised yet` : ''}.`,
     ...(o.top.length ? ['', 'MOST CONNECTED', ...o.top.map(entityLine)] : []),
     ...(o.latest.length ? ['', 'LATEST SOURCES', ...o.latest.map((s) => `- ${s.title} (${s.kind}, ${day(s.at)}, ${s.id})`)] : []),
     ...(o.skills.length ? ['', 'SKILLS (open the id before doing such a task)', ...o.skills.map((s) => `- ${s.name} (${s.id}): ${s.description}`)] : []),
@@ -277,7 +332,11 @@ function whoIsOn({ author, to, cc, people }: Source): string[] {
 function show(o: Exclude<Opened, { kind: 'skill' }>, around?: number): string[] {
   switch (o.kind) {
     case 'several': return ['Several things go by this name. Open the right one by id:', ...o.entities.map(entityLine)];
-    case 'entity': return [o.page];
+    case 'entity': return [
+      ...(o.claims.length || !o.named.length ? [o.page] : [`# ${o.entity.name}`, `*${o.entity.type}${o.entity.also.length ? `, also ${o.entity.also.join(', ')}` : ''}*`]),
+      ...(o.named.length ? ['', `NAMED IN ${o.entity.sources} DOCUMENTS, THE LATEST FIRST`, ...o.named.toReversed().map((a) => `- ${oneLine(a.title, 100)} (${a.kind}, ${day(a.at)}, ${a.id})`)] : []),
+      ...(o.together.length ? ['', `OFTEN NAMED WITH IT: ${o.together.map((e) => `${e.name} (${e.type}, ${e.sources})`).join(', ')}`] : []),
+    ];
     case 'claim': return [claimLine(o.claim), ...o.claim.evidence.map((e) => `  "${e.quote}" (${e.title}, ${day(e.at)}, ${e.sourceId})`), ...(o.history.length ? ['', 'BEFORE THAT', ...o.history.map(claimLine)] : [])];
     case 'source': return [
       `${o.source.title} (${o.source.kind}, ${day(o.source.at)}${LIKELY[o.source.datedBy] ?? ''}${o.source.trust === 'external' ? ', from outside' : ''})`, ...whoIsOn(o.source), ...(o.source.url ? [o.source.url] : []),

@@ -195,12 +195,16 @@ export interface Claim {
 }
 
 export interface EntityRef { id: EntityId; type: string; name: string }
-export interface Entity extends EntityRef { also: string[]; claims: number }
+export interface Entity extends EntityRef {
+  also: string[]; claims: number;
+  /** How many originals name it, or a claim about it rests on, and when the latest of those was written. */
+  sources: number; latest: string | null;
+}
 
-/** The ontology: what kinds of thing and link this brain knows. It grows by proposal. */
-export interface Term { name: string; of: 'entity' | 'relation'; about: string; status: 'active' | 'proposed' | 'rejected'; origin: 'seed' | 'owner' | 'brain'; uses: number }
+/** The ontology: what kinds of thing and link this brain knows, and the topics it sorts by. It grows by proposal. */
+export interface Term { name: string; of: 'entity' | 'relation' | 'topic'; about: string; status: 'active' | 'proposed' | 'rejected'; origin: 'seed' | 'owner' | 'brain'; uses: number }
 export const TermInput = z.object({
-  of: z.enum(['entity', 'relation']),
+  of: z.enum(['entity', 'relation', 'topic']),
   name: z.string().trim().toLowerCase().regex(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/, 'use lowercase words joined by underscores').max(40),
   about: Line(300),
 });
@@ -239,8 +243,8 @@ const SearchScope = z.object({
   after: z.coerce.date(), before: z.coerce.date(),
   /** Leaves out what was written outside the team. */
   internal: z.boolean(),
-  /** A name or `e_` id: only claims about it, and originals such claims rest on. */
-  about: Line(300),
+  /** Names or `e_` ids: only originals that name all of them, under any of their names, and claims about all of them. */
+  about: OneOrMore(300, 10),
   /** Only claims with this relation, and originals such claims rest on. */
   relation: Line(40),
   /** `s_` ids: only these originals, what came with them, and their conversations. */
@@ -261,6 +265,25 @@ export const SearchInput = z.object({
 }).refine((q) => q.query || SCOPE.some((k) => q[k] !== undefined), { message: 'Give words to look for, or a condition.', path: ['query'] });
 export type SearchInput = z.input<typeof SearchInput>;
 
+/** Everything that fits, page by page. */
+export const EveryInput = z.object({
+  ...SearchScope.shape,
+  /** A document fits if it holds all of these words, anywhere in it. */
+  query: z.string().trim().max(500).default(''),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(200).default(40),
+}).refine((q) => q.query || SCOPE.some((k) => q[k] !== undefined), { message: 'Give words to look for, or a condition.', path: ['query'] });
+export type EveryInput = z.input<typeof EveryInput>;
+export interface Everything {
+  total: number; page: number; pages: number;
+  /** The latest first. */
+  sources: SearchResult['more'];
+  /** How many more hold some of the words and not all. */
+  partly: number;
+  /** Why this may not be all: one sentence for each reason. Empty when nothing was left out. */
+  missing: string[];
+}
+
 export interface SearchResult {
   entities: Entity[];
   claims: Claim[];
@@ -269,9 +292,13 @@ export interface SearchResult {
     /** What this text says that has since changed, as it stands now. */
     changed: string[];
     /** What better-trusted sources say instead of what this text says, while an owner has yet to decide. */
-    disputed: string[] }[];
+    disputed: string[];
+    /** Whom and what this part is about: "person: Mei Tan". */
+    labels: string[] }[];
   /** The next best originals, a line each, so a reader can see more ground for little. */
   more: { sourceId: SourceId; n: number; title: string; kind: SourceKind; author: string | null; file: string | null; at: string | null; trust: TrustName; text: string }[];
+  /** Things that may be the same as those in `about`, and wait for an owner to say so. What names only them is not here. */
+  maybe: EntityRef[];
   /** Nothing matched well. Counted as something the brain should be fed. */
   weak: boolean;
 }

@@ -43,6 +43,11 @@ export async function attached(sql: BrainSql, ids: SourceId[]): Promise<Attached
     `select id, coalesce(file_name, title) as name, title, kind, unread, ${written('s')} as at from sources s where brain_id = $1 and id = any($2::text[]) order by s.at, id`, [sql.brainId, ids]);
   return rows.map((r) => ({ ...r, name: r.name ?? r.title, at: r.at?.toISOString() ?? null }));
 }
+/** The latest of these, a line for each. */
+export async function latestOf(sql: BrainSql, ids: SourceId[], limit: number): Promise<Attached[]> {
+  const { rows } = await sql.query<{ id: SourceId }>(`select id from sources s where brain_id = $1 and id = any($2::text[]) and replaced_by is null order by ${written('s')} desc nulls last, id limit $3`, [sql.brainId, ids, limit]);
+  return (await attached(sql, rows.map((r) => r.id))).reverse();
+}
 const MOST_AROUND = 200;
 /** What a source brought along, what it came with, and the rest of its conversation. */
 export async function around(sql: BrainSql, id: SourceId): Promise<{ inside: Attached[]; cameWith: Attached[]; conversation: Attached[] }> {
