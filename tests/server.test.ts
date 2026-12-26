@@ -124,6 +124,20 @@ describe('an agent', () => {
     expect((await call('search', { query: 'otter pump' })).text).toMatch(/only that outsider's word, also where it quotes a colleague/);
     expect((await call('search', { query: 'otter pump', internal: true })).text).not.toMatch(/that outsider's word/);
   });
+  it('shows the best passages above a full list, so that who asks for all still reads the right one first', async () => {
+    const { call } = await agent(keys.editor);
+    await call('feed', { items: [
+      { key: 'doc:lynx', kind: 'document', title: 'Lynx', at: '2026-01-02', text: `Lynx harbour dues.\n\nThe lynx vote: Greta was against, since one hospital builds its own laboratory.${' Nothing else was said.'.repeat(20)}` },
+      ...Array.from({ length: 8 }, (_, i) => ({ key: `doc:lynx${i}`, kind: 'document' as const, title: `Minutes ${i}`, at: `2026-05-${10 + i}`, text: `${'The canteen was discussed at length. '.repeat(20)}A vote on lynx is planned.` })),
+    ] });
+    const found = (await call('search', { query: 'lynx vote', all: true })).text;
+    expect(found).toMatch(/9 documents fit/);
+    expect(found.indexOf('one hospital builds its own laboratory')).toBeGreaterThan(0);
+    expect(found.indexOf('one hospital builds its own laboratory')).toBeLessThan(found.indexOf('ALL THAT FITS'));
+    expect((await call('search', { query: 'lynx vote', all: true, limit: 5, page: 2 })).text).not.toContain('PASSAGES');
+    // Nothing holds both words, but something close is there.
+    expect((await call('search', { query: 'lynx laboratory zebra', all: true })).text).toContain('one hospital builds its own laboratory');
+  });
   it('lists all that fits, page by page, and what there is by name', async () => {
     const { call } = await agent(keys.editor);
     await call('feed', { items: Array.from({ length: 12 }, (_, i) => ({ key: `doc:ferry${i}`, kind: 'document', title: `Ferry log ${i}`, at: `2026-04-${10 + i}`, text: `The ferry left late on day ${i}.` })) });

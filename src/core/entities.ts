@@ -114,10 +114,11 @@ export async function describe(sql: BrainSql, ids: EntityId[]): Promise<Known[]>
   const rows = (await sql.query<EntityRef>('select id, type, name from entities where brain_id = $1 and id = any($2::text[])', [sql.brainId, all])).rows;
   const names = (await sql.query<{ entity_id: EntityId; key: string; name: string }>('select entity_id, key, name from names where brain_id = $1 and entity_id = any($2::text[]) order by name', [sql.brainId, all])).rows;
   const byId = new Map(rows.map((r) => [r.id, r]));
+  const called = Map.groupBy(names, (n) => root(n.entity_id));
   return [...new Set(ids.map(root))].flatMap((id) => {
     const e = byId.get(id);
     if (!e) return [];
-    const own = names.filter((n) => root(n.entity_id) === id);
+    const own = called.get(id) ?? [];
     return [{ ...e, names: [...new Set(own.filter((n) => !n.key.startsWith('@')).map((n) => n.name))].filter((n) => n !== e.name), mails: own.filter((n) => n.key.startsWith('@')).map((n) => n.name) }];
   });
 }

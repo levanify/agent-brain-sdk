@@ -89,10 +89,12 @@ export interface EntityQuery { type?: string | undefined; /** Words of the name,
 /** What this brain knows by name, of one type or all, what is spoken of most first. */
 export async function listEntities(sql: BrainSql, { type, words = '', limit = 200, offset = 0 }: EntityQuery): Promise<{ total: number; entities: Entity[] }> {
   const { rows } = await sql.query<{ id: EntityId; total: number }>(
-    `select e.id, count(*) over ()::int as total from entities e where e.brain_id = $1 and e.merged_into is null and ($2::text is null or e.type = $2)
+    `with said as materialized (select entity_id, count(*) as n from claim_entities where brain_id = $1 group by entity_id),
+        labelled as materialized (select n.entity_id, count(distinct l.source_id) as n from labels l join names n on n.brain_id = $1 and n.key = l.key where l.brain_id = $1 group by n.entity_id)
+      select e.id, count(*) over ()::int as total from entities e left join said on said.entity_id = e.id left join labelled on labelled.entity_id = e.id where e.brain_id = $1 and e.merged_into is null and ($2::text is null or e.type = $2)
         and (cardinality($3::text[]) = 0 or exists (select 1 from names n where n.brain_id = $1 and (n.entity_id = e.id or n.entity_id in (select m.id from entities m where m.brain_id = $1 and m.merged_into = e.id))
           and not exists (select 1 from unnest($3::text[]) w where position(w in n.key) = 0)))
-      order by (select count(*) from claim_entities c where c.brain_id = $1 and c.entity_id = e.id) + (select count(distinct l.source_id) from names n join labels l on l.brain_id = $1 and l.key = n.key where n.brain_id = $1 and n.entity_id = e.id) desc, e.name, e.id
+      order by coalesce(said.n, 0) + coalesce(labelled.n, 0) desc, e.name, e.id
       limit $4 offset $5`, [sql.brainId, type ?? null, nameKey(words).split(' ').filter(Boolean), limit, offset]);
   return { total: rows[0]?.total ?? 0, entities: await toEntities(sql, await describe(sql, rows.map((r) => r.id))) };
 }

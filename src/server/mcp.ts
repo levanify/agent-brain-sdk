@@ -110,11 +110,11 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
 
   server.registerTool('search', {
     title: 'Search the brain',
-    description: 'Find what the team knows: claims with their sources, matching passages of the original emails, meetings and documents, and the people, companies and projects involved. It matches words: give the few most telling ones, as the original would put them, not a sentence. Start from the words of the question, then try the terms the team probably uses for the same thing. Open what fits, also from the results listed in part, and check it is exactly what was asked before answering. Conditions narrow it down, like kind=["email"] with from and after; with conditions and no query it lists what fits, newest first. It shows the best few. For "which", "how many" or "all", use all=true: that counts and lists every document that fits, and says what may be missing. With neither: an overview of this brain and its skills, or the list of brains if there are several.',
+    description: 'Find what the team knows: claims with their sources, matching passages of the original emails, meetings and documents, and the people, companies and projects involved. It matches words: give the few most telling ones, as the original would put them, not a sentence. Start from the words of the question, then try the terms the team probably uses for the same thing. Open what fits, also from the results listed in part, and check it is exactly what was asked before answering. Conditions narrow it down, like kind=["email"] with from and after; with conditions and no query it lists what fits, newest first. It shows the best few, which is right for most questions. Only when the answer is a full list or a count, use all=true: that adds every document that fits, a line each, and says what may be missing. With neither: an overview of this brain and its skills, or the list of brains if there are several.',
     inputSchema: z.object({
       ...which,
       query: z.string().max(2000).optional().describe('What to look for.'),
-      all: z.boolean().optional().describe('True lists every document that holds all the words of the query and fits the conditions, a line each, with the total. Search for what they all must say, such as "fire inspection", and read in the lines which ones failed. Where each says it in its own way, put OR between the ways: "noise OR loud OR banging". Or give only conditions.'), page: z.number().int().min(1).optional().describe('With all: the next page of the list.'),
+      all: z.boolean().optional().describe('Leave it out unless the answer is a full list or a count. True adds a line for every document that holds all the words of the query and fits the conditions, with the total. Search for what they all must say, such as "fire inspection", and read in the lines which ones failed. Where each says it in its own way, put OR between the ways: "noise OR loud OR banging". Or give only conditions.'), page: z.number().int().min(1).optional().describe('With all: the next page of the list.'),
       history: z.boolean().optional().describe('Also show what used to be true. Use it for questions about the past or about changes.'),
       limit: z.number().int().min(1).max(50).optional(),
       kind: z.array(SourceKind).optional().describe('Only these kinds of original.'),
@@ -133,13 +133,14 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
     if (!query?.trim() && !Object.keys(scope).length) return overview(brain, reply);
     const docs = scope.within ? [scope.within].flat() : [];
     const sections = docs.length && docs.length <= MOST_OUTLINES ? sectionLines(await brain.outlines(docs)) : [];
-    if (all) return every(await brain.every({ query, page, limit, ...scope }), reply, '', sections);
+    if (all) {
+      // Agents ask for all where the best would do. So the best stands on top, as in any search.
+      const [list, best] = await Promise.all([brain.every({ query, page, limit, ...scope }), query?.trim() && (page ?? 1) === 1 ? brain.search({ query, history, ...scope }) : null]);
+      return every(list, reply, best ? bestLines(best) : [], sections);
+    }
     const r = await brain.search({ query, history, limit, ...scope });
     const lines = [
-      ...(r.entities.length ? ['', 'ABOUT', ...r.entities.map(entityLine)] : []),
-      ...(r.passages.length ? ['', 'PASSAGES', ...[...Map.groupBy(r.passages, (p) => p.sourceId).values()].flatMap(passageLines)] : []),
-      // Below the originals: an agent that reads a claim first stops there, and leaves out what only the mail says.
-      ...(r.claims.length ? ['', 'CLAIMS', ...r.claims.map(claimLine)] : []),
+      ...bestLines(r),
       ...(r.more.length ? ['', 'MORE THAT MATCHES, IN PART', ...r.more.map((p) => `- ${p.sourceId}#${p.n} ${p.title} (${p.kind}, ${day(p.at)}${p.file ? `, file ${oneLine(p.file, 80)}` : ''}${p.trust === 'external' ? ', from outside' : ''}): ${p.text}`)] : []),
       ...sections,
     ];
@@ -198,7 +199,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
     if (r.from.length > 1 || r.to.length > 1) return reply([...r.from, ...r.to].map(entityLine), 'That name is shared. Call again with the right id.');
     if (!r.links.length && to) {
       const both = await brain.every({ about: [from, to], limit: 20 }).catch(() => null);
-      if (both?.total) return every(both, reply, 'No claim links these two, but documents name both.');
+      if (both?.total) return every(both, reply, [], [], 'No claim links these two, but documents name both.');
       return text('No connection is known between these two.');
     }
     if (!r.links.length) {
@@ -282,6 +283,12 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
   return server;
 }
 
+const bestLines = (r: SearchResult): string[] => [
+  ...(r.entities.length ? ['', 'ABOUT', ...r.entities.map(entityLine)] : []),
+  ...(r.passages.length ? ['', 'PASSAGES', ...[...Map.groupBy(r.passages, (p) => p.sourceId).values()].flatMap(passageLines)] : []),
+  // Below the originals: an agent that reads a claim first stops there, and leaves out what only the mail says.
+  ...(r.claims.length ? ['', 'CLAIMS', ...r.claims.map(claimLine)] : []),
+];
 /** What the sections of long documents are called: a clause that says "ending" is not found by "terminate", and seen here at once. */
 function sectionLines(all: Outline[]): string[] {
   const room = Math.floor(OUTLINE_CHARS / Math.max(1, all.length));
@@ -295,20 +302,20 @@ const twoSides = (found: { trust: string }[]): string => (found.some((p) => p.tr
   ? ' What is "from outside" is only that outsider\'s word, also where it quotes a colleague: about the team\'s own matters it does not replace what the team wrote, even if it is newer.' : '');
 
 /** Every document that fits, with how many, and what may be missing. */
-function every(e: Everything, reply: Reply, first = '', sections: string[] = []): Said {
+function every(e: Everything, reply: Reply, best: string[], sections: string[], first = ''): Said {
   const intro = [first, `${e.total} documents fit${e.partly ? `, and ${e.partly} more hold only some of the words (${e.words.map((w) => `${w.word} ${w.sources}`).join(', ')}). Those may say the same in other words` : ''}.`,
     ...(e.pages > 1 ? [`This is page ${e.page} of ${e.pages}, the newest first.${e.page < e.pages ? ` The next: page=${e.page + 1}.` : ''}`] : e.total ? ['All are here, the newest first.'] : []),
     ...(Object.keys(e.aliases).length ? [`The same thing under two names: ${Object.entries(e.aliases).slice(0, 20).map(([a, b]) => `"${oneLine(a, 60)}" is ${oneLine(b, 60)}`).join(', ')}.`] : []),
     ...e.missing, ...(e.total ? ['A line does not say what a document says: open it, or search within it.'] : ['Fewer words find more, and so do other ways to say it, with OR between them.'])].filter(Boolean).join(' ');
-  if (!e.sources.length && !sections.length) return text(intro);
-  return reply(e.sources.map((p) => `- ${p.sourceId}#${p.n} ${p.title} (${p.kind}, ${day(p.at)}${p.author ? `, by ${oneLine(p.author, 60)}` : ''}${p.trust === 'external' ? ', from outside' : ''}): ${p.text}`).concat(sections), `${intro}${twoSides(e.sources)}`);
+  if (!e.sources.length && !sections.length && !best.length) return text(intro);
+  return reply([...best, ...(best.length && e.sources.length ? ['', 'ALL THAT FITS'] : []), ...e.sources.map((p) => `- ${p.sourceId}#${p.n} ${p.title} (${p.kind}, ${day(p.at)}${p.author ? `, by ${oneLine(p.author, 60)}` : ''}${p.trust === 'external' ? ', from outside' : ''}): ${p.text}`), ...sections], `${best.length ? 'The best passages first, then the list. ' : ''}${intro}${twoSides(e.sources)}`);
 }
 /** One next step that agents seldom find by themselves, as the exact call. It never changes what was found. */
 function hint(r: SearchResult, scope: SearchScopeInput): string {
   if (r.maybe.length) return ` Not looked at: ${r.maybe.map((e) => `"${e.name}"`).join(', ')}, which may be the same thing. Search about that as well.`;
   const [e] = r.entities;
   const seen = new Set([...r.passages, ...r.more].map((p) => p.sourceId)).size;
-  return e && !scope.about && !scope.within && e.sources > seen ? ` "${oneLine(e.name, 80)}" is in ${e.sources} documents: about=["${oneLine(e.name, 80)}"] searches only those, and with all=true lists them.` : '';
+  return e && !scope.about && !scope.within && e.sources > seen ? ` "${oneLine(e.name, 80)}" is in ${e.sources} documents: about=["${oneLine(e.name, 80)}"] searches only those.` : '';
 }
 
 async function overview(brain: Brain, reply: Reply): Promise<Said> {
