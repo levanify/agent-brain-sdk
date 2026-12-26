@@ -17,7 +17,7 @@ import { AccessError } from '@agent-access/client';
 import { z } from 'zod';
 import { TRUST, type ClaimId, type DatedBy, type EntityId, type SourceId, type Trust } from '../types.js';
 import { addClaim, contradict, dropUnsupported, expire, retireUnrepeated, supportClaim } from './claims.js';
-import { isSure, saysDay, soFar } from './dates.js';
+import { dayShown, isSure, saysDay, soFar } from './dates.js';
 import type { BrainSql, Db } from './db.js';
 import { addressOf, alsoAt, groups, mailOf, mentioned, nameKey, nameKeys, resolve, type Known } from './entities.js';
 import { redate } from './feed.js';
@@ -440,8 +440,8 @@ async function save(sql: BrainSql, { context, pieces, answer }: Reading, links: 
   for (const p of pieces) Object.assign(p.source, still.rows.find((r) => r.id === p.source.id));
   for (const w of answer.written) {
     const p = sourceOf(w.source);
-    const at = date(w.date);
-    if (!p || isSure(p.source.dated_by) || !at || !soFar(at, p.source.fed_at) || !quotes(`${p.source.title}\n${p.text}`, w.quote, 4) || !saysDay(w.quote, at)) continue;
+    const at = p && dayShown(w, `${p.source.title}\n${p.text}`, p.source);
+    if (!at) continue;
     await redate(sql, p.source.id, at);
     Object.assign(p.source, { at, dated_by: 'text' });
   }

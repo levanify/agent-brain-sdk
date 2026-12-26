@@ -19,6 +19,7 @@ All three must pass. When one fails, its message says what to do. Do not silence
 | a setting | `src/config.ts`, passed in as an argument |
 | a model provider | `src/core/models.ts`, with a zod schema for its reply |
 | a file format | `src/core/read.ts` |
+| something a label can say | nothing in code: an owner adds a kind. What the model may answer is in `src/core/labeller.ts` |
 
 ## Rules a check cannot see
 

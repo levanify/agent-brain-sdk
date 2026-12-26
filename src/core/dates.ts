@@ -3,6 +3,7 @@
  * look new. A day that can be read two ways, or that nothing shows, is no day: "unknown" is better than a guess.
  */
 import type { DatedBy } from '../types.js';
+import { quotes } from './text.js';
 
 /** The day a source was written, for reading: `at` always holds one to sort by, which for some is only the day it was fed. */
 export const written = (table: string): string => `case when ${table}.dated_by <> 'added' then ${table}.at end`;
@@ -62,4 +63,10 @@ export function saysDay(text: string, at: Date, year?: number): boolean {
     ...(year === y ? [`${a}${before}(?!\\p{L})`, `(?<!\\p{L})${after}${b}`, `${mm}\\s*月\\s*${dd}\\s*日`, `${a}(?:${dd}[/.]${mm}|${mm}[/.]${dd})(?![\\d/.]\\d|\\d)`] : []),
   ];
   return new RegExp(forms.join('|'), 'iu').test(text.normalize('NFKC'));
+}
+
+/** The day a model says a text was written, if the text shows it, it can be, and nobody gave a surer one. */
+export function dayShown(w: { date: string; quote: string }, text: string, source: { dated_by: DatedBy; fed_at: Date }): Date | null {
+  const at = /^\d{4}-\d{2}-\d{2}$/.test(w.date) ? new Date(w.date) : null;
+  return at && !Number.isNaN(at.getTime()) && !isSure(source.dated_by) && soFar(at, source.fed_at) && quotes(text, w.quote, 4) && saysDay(w.quote, at) ? at : null;
 }

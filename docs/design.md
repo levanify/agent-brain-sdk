@@ -18,7 +18,8 @@ One Node process and one Postgres, which can run inside the process ([PGlite](ht
 
 - **Source**: something a person fed. Never changed. A new version replaces it, and the old one stays readable.
 - **Claim**: one dated sentence with the exact words it rests on, from one or more sources, linked to every person and thing it is about.
-- **Entity**: a person, company, project or other thing. Only an identity and its names.
+- **Label**: whom or what a part of a source names, or its topic. Made by a small model, checked by code.
+- **Entity**: a person, company, project or other thing. Only an identity and its names. Claims and labels both point at it by those names.
 - **Skill**: a way of working the sources keep showing.
 
 ## The code
@@ -238,9 +239,9 @@ Approved skills are served through the MCP Skills extension and by `search` and 
 
 It starts with common kinds of things and links. When the organiser wants one that does not exist, the claim is kept under the nearest one and the wish is counted. After three, an owner is asked.
 
-### Six tools
+### Seven tools
 
-Every tool costs every conversation tokens. Agents do well with search, open and follow: in the same study, an agent with word search scored 69.4 on half a million documents, one search alone 54.8, and an agent browsing files 36.9. Results are evidence with dates, sources and warnings, not a written answer.
+Every tool costs every conversation tokens, so finding everything is a setting of `search` and not a tool of its own. Agents do well with search, open and follow: in the same study, an agent with word search scored 69.4 on half a million documents, one search alone 54.8, and an agent browsing files 36.9. Results are evidence with dates, sources and warnings, not a written answer.
 
 ## Compared with others
 

@@ -126,8 +126,9 @@ An agent gets these tools:
 
 | Tool | What it does | Who |
 |---|---|---|
-| `search` | Claims with sources, matching passages, and who or what is involved. With no query, an overview, or the list of brains. | everyone |
-| `open` | One page, original, claim with its history, or skill, in full | everyone |
+| `search` | Matching passages, claims with sources, and who or what is involved. Narrowed down by kind, date, sender, `about` whom or what, or `within` some documents. `all=true` lists every document that fits, with the total and what may be missing. With no query, an overview, or the list of brains. | everyone |
+| `entities` | What the brain knows by name: the kinds of thing and what each means, and all of a kind, with their other names | everyone |
+| `open` | One page, original, claim with its history, or skill, in full. Or only the parts of an original around one that was found | everyone |
 | `related` | What something is linked to, or how two things are connected | everyone |
 | `feed` | Gives the brain originals | who can edit |
 | `feeding_plan` | The person's own feeding rules, what is already there, and what the brain could not answer | who can edit |
@@ -193,6 +194,16 @@ Owners decide on the Review page. Agents cannot approve anything, so an email ca
 
 A brain belongs to the organisation it was made in, and stays there when its owner leaves. An agent that was allowed for one organisation sees nothing of another.
 
+## Labels
+
+Set `AGENT_BRAIN_LABEL=claude/haiku` and a small model says for each part of a document which people, companies, projects and other things it is about. Agents see the labels, search only what is `about` one of them, and list all there is of a kind.
+
+- **You choose the kinds.** Under Settings an owner adds one with what it means: "vessel: a ship we insure". If the meaning lists the values, the model picks from them even when the text uses other words: "complaint: what a tenant complains about, one of: noise, cold, water leak".
+- **Topics come from a fixed list** that only an owner adds to. When the model keeps wanting a new one, it asks under Review.
+- **Code checks the model.** A name must stand in the text, or it is dropped.
+- **Two names, one thing.** The same email address joins two names by itself. Anything else, such as "BWL is Bramwell Lifts" in some mail, waits for an owner. After a yes both names find the same documents, and nothing is labelled again.
+- **After you change the kinds**, press "Put them on everything" under Settings, or run `agent-brain relabel`.
+
 ## Models
 
 | `AGENT_BRAIN_LLM` | Uses |
@@ -202,7 +213,9 @@ A brain belongs to the organisation it was made in, and stays there when its own
 | `openai/<model>` | `OPENAI_API_KEY`, and `OPENAI_BASE_URL` for Azure, Ollama, vLLM and others |
 | `command:<program>` | any program that reads a prompt and prints JSON |
 
-Without one, everything is searchable but nothing is organised. `AGENT_BRAIN_EMBED=openai/<model>` adds search by meaning. `AGENT_BRAIN_MONTHLY_TOKENS` sets a limit for each brain. `AGENT_BRAIN_CALLS_AT_ONCE` (4) says how many calls to the model run together while organising: more is faster, but above that it more often records one thing twice.
+Without one, everything is searchable but nothing is organised.
+
+`AGENT_BRAIN_LABEL` takes the same values, for a small model that only [labels](#labels). It works with or without the other. `AGENT_BRAIN_EMBED=openai/<model>` adds search by meaning. `AGENT_BRAIN_MONTHLY_TOKENS` sets a limit for each brain. `AGENT_BRAIN_CALLS_AT_ONCE` (4) says how many calls to the model run together while organising: more is faster, but above that it more often records one thing twice.
 
 If your Agent Access runs credits, `AGENT_BRAIN_CREDITS_PER_MILLION_TOKENS` charges whoever presses "Organise now". What the brain organises by itself in the background is not charged to anyone.
 

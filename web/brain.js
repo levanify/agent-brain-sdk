@@ -129,10 +129,11 @@ export function pagesOf(me, show) {
       const shown = new Set(live.flatMap((c) => was(c).map((p) => p.id)));
       const rest = claims.filter((c) => c.status === 'past' && !shown.has(c.id));
       const others = [...new Map(live.flatMap((c) => [c.subject, c.object, ...c.also]).filter((x) => x && x.id !== e.id).map((x) => [x.id, x])).values()];
+      const named = o.named.length > 0 && [h('h2', `In ${plural(e.sources, 'document')}`), h('ul.list', o.named.toReversed().map((s) => h('li', sourceLink(s.id, s.title), h('span.soft', `, ${day(s.at)}`))))];
       return [top(e.name, [spaced(e.type), ...e.also].join(', ')), h('div.two', h('div',
-        live.length ? h('ul.claims', live.map((c) => claim(c, { was: was(c) }))) : !o.named.length && h('p', 'Nothing is known about this now.'),
+        live.length ? h('ul.claims', live.map((c) => claim(c, { was: was(c) }))) : named || h('p', 'Nothing is known about this now.'),
         rest.length > 0 && h('section', h('h2', 'No longer true'), h('ul.claims', rest.map((c) => claim(c))))),
-      h('div', o.named.length > 0 && [h('h2', `In ${plural(e.sources, 'document')}`), h('ul.list', o.named.toReversed().map((s) => h('li', sourceLink(s.id, s.title), h('span.soft', `, ${day(s.at)}`))))],
+      h('div', live.length > 0 && named,
         o.together.length > 0 && [h('h2', 'Often named with it'), h('ul.list', o.together.map((x) => h('li', thing(x), h('span.soft.small', ` ${plural(x.sources, 'document')}`))))],
         others.length > 0 && [h('h2', 'Linked to'), h('ul.list', others.map((x) => h('li', thing(x))))],
         merged.length > 0 && [h('h2', 'Includes'), h('ul.list', merged.map((m) => h('li.apart', m.name, may('owner') && h('button.quiet', { onclick: doing(async () => { await api('POST', `/entities/${m.id}/separate`); toast('Separated.'); show(); }) }, 'Separate'))))]))];
@@ -221,7 +222,7 @@ export function pagesOf(me, show) {
     const none = !me.sources;
     return [
       none ? h('p', 'This brain is empty. ', h('a', { href: to('feeding') }, 'Feed it'), ' some mail, meeting notes or documents to begin.')
-        : h('p.soft', `${me.brain.purpose ? `${me.brain.purpose} ` : ''}It has read ${plural(me.sources, 'source')} and believes ${plural(me.claims, 'thing')} about ${plural(me.entities, 'person, organisation, project or topic', 'people, organisations, projects and topics')}.${me.pending ? ` ${plural(me.pending, 'source')} still to organise.` : ''}`),
+        : h('p.soft', `${me.brain.purpose ? `${me.brain.purpose.replace(/([^.!?])$/, '$1.')} ` : ''}It has read ${plural(me.sources, 'source')} ${me.claims || me.model.organiser ? `and believes ${plural(me.claims, 'thing')} about` : 'and knows'} ${plural(me.entities, 'person, organisation, project or topic', 'people, organisations, projects and topics')}.${me.pending && (me.model.organiser || me.model.labeller) ? ` ${plural(me.pending, 'source')} still to ${me.model.organiser ? 'organise' : 'label'}.` : ''}`),
       !none && h('div.two', h('section', h('h2', 'Latest sources'), h('ul.list', me.latest.map((s) => h('li.apart', sourceLink(s.id, s.title), h('span.soft.small', `${spaced(s.kind)}, ${day(s.at)}`))))),
         h('section', h('h2', 'Most connected'), h('ul.list', me.top.map((e) => h('li', thing(e)))))),
       me.skills.length > 0 && h('section', h('h2', 'Skills it has learned'), h('ul.list', me.skills.map((s) => h('li', h('a', { href: to(`skill/${s.id}`) }, s.name), h('div.soft.small', s.description))))),

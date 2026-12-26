@@ -144,7 +144,7 @@ const COMMANDS: Record<string, () => Promise<void>> = {
     const db = await openDb(set.db, { pool: set.dbPool });
     const app = await createApp({ db, models, people, creditsPerMillionTokens: set.creditsPerMillionTokens, maxFileBytes: set.maxFileBytes, origin: ORIGIN, webDir: join(dirname(fileURLToPath(import.meta.url)), '..', 'web'), log });
     const server = serve({ fetch: app.fetch, hostname: HOST, port: set.port }, () => {
-      say(`Brain server on ${ORIGIN}${key ? `\n  owner key  ${key}   (to sign in, kept in ${OWNER_KEY})` : ''}\n  agents     ${ORIGIN}/mcp\n  organiser  ${models.organiser?.name ?? 'none: what you feed is searchable, but not organised. Set AGENT_BRAIN_LLM.'}\n  originals  ${models.files.name}\n  parser     ${set.parser?.url ?? 'none: scans and pictures are kept, without their text. Set AGENT_DOC_PARSER_URL.'}`);
+      say(`Brain server on ${ORIGIN}${key ? `\n  owner key  ${key}   (to sign in, kept in ${OWNER_KEY})` : ''}\n  agents     ${ORIGIN}/mcp\n  organiser  ${models.organiser?.name ?? 'none: what you feed is searchable, but not organised. Set AGENT_BRAIN_LLM.'}\n  labels     ${models.labeller?.name ?? 'none. Set AGENT_BRAIN_LABEL.'}\n  originals  ${models.files.name}\n  parser     ${set.parser?.url ?? 'none: scans and pictures are kept, without their text. Set AGENT_DOC_PARSER_URL.'}`);
     });
     const stopWorker = startWorker(db, models, log);
     let stopping = false;

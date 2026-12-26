@@ -17,7 +17,7 @@ class Labeller extends Scripted {
   constructor(private readonly by: Record<string, Doc>) { super(); }
   override async complete(input: { system: string; user: string; schema: object }) {
     this.asked.push(input);
-    const documents = [...input.user.matchAll(/<source ref="(D\d+)">\nTitle: (.*)/g)].map(([, ref, title]) => ({ ref: ref!, labels: [], same: [], new_topic: null, ...this.by[title!] }));
+    const documents = [...input.user.matchAll(/<source ref="(D\d+)">\nTitle: (.*)/g)].map(([, ref, title]) => ({ ref: ref!, labels: [], same: [], new_topic: null, written: null, ...this.by[title!] }));
     return { json: { documents }, inputTokens: 10, outputTokens: 1 };
   }
 }
@@ -56,6 +56,18 @@ describe('what a model says about a text', () => {
     expect((await brain.search({ query: 'starts May' })).passages.map((p) => p.labels)).toEqual([['project: Orchard']]);
     // Nothing names the old project any more.
     expect(await names(brain)).toEqual(['Orchard']);
+  });
+  it('includes the day it was written, if that is really there and nobody gave another', async () => {
+    const said = (date: string, quote: string) => ({ written: { date, quote } });
+    const { brain, feed } = await told({
+      Lease: said('2026-01-10', 'signed on 10 January 2026'), Made: said('2026-01-10', 'signed on 10 January 2026'), Wrong: said('2026-02-11', 'signed on 10 January 2026'), Given: said('2026-01-10', 'signed on 10 January 2026'),
+    });
+    await feed('Lease', 'Between us and the baker, signed on 10 January 2026.', { at: undefined });
+    await feed('Made', 'A paper without a day.', { at: undefined });
+    await feed('Wrong', 'Between us and the tailor, signed on 10 January 2026.', { at: undefined });
+    await feed('Given', 'A copy of what was signed on 10 January 2026.', { at: '2026-05-05' });
+    await brain.tend();
+    expect(Object.fromEntries((await brain.look()).sources.map((s) => [s.title, s.at?.slice(0, 10) ?? null]))).toEqual({ Lease: '2026-01-10', Made: null, Wrong: null, Given: '2026-05-05' });
   });
   it('goes with the source, and so do the names that nothing else holds', async () => {
     const by = { labels: [label('project', 'Lantern'), label('organisation', 'Corvane')] };
@@ -198,9 +210,18 @@ describe('when the model fails', () => {
     expect((await brain.search({ query: 'ferry' })).passages).toHaveLength(1);
     expect((await db.admin.query('select 1 from passages where brain_id = $1 and embedding_model is null', [caller.brain.id])).count).toBe(0);
     expect((await brain.overview()).model.lastError).toMatch(/no answer today/);
-    expect((await due(db, true)).map((b) => b.id)).not.toContain(caller.brain.id);
+    expect((await due(db, { facts: false, labels: true })).map((b) => b.id)).not.toContain(caller.brain.id);
     // Not held any more, so the next one can have it at once.
     expect((await db.admin.query('select 1 from sources where brain_id = $1 and labelling_until is not null', [caller.brain.id])).count).toBe(0);
+  });
+  it('the background sees what waits for labels, and nothing once they are on', async () => {
+    const { brain, caller } = await newBrain(db, { labeller: new Labeller({}) });
+    await brain.feed({ key: 'd', title: 'Boats', text: 'The ferry leaves at nine.' });
+    await db.admin.query(`update sources set fed_at = now() - interval '5 minutes' where brain_id = $1`, [caller.brain.id]);
+    const waits = async () => (await due(db, { facts: false, labels: true })).some((b) => b.id === caller.brain.id);
+    expect([await waits(), (await brain.overview()).pending]).toEqual([true, 1]);
+    await brain.tend();
+    expect([await waits(), (await brain.overview()).pending]).toEqual([false, 0]);
   });
   it('one text it cannot answer for does not hold up the others', async () => {
     const model = new Labeller({ Good: { labels: [label('project', 'Lantern')] } });

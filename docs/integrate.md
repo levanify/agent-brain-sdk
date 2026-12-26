@@ -38,13 +38,15 @@ The rest is about one brain, under `/v1/brains/:brain`:
 | Request | What it does | Who |
 |---|---|---|
 | `GET /overview` | numbers, latest sources, skills | viewer |
-| `POST /search` `{query, history?, limit?}` | entities, claims, passages, and `more`: the next best originals in a line each | viewer |
+| `POST /search` `{query, history?, limit?, about?, within?, kind?, after?, before?, ...}` | entities, claims, passages with their labels, and `more`: the next best originals in a line each. `about` and `within` take one or several | viewer |
+| `POST /every` `{query?, page?, limit?, ...}` | every document that holds all the words and fits the conditions, with `total`, and in `missing` why it may not be all. `OR` stands between other ways to say it | viewer |
 | `GET /open/:id` | an id or a name | viewer |
 | `GET /related?from=&to=&hops=` | links, or a path | viewer |
 | `GET /look?show=&mine=&words=&offset=&limit=` | page by page through `all`, `emails`, `files`, `facts` or `left_out` | viewer |
 | `GET /sources/:id/file` | the original file, as it was fed | viewer |
 | `GET /sources/:id/linked` | what goes with it when it is removed | viewer |
-| `GET /entities` `/sources` `/skills` `/graph` `/gaps` `/terms` `/rules` `/export` | lists | viewer |
+| `GET /entities?type=&words=&offset=&limit=` | people and things, the most frequent first, with `total` | viewer |
+| `GET /sources` `/skills` `/graph` `/gaps` `/terms` `/rules` `/export` | lists | viewer |
 | `POST /feed` `{key, kind, title, text, author?, people?, at?, url?, external?, why?}` | one source | editor |
 | `POST /files?name=&external=&attachedTo=` with the file as the body | one file of any type, and everything inside it. `attachedTo` is the key of the mail it came with | editor |
 | `POST /claims/:id/correct` `{text}` or `{wrong: true}` | correct a claim | editor |
@@ -55,6 +57,7 @@ The rest is about one brain, under `/v1/brains/:brain`:
 | `PUT /policies/brain` | the same for the whole brain | owner, never an agent |
 | `POST /tend` | organise now | editor |
 | `GET /review`, `POST /review` `{id, approve}` | what is waiting, and decide | owner, never an agent |
+| `POST /relabel` | put the labels on everything again, after `/terms` changed | owner, never an agent |
 | `POST /terms`, `PATCH /` `{name?, purpose?, domains?}`, `POST /entities/:id/separate` | look after it | owner, never an agent |
 | `DELETE /` | delete the brain and all in it | owner, never an agent |
 | `GET`, `POST`, `DELETE /sharing` | what the `<agent-share>` element of Agent Access asks | to change it: owner, never an agent |

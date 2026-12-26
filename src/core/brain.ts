@@ -84,7 +84,7 @@ export class Brain {
 
   async overview(): Promise<Overview> {
     const review = this.may('owner') ? (await this.review()).length : 0;
-    const { calls, tokens, ...held } = await this.in(holdings);
+    const { calls, tokens, ...held } = await this.in((sql) => holdings(sql, { facts: !!this.models.organiser, labels: !!this.models.labeller }));
     return { brain: this.caller.brain, me: this.me, review, ...held, model: { organiser: this.models.organiser?.name ?? null, labeller: this.models.labeller?.name ?? null, embedder: this.models.embedder?.name ?? null, calls, tokens, lastError: await lastError(this.db.admin, this.id) } };
   }
 
@@ -328,7 +328,9 @@ export class Brain {
     const { files, parser } = this.models;
     const { signal } = options;
     let [read, screened, notRead]: [number, number, string | null] = [0, 0, null];
-    if (model) screened = await screen(this.db, this.id, model, (id) => this.in((sql) => admit(sql, id)), (id, why) => this.in(async (sql) => {
+    // What a filter in someone's own words lets in needs a model, whichever there is.
+    const reader = model ?? labeller;
+    if (reader) screened = await screen(this.db, this.id, reader, (id) => this.in((sql) => admit(sql, id)), (id, why) => this.in(async (sql) => {
       const found = await readSource(sql, id);
       if (!found) return;
       const { source: s } = found;
