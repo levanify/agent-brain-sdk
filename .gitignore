@@ -8,3 +8,15 @@ dist/
 
 # What a benchmark run leaves behind, keys to its brains included
 evals/*/runs/
+
+# Answers drawn from data that is not ours
+evals/results/enron-*
+evals/results/lme-*
+evals/results/*-lme-*
+evals/results/en-*
+evals/results/*-en-*
+
+# Test data that evals/pull.ts gets
+evals/data/
+
+evals/enterprise/brain.local.json

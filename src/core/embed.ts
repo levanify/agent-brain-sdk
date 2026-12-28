@@ -3,16 +3,23 @@ import type { Db } from './db.js';
 import type { Embedder } from './models.js';
 
 const AT_ONCE = 64;
-const TEXT = { passages: `heading || E'\\n' || text`, claims: 'text' } as const;
+/** Requests at a time. A long document has thousands of passages. */
+const REQUESTS = 4;
+const TEXT = { passages: `heading || E'\\n' || coalesce((select string_agg(l.value, ', ' order by l.type, l.value) || E'\\n' from labels l where l.brain_id = passages.brain_id and l.source_id = passages.source_id and l.n = passages.n), '') || text`, claims: 'text' } as const;
 
-export async function embedPending(db: Db, brainId: string, model: Embedder): Promise<number> {
+/** No embedding yet, or one of another model than $2. Written so that an index finds them. */
+export const unembedded = (t: string, model: string): string => `(${t}.embedding_model is null or ${t}.embedding_model < ${model} or ${t}.embedding_model > ${model})`;
+
+export async function embedPending(db: Db, brainId: string, model: Embedder, signal?: AbortSignal): Promise<number> {
   let done = 0;
   for (const table of ['passages', 'claims'] as const) {
     for (;;) {
+      signal?.throwIfAborted();
       // Rows embedded by another model count as not embedded, so changing the model just works.
-      const { rows } = await db.inBrain(brainId, (sql) => sql.query<{ id: string; text: string }>(`select id, ${TEXT[table]} as text from ${table} where brain_id = $1 and embedding_model is distinct from $2 limit ${AT_ONCE}`, [brainId, model.name]));
+      const { rows } = await db.inBrain(brainId, (sql) => sql.query<{ id: string; text: string }>(`select id, ${TEXT[table]} as text from ${table} where brain_id = $1 and ${unembedded(table, '$2')} limit ${AT_ONCE * REQUESTS}`, [brainId, model.name]));
       if (!rows.length) break;
-      const vectors = await model.embed(rows.map((r) => r.text));
+      const parts = Array.from({ length: Math.ceil(rows.length / AT_ONCE) }, (_, i) => rows.slice(i * AT_ONCE, (i + 1) * AT_ONCE));
+      const vectors = (await Promise.all(parts.map((p) => model.embed(p.map((r) => r.text))))).flat();
       await db.inBrain(brainId, (sql) => sql.query(
         `update ${table} t set embedding = v.e::vector, embedding_model = $4 from unnest($2::text[], $3::text[]) v(id, e) where t.brain_id = $1 and t.id = v.id`, [brainId, rows.map((r) => r.id), vectors.map((v) => `[${v.join(',')}]`), model.name]));
       done += rows.length;

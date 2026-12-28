@@ -108,7 +108,12 @@ async function judge(q: Q, answer: string, folder: string): Promise<Marked> {
 
 const [step, ...args] = process.argv.slice(2);
 await mkdir(runs, { recursive: true });
-if (step === 'feed') {
+if (step === 'fixtures') {
+  const [name, folder] = args;
+  if ((name !== 'group' && name !== 'gate') || !folder) throw new Error('fixtures group|gate FOLDER');
+  const { brains, questions } = await suites[name]!(folder);
+  await writeFile(new URL(name + '.json', runs), JSON.stringify({ brains: [...brains], questions }), { flag: 'wx', mode: 0o600 });
+} else if (step === 'feed') {
   const [url = '', name = '', folder = ''] = args;
   const db = await openDb(url);
   const ids: Record<string, string> = {};

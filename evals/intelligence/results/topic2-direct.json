@@ -1,0 +1,2012 @@
+{
+  "version": 1,
+  "suite": "ever",
+  "split": "test",
+  "fingerprint": "53030bc2c7f1e99686bc642b0ceae5f53aa2b3a3589df7a7e8608d4f4d519272",
+  "protocol": "group-day-mcp-v1",
+  "variant": "direct",
+  "rows": [
+    {
+      "id": "65060e78dbc52273684a933a073660a3be8f1556447c96c11e49cbed6f48056e",
+      "group": "65060e78dbc52273684a933a073660a3be8f1556447c96c11e49cbed6f48056e",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 3
+    },
+    {
+      "id": "c779d49596c0f8ae6b6ba4e110bce3e8cf9bbe2c180ef08f02f2803752301ebf",
+      "group": "c779d49596c0f8ae6b6ba4e110bce3e8cf9bbe2c180ef08f02f2803752301ebf",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.25,
+        "all25": 0,
+        "recall25": 0.5
+      },
+      "size": 8
+    },
+    {
+      "id": "900a754c29d67897eb520f7c06263a6fdec6c33a49923eaf04a22b795fdb1839",
+      "group": "900a754c29d67897eb520f7c06263a6fdec6c33a49923eaf04a22b795fdb1839",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.4,
+        "all25": 0,
+        "recall25": 0.6
+      },
+      "size": 5
+    },
+    {
+      "id": "ff00ad28917d2a2f563dfa89544f6b21a618e1e670384a8f71858053914412c9",
+      "group": "ff00ad28917d2a2f563dfa89544f6b21a618e1e670384a8f71858053914412c9",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.4,
+        "all25": 0,
+        "recall25": 0.6
+      },
+      "size": 5
+    },
+    {
+      "id": "6c7960b14777140bc5b8c983a0293f86268b962e5030993e02097042a0f2a76a",
+      "group": "6c7960b14777140bc5b8c983a0293f86268b962e5030993e02097042a0f2a76a",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.4,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "e24a8a1a566fe7d0fe292fa645ff4f6213b79a1b55a3c68dd2b9a1f6afd09feb",
+      "group": "e24a8a1a566fe7d0fe292fa645ff4f6213b79a1b55a3c68dd2b9a1f6afd09feb",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.8,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "c03a7279dc02eddbbc0eed2ea56b194bc7b92c962ad7f5d2d502104f88c55760",
+      "group": "c03a7279dc02eddbbc0eed2ea56b194bc7b92c962ad7f5d2d502104f88c55760",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.8,
+        "all25": 0,
+        "recall25": 0.8
+      },
+      "size": 5
+    },
+    {
+      "id": "c612496cc2270c67bf5e064ecfd57659888a9da417f7bfb75e26f977f84519f0",
+      "group": "c612496cc2270c67bf5e064ecfd57659888a9da417f7bfb75e26f977f84519f0",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.16666666666666666,
+        "all25": 0,
+        "recall25": 0.16666666666666666
+      },
+      "size": 6
+    },
+    {
+      "id": "14118bb06c9c6952e3c843f3c94a6c19a207297c7bfa2729b1081775e23bd971",
+      "group": "14118bb06c9c6952e3c843f3c94a6c19a207297c7bfa2729b1081775e23bd971",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.2857142857142857,
+        "all25": 0,
+        "recall25": 0.5714285714285714
+      },
+      "size": 7
+    },
+    {
+      "id": "da6d759d2690dc86d84e5a3b4ecc114057ce463fc2c5d01bdab6e5b413ae96c3",
+      "group": "da6d759d2690dc86d84e5a3b4ecc114057ce463fc2c5d01bdab6e5b413ae96c3",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "3b12a96735934e9f4fa945457dcb1e61914fa42324903e623bd5606f6a9d4e7a",
+      "group": "3b12a96735934e9f4fa945457dcb1e61914fa42324903e623bd5606f6a9d4e7a",
+      "kind": "F_SH",
+      "values": {
+        "any10": 0,
+        "all10": 0,
+        "recall10": 0,
+        "all25": 0,
+        "recall25": 0.2
+      },
+      "size": 5
+    },
+    {
+      "id": "684de3c40cf61105c5816c9ab5e70d8c5b611c5d3a055503b2d44cfa0e8f6572",
+      "group": "684de3c40cf61105c5816c9ab5e70d8c5b611c5d3a055503b2d44cfa0e8f6572",
+      "kind": "F_SH",
+      "values": {
+        "any10": 0,
+        "all10": 0,
+        "recall10": 0,
+        "all25": 0,
+        "recall25": 0.3333333333333333
+      },
+      "size": 3
+    },
+    {
+      "id": "c42cc26ad3473e1f3bc95424ae1fb0d2175965b274f349442a09de0764e03156",
+      "group": "c42cc26ad3473e1f3bc95424ae1fb0d2175965b274f349442a09de0764e03156",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 0,
+        "recall25": 0.6666666666666666
+      },
+      "size": 6
+    },
+    {
+      "id": "6ead9cd73193d75a632167fc6cb1049a9f61b0317b012834fddfbc97b01d9f47",
+      "group": "6ead9cd73193d75a632167fc6cb1049a9f61b0317b012834fddfbc97b01d9f47",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "ed8a3d47f069d43477f867f151f9e7b7f14f48cf6707ed3a72802100b7cd3e91",
+      "group": "ed8a3d47f069d43477f867f151f9e7b7f14f48cf6707ed3a72802100b7cd3e91",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.3333333333333333,
+        "all25": 0,
+        "recall25": 0.5
+      },
+      "size": 6
+    },
+    {
+      "id": "bd9215f602852a63f4ea222df325d6950b8a45b0bab7ef1439b36109702bf37e",
+      "group": "bd9215f602852a63f4ea222df325d6950b8a45b0bab7ef1439b36109702bf37e",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.6666666666666666,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 3
+    },
+    {
+      "id": "aee187adf3982ff84b1e902360e067f702c47953567ee000ca95b8e8f77c74ee",
+      "group": "aee187adf3982ff84b1e902360e067f702c47953567ee000ca95b8e8f77c74ee",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 3
+    },
+    {
+      "id": "4382d032d5bdffa4b9317098e20e49ae1ff599eda60cb2eace64901d3723b56e",
+      "group": "4382d032d5bdffa4b9317098e20e49ae1ff599eda60cb2eace64901d3723b56e",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.6,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "0e7df1ed1afbe4bcbb3078f2589677f639a2b9be1af242144c3dc7ff92fe8d9c",
+      "group": "0e7df1ed1afbe4bcbb3078f2589677f639a2b9be1af242144c3dc7ff92fe8d9c",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.625,
+        "all25": 0,
+        "recall25": 0.875
+      },
+      "size": 8
+    },
+    {
+      "id": "83cc64e3472d60477cf52a1f652bf74fb739bf316b853e4a995d94c96372b35f",
+      "group": "83cc64e3472d60477cf52a1f652bf74fb739bf316b853e4a995d94c96372b35f",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.6666666666666666,
+        "all25": 0,
+        "recall25": 0.8333333333333334
+      },
+      "size": 6
+    },
+    {
+      "id": "082cbfcdae672fd627f08726cad34bfc52ee581842dac55d7b579e019ac49ae4",
+      "group": "082cbfcdae672fd627f08726cad34bfc52ee581842dac55d7b579e019ac49ae4",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.8571428571428571,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 7
+    },
+    {
+      "id": "e62daa0056bfcbf0ef41d7a03d3fa7c00eee93192e0b5d5e656577124a7c86bc",
+      "group": "e62daa0056bfcbf0ef41d7a03d3fa7c00eee93192e0b5d5e656577124a7c86bc",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.16666666666666666,
+        "all25": 0,
+        "recall25": 0.16666666666666666
+      },
+      "size": 6
+    },
+    {
+      "id": "1522032fdf5983745f494c3b5a6a51984faa7c8270ba4fedfa208b528ed6dd67",
+      "group": "1522032fdf5983745f494c3b5a6a51984faa7c8270ba4fedfa208b528ed6dd67",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.2,
+        "all25": 0,
+        "recall25": 0.4
+      },
+      "size": 5
+    },
+    {
+      "id": "d49c155122a189d9ea572ec77b0c44baab30eb5c73e853b7e0d02bebb5364c5c",
+      "group": "d49c155122a189d9ea572ec77b0c44baab30eb5c73e853b7e0d02bebb5364c5c",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.09090909090909091,
+        "all25": 0,
+        "recall25": 0.2727272727272727
+      },
+      "size": 11
+    },
+    {
+      "id": "66479d7b6435a0ee5df9c94992650994d60735e799a05a7af5581d55670f228c",
+      "group": "66479d7b6435a0ee5df9c94992650994d60735e799a05a7af5581d55670f228c",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.6,
+        "all25": 0,
+        "recall25": 0.8
+      },
+      "size": 5
+    },
+    {
+      "id": "bcb850c0ba8c888b598890424bc394884d08a76ee107d6c77ac1046654975350",
+      "group": "bcb850c0ba8c888b598890424bc394884d08a76ee107d6c77ac1046654975350",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.16666666666666666,
+        "all25": 0,
+        "recall25": 0.16666666666666666
+      },
+      "size": 6
+    },
+    {
+      "id": "c08693faa724e9cb98a5ba05d88a078e6ce56487011eab9075a72c65d50a18fb",
+      "group": "c08693faa724e9cb98a5ba05d88a078e6ce56487011eab9075a72c65d50a18fb",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.6666666666666666,
+        "all25": 0,
+        "recall25": 0.6666666666666666
+      },
+      "size": 3
+    },
+    {
+      "id": "fa3739fb82e3b4f8ae6a140ad18cc0ad8db1b3bcd2cf9353d0201ef870558861",
+      "group": "fa3739fb82e3b4f8ae6a140ad18cc0ad8db1b3bcd2cf9353d0201ef870558861",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "ed6e6bc0f7f2171293540c85c38554710ae27b3a283e14f5754f12ef4ae5e1f4",
+      "group": "ed6e6bc0f7f2171293540c85c38554710ae27b3a283e14f5754f12ef4ae5e1f4",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "2d7ae1588e9484da29ccc4d3c157569b1d2119136363651421195f4e46b2ec62",
+      "group": "2d7ae1588e9484da29ccc4d3c157569b1d2119136363651421195f4e46b2ec62",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 3
+    },
+    {
+      "id": "e25e7f83373163b78f2776a4a776818229549041910bd9f15efffdb0227bee69",
+      "group": "e25e7f83373163b78f2776a4a776818229549041910bd9f15efffdb0227bee69",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.4,
+        "all25": 0,
+        "recall25": 0.8
+      },
+      "size": 5
+    },
+    {
+      "id": "9e00e60ca8e7c17ef87a16498d97d7234bd474b0f6bea59cf5c40d6ab893ed61",
+      "group": "9e00e60ca8e7c17ef87a16498d97d7234bd474b0f6bea59cf5c40d6ab893ed61",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.6,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "43f094e38fd4d55046d56bf23732742c5ac4a29517d37990efcb649cd370a0d5",
+      "group": "43f094e38fd4d55046d56bf23732742c5ac4a29517d37990efcb649cd370a0d5",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.4,
+        "all25": 0,
+        "recall25": 0.4
+      },
+      "size": 5
+    },
+    {
+      "id": "cdb473ec7d2c2ab7c85866e3c6a02033a49f8ebab2d649f5d540d331f8b2b901",
+      "group": "cdb473ec7d2c2ab7c85866e3c6a02033a49f8ebab2d649f5d540d331f8b2b901",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.2,
+        "all25": 0,
+        "recall25": 0.8
+      },
+      "size": 5
+    },
+    {
+      "id": "25cd289ce9a8da942e42aa784d112cff4a7fc317868882591dcc36685f7306e8",
+      "group": "25cd289ce9a8da942e42aa784d112cff4a7fc317868882591dcc36685f7306e8",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.4,
+        "all25": 0,
+        "recall25": 0.8
+      },
+      "size": 5
+    },
+    {
+      "id": "3006725ba451879af7fdd36e2dad5f60afad4ff1297fdf9fefc3e6e1c3685315",
+      "group": "3006725ba451879af7fdd36e2dad5f60afad4ff1297fdf9fefc3e6e1c3685315",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.25,
+        "all25": 0,
+        "recall25": 0.5
+      },
+      "size": 4
+    },
+    {
+      "id": "d00324ef9c56fdc5da157dd39c2620c30bb7daabaeb3ecedeb19f5c31632e27d",
+      "group": "d00324ef9c56fdc5da157dd39c2620c30bb7daabaeb3ecedeb19f5c31632e27d",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.8,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "83367975bd02c54dfb4c2550702bfc0aab600061706c693601e1124ccd793219",
+      "group": "83367975bd02c54dfb4c2550702bfc0aab600061706c693601e1124ccd793219",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 3
+    },
+    {
+      "id": "3bc3ae8034cb17911aa74f90f38c207c8d96e19035073cbe3730582ac9e5f6bf",
+      "group": "3bc3ae8034cb17911aa74f90f38c207c8d96e19035073cbe3730582ac9e5f6bf",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 1
+    },
+    {
+      "id": "b9ecc4d4df71a4185663b9c309f769befd3d05864f57c5dacea97a8a60735120",
+      "group": "b9ecc4d4df71a4185663b9c309f769befd3d05864f57c5dacea97a8a60735120",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "96ea35f789dd7530feea64bc1e36b2c1519951f6ed0ada6cdd4afb1504bce461",
+      "group": "96ea35f789dd7530feea64bc1e36b2c1519951f6ed0ada6cdd4afb1504bce461",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 1
+    },
+    {
+      "id": "3a267c97a8f59f8b62a9b54b4754cf503ce42a8fb1020e6186c63b568cabcf13",
+      "group": "3a267c97a8f59f8b62a9b54b4754cf503ce42a8fb1020e6186c63b568cabcf13",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.3333333333333333,
+        "all25": 0,
+        "recall25": 0.5
+      },
+      "size": 6
+    },
+    {
+      "id": "dddd439e25a09a386d76110633d17720f72b60fa61160377b3f37503c6c1b28d",
+      "group": "dddd439e25a09a386d76110633d17720f72b60fa61160377b3f37503c6c1b28d",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.8571428571428571,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 7
+    },
+    {
+      "id": "5bfe04d5cbf7b8ea459a00ed3245e2b565e45db5662a09ff64c45c93b313a196",
+      "group": "5bfe04d5cbf7b8ea459a00ed3245e2b565e45db5662a09ff64c45c93b313a196",
+      "kind": "F_SH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.4,
+        "all25": 0,
+        "recall25": 0.4
+      },
+      "size": 5
+    },
+    {
+      "id": "f9fe09b28000fcbc03c4af61c0ef2a57abe33607028779f0017467c205f5cd08",
+      "group": "f9fe09b28000fcbc03c4af61c0ef2a57abe33607028779f0017467c205f5cd08",
+      "kind": "F_MH",
+      "values": {
+        "any10": 0,
+        "all10": 0,
+        "recall10": 0,
+        "all25": 0,
+        "recall25": 0
+      },
+      "size": 8
+    },
+    {
+      "id": "0d473eb8737875e4600cf49610094ee28023c3a3269f912c888d0c3a4436dc71",
+      "group": "0d473eb8737875e4600cf49610094ee28023c3a3269f912c888d0c3a4436dc71",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5454545454545454,
+        "all25": 0,
+        "recall25": 0.6363636363636364
+      },
+      "size": 11
+    },
+    {
+      "id": "53f84947620cda4ea830313265acf20ec6432dc708aa6f71a0cb35b9a8fd00bb",
+      "group": "53f84947620cda4ea830313265acf20ec6432dc708aa6f71a0cb35b9a8fd00bb",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.23076923076923078,
+        "all25": 0,
+        "recall25": 0.5384615384615384
+      },
+      "size": 13
+    },
+    {
+      "id": "ca838fcce51223da101cc4215827914a2afb108b1a9ffe12be9e486109b65980",
+      "group": "ca838fcce51223da101cc4215827914a2afb108b1a9ffe12be9e486109b65980",
+      "kind": "F_MH",
+      "values": {
+        "any10": 0,
+        "all10": 0,
+        "recall10": 0,
+        "all25": 0,
+        "recall25": 0
+      },
+      "size": 9
+    },
+    {
+      "id": "a93fc3bbd1a59cbcb5cfa831f4f2a8b2c882ea50db0f86294df8ff088ec09c28",
+      "group": "a93fc3bbd1a59cbcb5cfa831f4f2a8b2c882ea50db0f86294df8ff088ec09c28",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.16666666666666666,
+        "all25": 0,
+        "recall25": 0.4166666666666667
+      },
+      "size": 12
+    },
+    {
+      "id": "a2c2eb8867a1b688fd5dc14e7d74a2578fca4475f561e431fa3f7940a4c226b9",
+      "group": "a2c2eb8867a1b688fd5dc14e7d74a2578fca4475f561e431fa3f7940a4c226b9",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.09090909090909091,
+        "all25": 0,
+        "recall25": 0.18181818181818182
+      },
+      "size": 11
+    },
+    {
+      "id": "756a1399c53dbc40b4ae3b56c73d0f52df3407b312f1a413577ed74d45bc398c",
+      "group": "756a1399c53dbc40b4ae3b56c73d0f52df3407b312f1a413577ed74d45bc398c",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.125,
+        "all25": 0,
+        "recall25": 0.25
+      },
+      "size": 8
+    },
+    {
+      "id": "bcb373f8ac1c41a613cd9650ecd4764d37a29aeb778e312ab47c7bef016d5f89",
+      "group": "bcb373f8ac1c41a613cd9650ecd4764d37a29aeb778e312ab47c7bef016d5f89",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.35714285714285715,
+        "all25": 0,
+        "recall25": 0.6428571428571429
+      },
+      "size": 14
+    },
+    {
+      "id": "191610d4c60a885febbd975714f3902284c4996410fd466e8e7aff03ac538334",
+      "group": "191610d4c60a885febbd975714f3902284c4996410fd466e8e7aff03ac538334",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.15384615384615385,
+        "all25": 0,
+        "recall25": 0.15384615384615385
+      },
+      "size": 13
+    },
+    {
+      "id": "c63ca5df7bcdc90159dbd495b900eb08579283948afcb57171cdebd3d71a5daa",
+      "group": "c63ca5df7bcdc90159dbd495b900eb08579283948afcb57171cdebd3d71a5daa",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.25,
+        "all25": 0,
+        "recall25": 0.375
+      },
+      "size": 8
+    },
+    {
+      "id": "4791f98febe23c9ecbd44f042cc36d0d2b107c55aabc4b7af8aba59682b19aa4",
+      "group": "4791f98febe23c9ecbd44f042cc36d0d2b107c55aabc4b7af8aba59682b19aa4",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 0,
+        "recall25": 0.5
+      },
+      "size": 10
+    },
+    {
+      "id": "bcf223d780f11512530fc895661708d770b9705c43d12d379a70fcc70b4f2126",
+      "group": "bcf223d780f11512530fc895661708d770b9705c43d12d379a70fcc70b4f2126",
+      "kind": "F_MH",
+      "values": {
+        "any10": 0,
+        "all10": 0,
+        "recall10": 0,
+        "all25": 0,
+        "recall25": 0.08333333333333333
+      },
+      "size": 12
+    },
+    {
+      "id": "f167f230ed3d910bca1dd427853ed8daa53d93481efdc57466ceb0cd581c4533",
+      "group": "f167f230ed3d910bca1dd427853ed8daa53d93481efdc57466ceb0cd581c4533",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.1,
+        "all25": 0,
+        "recall25": 0.3
+      },
+      "size": 10
+    },
+    {
+      "id": "d01e49d05ab43519b34ed01d14dfdf65f1b578bb3b0b2a6ccf8c51bad7afec76",
+      "group": "d01e49d05ab43519b34ed01d14dfdf65f1b578bb3b0b2a6ccf8c51bad7afec76",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.25,
+        "all25": 0,
+        "recall25": 0.3333333333333333
+      },
+      "size": 12
+    },
+    {
+      "id": "49bbbd65be4094f7c7173298e5090fc97ac034553dbc4cb0bbca679cddbadf92",
+      "group": "49bbbd65be4094f7c7173298e5090fc97ac034553dbc4cb0bbca679cddbadf92",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 0,
+        "recall25": 0.6666666666666666
+      },
+      "size": 6
+    },
+    {
+      "id": "4cb7fe0952a7d864f704e65de21518102033825d6eecd91642e33b0835df47fd",
+      "group": "4cb7fe0952a7d864f704e65de21518102033825d6eecd91642e33b0835df47fd",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.36363636363636365,
+        "all25": 0,
+        "recall25": 0.36363636363636365
+      },
+      "size": 11
+    },
+    {
+      "id": "df4bf8fd2e69e71a38d974d5ef63a8c7786dba996b57a402f78d553e2d09a836",
+      "group": "df4bf8fd2e69e71a38d974d5ef63a8c7786dba996b57a402f78d553e2d09a836",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.23076923076923078,
+        "all25": 0,
+        "recall25": 0.23076923076923078
+      },
+      "size": 13
+    },
+    {
+      "id": "1ae92f11c9f2c9b7c18c489f16f74542ded1284206ae56bc365e27806113ba84",
+      "group": "1ae92f11c9f2c9b7c18c489f16f74542ded1284206ae56bc365e27806113ba84",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5384615384615384,
+        "all25": 0,
+        "recall25": 0.5384615384615384
+      },
+      "size": 13
+    },
+    {
+      "id": "55639e835a6edfd09e53173553ae9cbd1de14bd30c4a1dc198493d0f33120dce",
+      "group": "55639e835a6edfd09e53173553ae9cbd1de14bd30c4a1dc198493d0f33120dce",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.4166666666666667,
+        "all25": 0,
+        "recall25": 0.5833333333333334
+      },
+      "size": 12
+    },
+    {
+      "id": "cbc7ea608159901cb09e4ddbbb5b5c420e1154ebce78ee6ae35e50050be66ecb",
+      "group": "cbc7ea608159901cb09e4ddbbb5b5c420e1154ebce78ee6ae35e50050be66ecb",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.08333333333333333,
+        "all25": 0,
+        "recall25": 0.16666666666666666
+      },
+      "size": 12
+    },
+    {
+      "id": "e1224fec4ceaa173d1a2d20ae3743a60d9fc063673990ae69ef97f855550f41f",
+      "group": "e1224fec4ceaa173d1a2d20ae3743a60d9fc063673990ae69ef97f855550f41f",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.36363636363636365,
+        "all25": 0,
+        "recall25": 0.45454545454545453
+      },
+      "size": 11
+    },
+    {
+      "id": "782fae49a044435bb316d114cecddc3db48ad5618775935ec42a0a63ba0b9a61",
+      "group": "782fae49a044435bb316d114cecddc3db48ad5618775935ec42a0a63ba0b9a61",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.3333333333333333,
+        "all25": 0,
+        "recall25": 0.5
+      },
+      "size": 6
+    },
+    {
+      "id": "ecae73e1f13f9e0089ae2ccbc025e0930d736dbb0abc6799111778cb0178d991",
+      "group": "ecae73e1f13f9e0089ae2ccbc025e0930d736dbb0abc6799111778cb0178d991",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.42857142857142855,
+        "all25": 0,
+        "recall25": 0.7142857142857143
+      },
+      "size": 7
+    },
+    {
+      "id": "726d9baf57c821289f50f437f885822a98626cad0acadb7eac273a82781aafa7",
+      "group": "726d9baf57c821289f50f437f885822a98626cad0acadb7eac273a82781aafa7",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.1,
+        "all25": 0,
+        "recall25": 0.3
+      },
+      "size": 10
+    },
+    {
+      "id": "604467e70fea9b96862bf2b50842023c1d791efaa578c6d21516861f32f2d954",
+      "group": "604467e70fea9b96862bf2b50842023c1d791efaa578c6d21516861f32f2d954",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.125,
+        "all25": 0,
+        "recall25": 0.1875
+      },
+      "size": 16
+    },
+    {
+      "id": "5a6dc784cf829004baba1db6d4398290aff69a25f37ba0f55f7fb1d94bb92569",
+      "group": "5a6dc784cf829004baba1db6d4398290aff69a25f37ba0f55f7fb1d94bb92569",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.625,
+        "all25": 0,
+        "recall25": 0.625
+      },
+      "size": 8
+    },
+    {
+      "id": "15408c0550adb0e6eb54b1d49fb887742e2a69faad891f6196b8361649b55532",
+      "group": "15408c0550adb0e6eb54b1d49fb887742e2a69faad891f6196b8361649b55532",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.2,
+        "all25": 0,
+        "recall25": 0.3
+      },
+      "size": 10
+    },
+    {
+      "id": "0754244097b37f8b488ffcbda2a263098f209c1f30e476c0cc1070d0a8e616d3",
+      "group": "0754244097b37f8b488ffcbda2a263098f209c1f30e476c0cc1070d0a8e616d3",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.15384615384615385,
+        "all25": 0,
+        "recall25": 0.3076923076923077
+      },
+      "size": 13
+    },
+    {
+      "id": "50d54104f0c1b92a4a4073db22382edef54eae1894dc2dcdece91e54d6d5b4a8",
+      "group": "50d54104f0c1b92a4a4073db22382edef54eae1894dc2dcdece91e54d6d5b4a8",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 0,
+        "recall25": 0.6
+      },
+      "size": 10
+    },
+    {
+      "id": "df964592ad441ca635cb2a71c83a1b607195ae66c57a8a64d3b136e25599922a",
+      "group": "df964592ad441ca635cb2a71c83a1b607195ae66c57a8a64d3b136e25599922a",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.36363636363636365,
+        "all25": 0,
+        "recall25": 0.5454545454545454
+      },
+      "size": 11
+    },
+    {
+      "id": "ed332225c62e107065a2ac42376771d70cb5be06b83f1430e70d7ffc6bc52329",
+      "group": "ed332225c62e107065a2ac42376771d70cb5be06b83f1430e70d7ffc6bc52329",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.625,
+        "all25": 0,
+        "recall25": 0.75
+      },
+      "size": 8
+    },
+    {
+      "id": "2fe2e68bfea810c44b89fb801c1b92ed0fbabaff5c22e051740cb17d72bfce5e",
+      "group": "2fe2e68bfea810c44b89fb801c1b92ed0fbabaff5c22e051740cb17d72bfce5e",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.2222222222222222,
+        "all25": 0,
+        "recall25": 0.5555555555555556
+      },
+      "size": 9
+    },
+    {
+      "id": "5a10747b7c8fa694c753b6efbe66e56704633e1909be80f0a99e7b24282b09ab",
+      "group": "5a10747b7c8fa694c753b6efbe66e56704633e1909be80f0a99e7b24282b09ab",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.2857142857142857,
+        "all25": 0,
+        "recall25": 0.5714285714285714
+      },
+      "size": 7
+    },
+    {
+      "id": "0f02bb6b8cd053fa940ee0c18904c1b0a5137288dfef61b797baf3b01c876289",
+      "group": "0f02bb6b8cd053fa940ee0c18904c1b0a5137288dfef61b797baf3b01c876289",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.36363636363636365,
+        "all25": 0,
+        "recall25": 0.45454545454545453
+      },
+      "size": 11
+    },
+    {
+      "id": "476cc1378b1ccae8296fb43d270fdad80efffd927b0b28d822eb76944b3b0ce1",
+      "group": "476cc1378b1ccae8296fb43d270fdad80efffd927b0b28d822eb76944b3b0ce1",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.07692307692307693,
+        "all25": 0,
+        "recall25": 0.23076923076923078
+      },
+      "size": 13
+    },
+    {
+      "id": "6c5fa48f7e2ec3b33a5c23c31a6841383d919f8de22237c8c951ecba07dba136",
+      "group": "6c5fa48f7e2ec3b33a5c23c31a6841383d919f8de22237c8c951ecba07dba136",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.3333333333333333,
+        "all25": 0,
+        "recall25": 0.4166666666666667
+      },
+      "size": 12
+    },
+    {
+      "id": "a3f9b040bbf94a9ace623b0f06a79cdea5e5a98002a3026b242fa492f90606c6",
+      "group": "a3f9b040bbf94a9ace623b0f06a79cdea5e5a98002a3026b242fa492f90606c6",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.45454545454545453,
+        "all25": 0,
+        "recall25": 0.45454545454545453
+      },
+      "size": 11
+    },
+    {
+      "id": "dbb4b1e2693e3c1e37af032976d4eb2ad1e0807afac1f8322874f0fd17d0f43b",
+      "group": "dbb4b1e2693e3c1e37af032976d4eb2ad1e0807afac1f8322874f0fd17d0f43b",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.6666666666666666,
+        "all25": 0,
+        "recall25": 0.8333333333333334
+      },
+      "size": 6
+    },
+    {
+      "id": "a938d4255bad1ae6644c3a8f77684aeaddd0391c913b96fccc92631e32ffe783",
+      "group": "a938d4255bad1ae6644c3a8f77684aeaddd0391c913b96fccc92631e32ffe783",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.3333333333333333,
+        "all25": 0,
+        "recall25": 0.3333333333333333
+      },
+      "size": 12
+    },
+    {
+      "id": "5c11d0abac7cfb226258926ee589f4e1ad992cadc0c723a0cbd0dc49d7d7700c",
+      "group": "5c11d0abac7cfb226258926ee589f4e1ad992cadc0c723a0cbd0dc49d7d7700c",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.14285714285714285,
+        "all25": 0,
+        "recall25": 0.14285714285714285
+      },
+      "size": 14
+    },
+    {
+      "id": "e3676d7a68cb4594a325a605c8c00d00957e6a6d9aa9cdab4a75560816524f59",
+      "group": "e3676d7a68cb4594a325a605c8c00d00957e6a6d9aa9cdab4a75560816524f59",
+      "kind": "F_MH",
+      "values": {
+        "any10": 0,
+        "all10": 0,
+        "recall10": 0,
+        "all25": 0,
+        "recall25": 0
+      },
+      "size": 9
+    },
+    {
+      "id": "81f52a8b0db8a014cd54ac46fb21f571067c310ad2eaa75dd291e7fc27dacb90",
+      "group": "81f52a8b0db8a014cd54ac46fb21f571067c310ad2eaa75dd291e7fc27dacb90",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.42857142857142855,
+        "all25": 0,
+        "recall25": 0.5
+      },
+      "size": 14
+    },
+    {
+      "id": "068f41db3fe93304397c090ae3a08f7e726d89583808c34dd36186203646fb4e",
+      "group": "068f41db3fe93304397c090ae3a08f7e726d89583808c34dd36186203646fb4e",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.25,
+        "all25": 0,
+        "recall25": 0.3125
+      },
+      "size": 16
+    },
+    {
+      "id": "f345ced8f8a12977026e8f1642227d3a78b54aa4fc0da21d321406cf7bd2f74a",
+      "group": "f345ced8f8a12977026e8f1642227d3a78b54aa4fc0da21d321406cf7bd2f74a",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 0,
+        "recall25": 0.625
+      },
+      "size": 8
+    },
+    {
+      "id": "bb8ca74ef49e81e83bce84e747ae8bf06bc7322ebbeec02d688191271150bcf9",
+      "group": "bb8ca74ef49e81e83bce84e747ae8bf06bc7322ebbeec02d688191271150bcf9",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.21428571428571427,
+        "all25": 0,
+        "recall25": 0.35714285714285715
+      },
+      "size": 14
+    },
+    {
+      "id": "731575396075a4b4a8f2094696d03f5456ca044189f1659f20ed005c7d717238",
+      "group": "731575396075a4b4a8f2094696d03f5456ca044189f1659f20ed005c7d717238",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.06666666666666667,
+        "all25": 0,
+        "recall25": 0.2
+      },
+      "size": 15
+    },
+    {
+      "id": "ee945cea5f301da16a83307fa4db61e6edf7410ffa99de6998a1d95786e94a5e",
+      "group": "ee945cea5f301da16a83307fa4db61e6edf7410ffa99de6998a1d95786e94a5e",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.21428571428571427,
+        "all25": 0,
+        "recall25": 0.35714285714285715
+      },
+      "size": 14
+    },
+    {
+      "id": "892613287eda9a15393f7b64f3ed85971dddd85a3e42f23f03407a32ed4938ee",
+      "group": "892613287eda9a15393f7b64f3ed85971dddd85a3e42f23f03407a32ed4938ee",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.06666666666666667,
+        "all25": 0,
+        "recall25": 0.13333333333333333
+      },
+      "size": 15
+    },
+    {
+      "id": "74ea28894b5a51d4fb27fbfcae4b3b640d4b325956764d462123bcf67c604668",
+      "group": "74ea28894b5a51d4fb27fbfcae4b3b640d4b325956764d462123bcf67c604668",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.3333333333333333,
+        "all25": 0,
+        "recall25": 0.3333333333333333
+      },
+      "size": 9
+    },
+    {
+      "id": "811bbb10c57d930fd34549a7e185b3d76ba551676a73773dc04812a8c46825ef",
+      "group": "811bbb10c57d930fd34549a7e185b3d76ba551676a73773dc04812a8c46825ef",
+      "kind": "F_MH",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.3,
+        "all25": 0,
+        "recall25": 0.4
+      },
+      "size": 10
+    },
+    {
+      "id": "f4311404aa25983db9d6a794aeb938afc10366e638f0783f58ff0c4cc4bc140e",
+      "group": "f4311404aa25983db9d6a794aeb938afc10366e638f0783f58ff0c4cc4bc140e",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.75,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 4
+    },
+    {
+      "id": "55e84741ce69064e14eb06cb598306d3a6a44805d217be493b86da8c64f37176",
+      "group": "55e84741ce69064e14eb06cb598306d3a6a44805d217be493b86da8c64f37176",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "b7a47e74791e0a83e1fd45b746bdc2699566d3ffc30050f9df37aed7535ef660",
+      "group": "b7a47e74791e0a83e1fd45b746bdc2699566d3ffc30050f9df37aed7535ef660",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 2
+    },
+    {
+      "id": "59379817b838051204f3c02f3478609cce69c0367503c1b6f2e984a83bd9b932",
+      "group": "59379817b838051204f3c02f3478609cce69c0367503c1b6f2e984a83bd9b932",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.4,
+        "all25": 0,
+        "recall25": 0.6
+      },
+      "size": 5
+    },
+    {
+      "id": "4cb28315c4f7ff3e866520ec8cce77f794495835cbcd49cbef447631d6c52a54",
+      "group": "4cb28315c4f7ff3e866520ec8cce77f794495835cbcd49cbef447631d6c52a54",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 3
+    },
+    {
+      "id": "e3040c2825b344da8341bcb5601ec0b711eccaec836d0c5b24577e8f4bb22c19",
+      "group": "e3040c2825b344da8341bcb5601ec0b711eccaec836d0c5b24577e8f4bb22c19",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.625,
+        "all25": 0,
+        "recall25": 0.875
+      },
+      "size": 8
+    },
+    {
+      "id": "6f55d1a6ed5d360d0b63a6e4d6cc46ba46c699f15b3b47f8989021a0560fa664",
+      "group": "6f55d1a6ed5d360d0b63a6e4d6cc46ba46c699f15b3b47f8989021a0560fa664",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "78e46d18cd84f327593c5c523857e59b790b11f14831a1c35504e6a35d14df00",
+      "group": "78e46d18cd84f327593c5c523857e59b790b11f14831a1c35504e6a35d14df00",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 0,
+        "recall25": 0.8333333333333334
+      },
+      "size": 6
+    },
+    {
+      "id": "ee553d580506e41d66aa67d62e77cdec061e855fc3192d7413fc02f3a74e6d11",
+      "group": "ee553d580506e41d66aa67d62e77cdec061e855fc3192d7413fc02f3a74e6d11",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.6,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "cd10c420acde32cde8b44c70f99ee444a253e0fcbd3af42c97f835b610ac2d2f",
+      "group": "cd10c420acde32cde8b44c70f99ee444a253e0fcbd3af42c97f835b610ac2d2f",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 1
+    },
+    {
+      "id": "8aa177d783f6852a6c0d8618dcea3f4adb09572750b12bc30ed19227c98b5f94",
+      "group": "8aa177d783f6852a6c0d8618dcea3f4adb09572750b12bc30ed19227c98b5f94",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 0,
+        "recall25": 0.6666666666666666
+      },
+      "size": 6
+    },
+    {
+      "id": "944bb4e45807ca8c168ae7ec988c3bd00482a7f968782a1d78b1d49d40a43a71",
+      "group": "944bb4e45807ca8c168ae7ec988c3bd00482a7f968782a1d78b1d49d40a43a71",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 3
+    },
+    {
+      "id": "934cd58a267b06b2b85ef85d1bbf240baa5781ee392928147a9f379d247de029",
+      "group": "934cd58a267b06b2b85ef85d1bbf240baa5781ee392928147a9f379d247de029",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 4
+    },
+    {
+      "id": "28b9bf0d9a127a07a95b8e15c9169f6dc30dca7011f229af5a009b9ff27f876a",
+      "group": "28b9bf0d9a127a07a95b8e15c9169f6dc30dca7011f229af5a009b9ff27f876a",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 3
+    },
+    {
+      "id": "437fcfdf3621cae2e34ec36a71555d64c5720c2420bd074f3ae5063dd8fe8df7",
+      "group": "437fcfdf3621cae2e34ec36a71555d64c5720c2420bd074f3ae5063dd8fe8df7",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.8571428571428571,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 7
+    },
+    {
+      "id": "8dd94aafac9f81ca2c8d2f7b8b3f9014e232e64795394803cc3bd858f935cbbd",
+      "group": "8dd94aafac9f81ca2c8d2f7b8b3f9014e232e64795394803cc3bd858f935cbbd",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "e370d6caf6f74f256df9b19fa84b017efacdf3469d468c8fe0e4bc7366cb3a41",
+      "group": "e370d6caf6f74f256df9b19fa84b017efacdf3469d468c8fe0e4bc7366cb3a41",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.75,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 4
+    },
+    {
+      "id": "3edc8f910aec548b28ca417c13d22b3f18de73829987a2a639045b41b6e462f3",
+      "group": "3edc8f910aec548b28ca417c13d22b3f18de73829987a2a639045b41b6e462f3",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.8333333333333334,
+        "all25": 0,
+        "recall25": 0.8333333333333334
+      },
+      "size": 6
+    },
+    {
+      "id": "5e7df49a1ad5d0fb760d7a7ef9329db9e0ef04d5681aa47564ec9f1d40aa4da4",
+      "group": "5e7df49a1ad5d0fb760d7a7ef9329db9e0ef04d5681aa47564ec9f1d40aa4da4",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "74a1a29ea25d2062134a25e301ce9052a30c6edbc90a0c508d7b70690868672b",
+      "group": "74a1a29ea25d2062134a25e301ce9052a30c6edbc90a0c508d7b70690868672b",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 3
+    },
+    {
+      "id": "d80b75f163d74d545599844e176591a1faf7cfb496daa78a604d4fbf7a08b276",
+      "group": "d80b75f163d74d545599844e176591a1faf7cfb496daa78a604d4fbf7a08b276",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.6666666666666666,
+        "all25": 0,
+        "recall25": 0.6666666666666666
+      },
+      "size": 3
+    },
+    {
+      "id": "f48c24367fbe988559aed2d3d3812991f580f87e369d7c03b8ae0842ffdf0183",
+      "group": "f48c24367fbe988559aed2d3d3812991f580f87e369d7c03b8ae0842ffdf0183",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.8,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "5ae21cfe59354ab81b571b609ff6d54dfd073c816b873fdad99af27b40fc8277",
+      "group": "5ae21cfe59354ab81b571b609ff6d54dfd073c816b873fdad99af27b40fc8277",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 3
+    },
+    {
+      "id": "ba2f7f5335ec724698ff01b914b106901369a00aee6dae535f479cd72499f00a",
+      "group": "ba2f7f5335ec724698ff01b914b106901369a00aee6dae535f479cd72499f00a",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.6,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 5
+    },
+    {
+      "id": "89e6171a6f841b293a2b299966f18b9cf5f2c8a0f714911af6fccb68c1f788c0",
+      "group": "89e6171a6f841b293a2b299966f18b9cf5f2c8a0f714911af6fccb68c1f788c0",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.75,
+        "all25": 0,
+        "recall25": 0.75
+      },
+      "size": 4
+    },
+    {
+      "id": "a12065172a014c2ab80937127a503205e3af5e2fb6cbd10b013c706d2bf0c87c",
+      "group": "a12065172a014c2ab80937127a503205e3af5e2fb6cbd10b013c706d2bf0c87c",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.8571428571428571,
+        "all25": 0,
+        "recall25": 0.8571428571428571
+      },
+      "size": 7
+    },
+    {
+      "id": "8cb079d2cbf940a4fe3b06e3f9a58a7f981f97a95a02f373d4464d9ae30192bd",
+      "group": "8cb079d2cbf940a4fe3b06e3f9a58a7f981f97a95a02f373d4464d9ae30192bd",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.8571428571428571,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 7
+    },
+    {
+      "id": "9b0f535741189589ae9d9498d678179e54d94b37e2e85ac564cb2b61865109d6",
+      "group": "9b0f535741189589ae9d9498d678179e54d94b37e2e85ac564cb2b61865109d6",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.8571428571428571,
+        "all25": 0,
+        "recall25": 0.8571428571428571
+      },
+      "size": 7
+    },
+    {
+      "id": "9c10b0182ac7e4f22341af0b3f96fe4a3af45ceed02cb48faf25d4e6fa1a3353",
+      "group": "9c10b0182ac7e4f22341af0b3f96fe4a3af45ceed02cb48faf25d4e6fa1a3353",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 1,
+        "recall10": 1,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 4
+    },
+    {
+      "id": "8a2ad5c81e5816f95cfdcbe270715e529013874db1c667aa1d6c132fa078ba4e",
+      "group": "8a2ad5c81e5816f95cfdcbe270715e529013874db1c667aa1d6c132fa078ba4e",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.4,
+        "all25": 0,
+        "recall25": 0.6
+      },
+      "size": 5
+    },
+    {
+      "id": "dfacb952ab1ba3292e57ef097524cbc3237812aeb5a50044208ac13215e59255",
+      "group": "dfacb952ab1ba3292e57ef097524cbc3237812aeb5a50044208ac13215e59255",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.6,
+        "all25": 0,
+        "recall25": 0.6
+      },
+      "size": 10
+    },
+    {
+      "id": "b7f78eb26fa7b69d72663a9de1bddba9603d0cb9dff22c483af5a79b133c171b",
+      "group": "b7f78eb26fa7b69d72663a9de1bddba9603d0cb9dff22c483af5a79b133c171b",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.6666666666666666,
+        "all25": 0,
+        "recall25": 0.75
+      },
+      "size": 12
+    },
+    {
+      "id": "31eb9f0bd93212a12f7657bacc7041410b8d42c0df142b7926e25564b9748e28",
+      "group": "31eb9f0bd93212a12f7657bacc7041410b8d42c0df142b7926e25564b9748e28",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 0,
+        "recall25": 0.7
+      },
+      "size": 10
+    },
+    {
+      "id": "4f37eb97044920a0f4cb90b67ecde5be815614b713de986a80c75615e65255a3",
+      "group": "4f37eb97044920a0f4cb90b67ecde5be815614b713de986a80c75615e65255a3",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.14285714285714285,
+        "all25": 0,
+        "recall25": 0.7142857142857143
+      },
+      "size": 7
+    },
+    {
+      "id": "fd4f260e80cf3ea8ee74b6f1be3716266e12c4ca2d35608a64db2c5e2930fc2a",
+      "group": "fd4f260e80cf3ea8ee74b6f1be3716266e12c4ca2d35608a64db2c5e2930fc2a",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 0,
+        "recall25": 0.875
+      },
+      "size": 8
+    },
+    {
+      "id": "99c894539625c8d335d7f609be052e25270309d1224a4512581225ed9eed6bb0",
+      "group": "99c894539625c8d335d7f609be052e25270309d1224a4512581225ed9eed6bb0",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.4444444444444444,
+        "all25": 0,
+        "recall25": 0.5555555555555556
+      },
+      "size": 9
+    },
+    {
+      "id": "6aa139ae560d52780d804f78261ba33263bea426d79759bfc6858deefb64c59e",
+      "group": "6aa139ae560d52780d804f78261ba33263bea426d79759bfc6858deefb64c59e",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.42857142857142855,
+        "all25": 0,
+        "recall25": 0.5714285714285714
+      },
+      "size": 7
+    },
+    {
+      "id": "847a5c62e014ca051b53135561abfec39e17222d9b0ddc42e435904c0ae580d5",
+      "group": "847a5c62e014ca051b53135561abfec39e17222d9b0ddc42e435904c0ae580d5",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 0,
+        "recall25": 0.875
+      },
+      "size": 8
+    },
+    {
+      "id": "2133fc2921997a869a67e41d8ef6c336e892722590ca61071221cde5e00cb101",
+      "group": "2133fc2921997a869a67e41d8ef6c336e892722590ca61071221cde5e00cb101",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.375,
+        "all25": 0,
+        "recall25": 0.625
+      },
+      "size": 8
+    },
+    {
+      "id": "a64fc136cbe3b3134ba68511cc5522281078d6d30991ce017071fef098ca3504",
+      "group": "a64fc136cbe3b3134ba68511cc5522281078d6d30991ce017071fef098ca3504",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.6666666666666666,
+        "all25": 0,
+        "recall25": 0.6666666666666666
+      },
+      "size": 9
+    },
+    {
+      "id": "af840a28c68154c37b2ca723e70d738938d6ced23891c119229a48aab10772a6",
+      "group": "af840a28c68154c37b2ca723e70d738938d6ced23891c119229a48aab10772a6",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 0,
+        "recall25": 0.7
+      },
+      "size": 10
+    },
+    {
+      "id": "0f8e5023b2317e6cab0a513536103699689ee556770aebbf5e20957f6b2d2069",
+      "group": "0f8e5023b2317e6cab0a513536103699689ee556770aebbf5e20957f6b2d2069",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 0,
+        "recall25": 0.8333333333333334
+      },
+      "size": 6
+    },
+    {
+      "id": "aa988c329db8e9717bba320e38f2926c26398117bdf5f04698586c20720015c5",
+      "group": "aa988c329db8e9717bba320e38f2926c26398117bdf5f04698586c20720015c5",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.2,
+        "all25": 0,
+        "recall25": 0.3
+      },
+      "size": 10
+    },
+    {
+      "id": "85def9cbd8b8f286f16dd4e87aa6e3cfbc17b1e290e7cefe2368f1bcadaf2886",
+      "group": "85def9cbd8b8f286f16dd4e87aa6e3cfbc17b1e290e7cefe2368f1bcadaf2886",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.75,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 8
+    },
+    {
+      "id": "06908a83559a5d7331f8d11fe9837c40181683554a9d65cc147027f4e491b5b9",
+      "group": "06908a83559a5d7331f8d11fe9837c40181683554a9d65cc147027f4e491b5b9",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 0,
+        "recall25": 0.875
+      },
+      "size": 8
+    },
+    {
+      "id": "c58688a305c985afecbe2c5d53cb5009e830d08fb67b66ffde1e6e4fb8fb426a",
+      "group": "c58688a305c985afecbe2c5d53cb5009e830d08fb67b66ffde1e6e4fb8fb426a",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.25,
+        "all25": 0,
+        "recall25": 0.75
+      },
+      "size": 12
+    },
+    {
+      "id": "d7320b339242b6d2e0e401d8b58c372ac8c64506ae19c7c8a30b26c5cf1f3a6f",
+      "group": "d7320b339242b6d2e0e401d8b58c372ac8c64506ae19c7c8a30b26c5cf1f3a6f",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.6666666666666666,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 6
+    },
+    {
+      "id": "200705adf40c369b65c61785bac405b893ebec209fbf53373b494050f59f2731",
+      "group": "200705adf40c369b65c61785bac405b893ebec209fbf53373b494050f59f2731",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 0,
+        "recall25": 0.7
+      },
+      "size": 10
+    },
+    {
+      "id": "1c0c476bddf919da673c2c9f8b4b05dc19bbdb45c2efa8d480947a42c89882bd",
+      "group": "1c0c476bddf919da673c2c9f8b4b05dc19bbdb45c2efa8d480947a42c89882bd",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.4,
+        "all25": 0,
+        "recall25": 0.7
+      },
+      "size": 10
+    },
+    {
+      "id": "a248af1bbe56bf2c6ee32f322a1c1eb598bbb0bba7b0d084d350024d64493238",
+      "group": "a248af1bbe56bf2c6ee32f322a1c1eb598bbb0bba7b0d084d350024d64493238",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.3333333333333333,
+        "all25": 0,
+        "recall25": 0.5833333333333334
+      },
+      "size": 12
+    },
+    {
+      "id": "50da38aa45c6cdcf3d2d706be06ac063492477a0500b00973b797a76b6680bdf",
+      "group": "50da38aa45c6cdcf3d2d706be06ac063492477a0500b00973b797a76b6680bdf",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.42857142857142855,
+        "all25": 0,
+        "recall25": 0.6428571428571429
+      },
+      "size": 14
+    },
+    {
+      "id": "4ebbd9f79a8725e82e9aafb990de71ea3a7d5857afacde0f9e5ba1951903a619",
+      "group": "4ebbd9f79a8725e82e9aafb990de71ea3a7d5857afacde0f9e5ba1951903a619",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.35714285714285715,
+        "all25": 0,
+        "recall25": 0.5714285714285714
+      },
+      "size": 14
+    },
+    {
+      "id": "31ee004e5ed550603c37f0f2d3c9b09ccd1ee2ac6111eace97902ec0c914529c",
+      "group": "31ee004e5ed550603c37f0f2d3c9b09ccd1ee2ac6111eace97902ec0c914529c",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 0,
+        "recall25": 0.8
+      },
+      "size": 10
+    },
+    {
+      "id": "48fd24766beafa0127302d8c3eaabd086c0b01cc9269b814e532b2f363e04b07",
+      "group": "48fd24766beafa0127302d8c3eaabd086c0b01cc9269b814e532b2f363e04b07",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.4,
+        "all25": 0,
+        "recall25": 0.8
+      },
+      "size": 10
+    },
+    {
+      "id": "49d8d9c6de0cec5070347ff4792a1510a6f195adaa9f8848b0cb7ce557f04dda",
+      "group": "49d8d9c6de0cec5070347ff4792a1510a6f195adaa9f8848b0cb7ce557f04dda",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.25,
+        "all25": 0,
+        "recall25": 0.3125
+      },
+      "size": 16
+    },
+    {
+      "id": "f47637464aa9a7467948d6b0619bb841e32d732963a36e307756649c9fc3f603",
+      "group": "f47637464aa9a7467948d6b0619bb841e32d732963a36e307756649c9fc3f603",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.4,
+        "all25": 0,
+        "recall25": 0.4
+      },
+      "size": 10
+    },
+    {
+      "id": "51d1ada64592ddece05cd0adf5b18e6642d1d7ca1af3513666b5a101d3b20c33",
+      "group": "51d1ada64592ddece05cd0adf5b18e6642d1d7ca1af3513666b5a101d3b20c33",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.4,
+        "all25": 0,
+        "recall25": 0.7
+      },
+      "size": 10
+    },
+    {
+      "id": "781019d3fe719436bf5f113c49841449a9ffa45ee4338ef5b331ab3a7418332c",
+      "group": "781019d3fe719436bf5f113c49841449a9ffa45ee4338ef5b331ab3a7418332c",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.7,
+        "all25": 0,
+        "recall25": 0.8
+      },
+      "size": 10
+    },
+    {
+      "id": "929776d5b525af7573249de7d03025f18350d9858d14d4670c3b829fffcb714b",
+      "group": "929776d5b525af7573249de7d03025f18350d9858d14d4670c3b829fffcb714b",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.5,
+        "all25": 0,
+        "recall25": 0.7
+      },
+      "size": 10
+    },
+    {
+      "id": "a9c53396de907d1b7e112174d38f0109f6d4477fb4ba3787a5dcd98c76e3cb43",
+      "group": "a9c53396de907d1b7e112174d38f0109f6d4477fb4ba3787a5dcd98c76e3cb43",
+      "kind": "F_TP",
+      "values": {
+        "any10": 1,
+        "all10": 0,
+        "recall10": 0.7777777777777778,
+        "all25": 1,
+        "recall25": 1
+      },
+      "size": 9
+    }
+  ]
+}

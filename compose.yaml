@@ -1,5 +1,5 @@
 # The whole service on one machine. Put a proxy with TLS in front before anyone else can reach it.
-#   echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env      then add there AGENT_BRAIN_LLM and its key, and who can sign in:
+#   echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env      then add there AGENT_BRAIN_LLM and its key (for labels or facts), and who can sign in:
 #                                                                AGENT_ACCESS_URL, _ID and _SECRET, or HOST_APP_URL and _SECRET, or OWNER_KEY
 #   docker compose up -d
 services:

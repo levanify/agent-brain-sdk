@@ -1,0 +1,35 @@
+{
+  "fingerprint": "1049bd3074c17ad8fc3b44d6f20c3ec0853c6caa34f481846ea2a69a85f6dbc5",
+  "split": "dev",
+  "candidate": {
+    "cases": 30,
+    "available": 30,
+    "calls": 20,
+    "opens": 18,
+    "ms": 2059,
+    "chars": 19031,
+    "exact": 180,
+    "fields": 180,
+    "cited": 30,
+    "supported": 30,
+    "calculations": {
+      "settled": true,
+      "shortfall": true,
+      "capitalLoss": true,
+      "priorShortfall": true,
+      "leaders": true,
+      "excludingLargest": true,
+      "bestForecast": true
+    },
+    "errors": [],
+    "memo": "ungraded"
+  },
+  "direct": {
+    "cases": 30,
+    "available": 10,
+    "calls": 20,
+    "opens": 19,
+    "ms": 2661,
+    "chars": 20013
+  }
+}

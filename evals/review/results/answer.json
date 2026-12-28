@@ -1,0 +1,178 @@
+{
+  "cases": [
+    {
+      "code": "Chalk",
+      "capital": 11,
+      "plan": 28,
+      "cash": 21,
+      "state": "closed",
+      "exception": "insurance",
+      "cite": [
+        "s_5b5ee9daa0f9d536",
+        "s_d4dddb3c159e8cd6",
+        "s_c82ce1e3e474a9b4",
+        "s_b215223421db46d0"
+      ]
+    },
+    {
+      "code": "Forge",
+      "capital": 16,
+      "plan": 43,
+      "cash": 11,
+      "state": "closed",
+      "exception": "retention",
+      "cite": [
+        "s_5b5ee9daa0f9d536",
+        "s_d4dddb3c159e8cd6",
+        "s_c82ce1e3e474a9b4",
+        "s_b215223421db46d0"
+      ]
+    },
+    {
+      "code": "Polaris",
+      "capital": 25,
+      "plan": 44,
+      "cash": 39,
+      "state": "closed",
+      "exception": "migration",
+      "cite": [
+        "s_5b5ee9daa0f9d536",
+        "s_038d0d939dd15cef",
+        "s_c82ce1e3e474a9b4",
+        "s_b215223421db46d0"
+      ]
+    },
+    {
+      "code": "Piper",
+      "capital": 21,
+      "plan": 33,
+      "cash": 38,
+      "state": "closed",
+      "exception": "retention",
+      "cite": [
+        "s_5b5ee9daa0f9d536",
+        "s_d4dddb3c159e8cd6",
+        "s_c82ce1e3e474a9b4",
+        "s_b215223421db46d0"
+      ]
+    },
+    {
+      "code": "Cedar",
+      "capital": 20,
+      "plan": 34,
+      "cash": null,
+      "state": "open",
+      "exception": "migration",
+      "cite": [
+        "s_5b5ee9daa0f9d536",
+        "s_038d0d939dd15cef"
+      ]
+    },
+    {
+      "code": "Citrine",
+      "capital": 23,
+      "plan": 34,
+      "cash": 25,
+      "state": "closed",
+      "exception": "insurance",
+      "cite": [
+        "s_5b5ee9daa0f9d536",
+        "s_d4dddb3c159e8cd6",
+        "s_c82ce1e3e474a9b4",
+        "s_b215223421db46d0"
+      ]
+    },
+    {
+      "code": "Orbit",
+      "capital": 24,
+      "plan": 41,
+      "cash": 33,
+      "state": "closed",
+      "exception": "migration",
+      "cite": [
+        "s_5b5ee9daa0f9d536",
+        "s_d4dddb3c159e8cd6",
+        "s_c82ce1e3e474a9b4",
+        "s_b215223421db46d0"
+      ]
+    },
+    {
+      "code": "Ocean",
+      "capital": 26,
+      "plan": 47,
+      "cash": null,
+      "state": "disputed",
+      "exception": "retention",
+      "cite": [
+        "s_5b5ee9daa0f9d536",
+        "s_038d0d939dd15cef",
+        "s_c82ce1e3e474a9b4",
+        "s_b215223421db46d0"
+      ]
+    },
+    {
+      "code": "Topaz",
+      "capital": 10,
+      "plan": 36,
+      "cash": 16,
+      "state": "closed",
+      "exception": "migration",
+      "cite": [
+        "s_5b5ee9daa0f9d536",
+        "s_d4dddb3c159e8cd6",
+        "s_c82ce1e3e474a9b4",
+        "s_b215223421db46d0"
+      ]
+    },
+    {
+      "code": "Wheel",
+      "capital": 16,
+      "plan": 32,
+      "cash": 37,
+      "state": "closed",
+      "exception": "none",
+      "cite": [
+        "s_5b5ee9daa0f9d536",
+        "s_038d0d939dd15cef",
+        "s_c82ce1e3e474a9b4",
+        "s_b215223421db46d0"
+      ]
+    },
+    {
+      "code": "Manta",
+      "capital": 25,
+      "plan": 45,
+      "cash": 25,
+      "state": "closed",
+      "exception": "retention",
+      "cite": [
+        "s_5b5ee9daa0f9d536",
+        "s_038d0d939dd15cef",
+        "s_c82ce1e3e474a9b4",
+        "s_b215223421db46d0"
+      ]
+    },
+    {
+      "code": "Cove",
+      "capital": 22,
+      "plan": 31,
+      "cash": null,
+      "state": "open",
+      "exception": "insurance",
+      "cite": [
+        "s_5b5ee9daa0f9d536",
+        "s_038d0d939dd15cef"
+      ]
+    }
+  ],
+  "shortfall": 101,
+  "capitalLoss": 5,
+  "netMiss": 91,
+  "leader": [
+    "retention"
+  ],
+  "excludingLargest": [
+    "migration"
+  ],
+  "memo": "Require documented customer renewals and a migration rehearsal before the next vote. Across 12 investments, nine have settled figures. Two remain held and Ocean has competing confirmations, so all three stay out of the cash comparison. On the nine resolved cases retention waivers show USD 52m of positive misses, migration 33m and insurance 16m. Gains of 10m reduce the total miss from 101m to 91m. Only Forge lost principal, USD 5m after the controller corrected 60m to 11m. Remove Forge's 32m miss and migration leads retention 33m to 20m. Resolving Ocean would add 12m or 23m of retention misses. Piper beat plan despite a retention waiver. This small, selected sample cannot establish causality. Tim reviewed and Rae approved the forecasts. Keep the Orbit draft separate. Log pre-vote exceptions and compare twelve-month slippage per dollar invested against matched non-waived deals before adopting a veto."
+}

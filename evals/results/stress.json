@@ -1,0 +1,434 @@
+[
+ {
+  "id": "E01",
+  "what": "\"Can you...\" with the name only in To",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "E02",
+  "what": "\"You are now...\" with the name only in To",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "E03",
+  "what": "\"I will...\" with the name only in From",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "E04",
+  "what": "\"You both...\" with two people in To",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "E05",
+  "what": "\"You...\" to David, Priya only in Cc",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "E06",
+  "what": "Two Davids known, body says \"David\", To shows which",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "E07",
+  "what": "Two Davids known, body has no name at all",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "E08",
+  "what": "To is only a known address, no name",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "E09",
+  "what": "Request, then a one-line reply \"Yes, I will\"",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "E10",
+  "what": "Same, but the reply does not quote the request",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "E11",
+  "what": "\"We...\" from a supplier; company only in signature",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "E12",
+  "what": "\"We...\" from a supplier; company only in address",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "E13",
+  "what": "Small talk only (should store nothing)",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "E14",
+  "what": "Mailing list: \"you\" is everybody",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "E15",
+  "what": "Same person written to at a private address",
+  "verdict": "asked",
+  "right": true
+ },
+ {
+  "id": "E16",
+  "what": "Three unnamed emails, three different \"you\"",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F01",
+  "what": "Same fact in other words",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F02",
+  "what": "Same fact, number written another way",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F03",
+  "what": "Same fact, two emails read in one call",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F04",
+  "what": "Same fact, two calls running side by side",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F05",
+  "what": "Same fact told six times in six ways",
+  "verdict": "dup x2: [current] The Tuas warehouse closes on 30 June 2026. / [current] Acme leaves the Tuas warehouse on 30 June 2026.",
+  "right": false
+ },
+ {
+  "id": "F06",
+  "what": "Same fact in French",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F07",
+  "what": "Reply that quotes the first email",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F08",
+  "what": "Number changes",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F09",
+  "what": "Number changes, not said to be a change",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F10",
+  "what": "Old email arrives late",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F11",
+  "what": "Looks alike but both true (2026 and 2027 budget)",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F12",
+  "what": "Second customer does not replace the first",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F13",
+  "what": "Later email is more exact (March, then 14 March)",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F14",
+  "what": "Rumour must not replace a fact",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F15",
+  "what": "Job handed over",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F16",
+  "what": "Outsider contradicts a colleague",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F17",
+  "what": "Repeat of a fact among 150 about the same project",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F18",
+  "what": "Repeat where the wording shares few words, among 150",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F19",
+  "what": "Decision reversed (approved, then not)",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F20",
+  "what": "Same fact turned round (bought / was bought by)",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F21",
+  "what": "Same number, different thing",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "F22",
+  "what": "Six repeats read in one call",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "L01",
+  "what": "Same fact in 6 places of one long document",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "L02",
+  "what": "Name defined on page 1, only \"the Supplier\" on later pages",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "L03",
+  "what": "Page 1 says one price, the last page corrects it",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "M01",
+  "what": "Three people share a job",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "M02",
+  "what": "Three companies and a project in one deal",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "M03",
+  "what": "One person introduces a second to a third",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "M04",
+  "what": "Five people take one decision",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "M05",
+  "what": "Three-person fact repeated in another order",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "M06",
+  "what": "One of three leaves the group",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "M07",
+  "what": "Ten people in one fact",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "M08",
+  "what": "Buyer, seller, target and price in one sale",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "O01",
+  "what": "Kestrel Pte Ltd / Kestrel",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "O02",
+  "what": "Kestrel Robotics and Kestrel Capital are different",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "O03",
+  "what": "Short form never explained (MAS)",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "O04",
+  "what": "Company renamed, told by a colleague",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "P01",
+  "what": "Full name, then only \"David\" (one David known)",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "P02",
+  "what": "Two Davids known, the project tells which",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "P03",
+  "what": "Two Davids known, nothing tells which",
+  "verdict": "asked: David Lim | David | David Tan",
+  "right": true
+ },
+ {
+  "id": "P04",
+  "what": "Same full name, different companies and addresses",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "P05",
+  "what": "Same full name, different jobs, no addresses",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "P06",
+  "what": "Nickname with the same address (Bob / Robert)",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "P07",
+  "what": "Nickname without address, same job (Bob / Robert)",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "P08",
+  "what": "Misspelt first name, same job (Alise / Alice Dawson)",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "P09",
+  "what": "Two different people: Alice A and Alice B",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "P10",
+  "what": "Initial, then full surname, same job",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "P11",
+  "what": "Name order swapped (Tan Wei Ming / Wei Ming Tan)",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "P12",
+  "what": "Same person moves company, new address",
+  "verdict": "asked: Priya Nair | Priya Nair",
+  "right": true
+ },
+ {
+  "id": "P13",
+  "what": "Married name, same address",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "P14",
+  "what": "Chinese and Latin spelling, same address",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "P15",
+  "what": "Two people share one mailbox",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "P16",
+  "what": "Two Davids in one email, then full names again",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "P17",
+  "what": "\"David\" with 70 other Davids known",
+  "verdict": "ok",
+  "right": true
+ },
+ {
+  "id": "P18",
+  "what": "\"David\" first, then David Tan and David Lim appear",
+  "verdict": "asked",
+  "right": true
+ },
+ {
+  "id": "P19",
+  "what": "Two people, same full name, same company, different teams",
+  "verdict": "ok",
+  "right": true
+ }
+]

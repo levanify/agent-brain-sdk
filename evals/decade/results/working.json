@@ -1,0 +1,4206 @@
+{
+  "fingerprint": "79051b2213a9d01be95bf9ba30b56b5806a3954f8aaefe4ef6bf2d18c94ac2c2",
+  "unit": "USD millions",
+  "books": [
+    {
+      "name": "Bayfield/2015",
+      "sources": {
+        "controller": "s_9d05f6bb98e11bd6",
+        "custody": "s_1b4e81eaa962c415",
+        "risk": "s_ade38750ce6e1df7",
+        "committee": "s_0bf9a7c8aa6c993a"
+      },
+      "declines": [
+        "Quartz"
+      ],
+      "records": [
+        {
+          "ref": "Bayfield/2015/Kite",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Vale Systems Ltd",
+          "cost": 27,
+          "target": 33,
+          "vote": "2015-06-13",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 28,
+          "paid": 32
+        },
+        {
+          "ref": "Bayfield/2015/Wren",
+          "policy": "hedge",
+          "lead": "Inez",
+          "legal": "Bell Holdings Ltd",
+          "cost": 29,
+          "target": 40,
+          "vote": "2015-06-13",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 39,
+          "paid": 39
+        },
+        {
+          "ref": "Bayfield/2015/Elm",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Nolan Ventures Ltd",
+          "cost": 15,
+          "target": 21,
+          "vote": "2015-06-13",
+          "notice": "2015-06-07",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 18,
+          "paid": 18
+        },
+        {
+          "ref": "Bayfield/2015/Teal",
+          "policy": "audit",
+          "lead": "Neal",
+          "legal": "Keel Partners Ltd",
+          "cost": 26,
+          "target": 30,
+          "vote": "2015-06-13",
+          "notice": "2015-06-15",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 27,
+          "paid": 28
+        },
+        {
+          "ref": "Bayfield/2015/Delta",
+          "policy": "collateral",
+          "lead": "Mara",
+          "legal": "Halton Ventures Ltd",
+          "cost": 21,
+          "target": 30,
+          "vote": "2015-06-13",
+          "notice": "2015-06-14",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 32,
+          "paid": 35
+        }
+      ]
+    },
+    {
+      "name": "Bayfield/2016",
+      "sources": {
+        "controller": "s_6bac4c64b83a911c",
+        "custody": "s_e6b9ddb803f90571",
+        "risk": "s_4489c683357d28bb",
+        "committee": "s_d874b2b45219d210"
+      },
+      "declines": [
+        "Vale"
+      ],
+      "records": [
+        {
+          "ref": "Bayfield/2016/Shore",
+          "policy": "renewal",
+          "lead": "Neal",
+          "legal": "Atwater Industries Ltd",
+          "cost": 20,
+          "target": 24,
+          "vote": "2016-06-13",
+          "notice": "2016-06-05",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 26,
+          "paid": 26
+        },
+        {
+          "ref": "Bayfield/2016/Lantern",
+          "policy": "collateral",
+          "lead": "Owen",
+          "legal": "Wyler Group Ltd",
+          "cost": 12,
+          "target": 16,
+          "vote": "2016-06-13",
+          "notice": "2016-06-20",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 17,
+          "paid": 17
+        },
+        {
+          "ref": "Bayfield/2016/Pine",
+          "policy": "hedge",
+          "lead": "Mara",
+          "legal": "Morse Industries Ltd",
+          "cost": 21,
+          "target": 29,
+          "vote": "2016-06-13",
+          "notice": "2016-06-16",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 30,
+          "paid": 34
+        },
+        {
+          "ref": "Bayfield/2016/Haven",
+          "policy": "audit",
+          "lead": "Inez",
+          "legal": "Fielding Holdings Ltd",
+          "cost": 21,
+          "target": 30,
+          "vote": "2016-06-13",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 23,
+          "paid": 21
+        },
+        {
+          "ref": "Bayfield/2016/Elm",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Keel Industries Ltd",
+          "cost": 28,
+          "target": 30,
+          "vote": "2016-06-13",
+          "notice": "2016-06-19",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 23,
+          "paid": 23
+        }
+      ]
+    },
+    {
+      "name": "Bayfield/2017",
+      "sources": {
+        "controller": "s_8c56f61aecbb4779",
+        "custody": "s_46104620664f4a68",
+        "risk": "s_26c36965a5798de7",
+        "committee": "s_c5062a16e71bcad7"
+      },
+      "declines": [
+        "Shore"
+      ],
+      "records": [
+        {
+          "ref": "Bayfield/2017/Bracken",
+          "policy": "audit",
+          "lead": "Owen",
+          "legal": "Callow Ventures Ltd",
+          "cost": 13,
+          "target": 21,
+          "vote": "2017-06-17",
+          "notice": "2017-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 16,
+          "paid": 11
+        },
+        {
+          "ref": "Bayfield/2017/Reed",
+          "policy": "hedge",
+          "lead": "Mara",
+          "legal": "Nolan Systems Ltd",
+          "cost": 21,
+          "target": 31,
+          "vote": "2017-06-17",
+          "notice": "2017-06-17",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 25,
+          "paid": 25
+        },
+        {
+          "ref": "Bayfield/2017/Fern",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Vale Industries Ltd",
+          "cost": 32,
+          "target": 39,
+          "vote": "2017-06-17",
+          "notice": null,
+          "prior": false,
+          "status": "disputed",
+          "preliminary": 28,
+          "paid": null
+        },
+        {
+          "ref": "Bayfield/2017/Ivory",
+          "policy": "collateral",
+          "lead": "Inez",
+          "legal": "Grace Ventures Ltd",
+          "cost": 37,
+          "target": 41,
+          "vote": "2017-06-17",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 37,
+          "paid": 40
+        },
+        {
+          "ref": "Bayfield/2017/Grove",
+          "policy": "renewal",
+          "lead": "Neal",
+          "legal": "Ocean Partners Ltd",
+          "cost": 27,
+          "target": 32,
+          "vote": "2017-06-17",
+          "notice": "2017-06-18",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 34,
+          "paid": 34
+        }
+      ]
+    },
+    {
+      "name": "Bayfield/2018",
+      "sources": {
+        "controller": "s_c354d889bcc65f91",
+        "custody": "s_cfc2faa06fd00af3",
+        "risk": "s_b8540ecc909b5e1c",
+        "committee": "s_87b344aeb211215e"
+      },
+      "declines": [
+        "Ivory"
+      ],
+      "records": [
+        {
+          "ref": "Bayfield/2018/Cedar",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Ives Industries Ltd",
+          "cost": 32,
+          "target": 34,
+          "vote": "2018-06-13",
+          "notice": "2018-06-09",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 31,
+          "paid": 33
+        },
+        {
+          "ref": "Bayfield/2018/Elm",
+          "policy": "collateral",
+          "lead": "Neal",
+          "legal": "Callow Partners Ltd",
+          "cost": 21,
+          "target": 30,
+          "vote": "2018-06-13",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 36,
+          "paid": 35
+        },
+        {
+          "ref": "Bayfield/2018/Reed",
+          "policy": "renewal",
+          "lead": "Inez",
+          "legal": "Halton Industries Ltd",
+          "cost": 10,
+          "target": 15,
+          "vote": "2018-06-13",
+          "notice": "2018-06-06",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 15,
+          "paid": 15
+        },
+        {
+          "ref": "Bayfield/2018/Moss",
+          "policy": "audit",
+          "lead": "Neal",
+          "legal": "Morse Group Ltd",
+          "cost": 26,
+          "target": 31,
+          "vote": "2018-06-13",
+          "notice": "2018-06-15",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 31,
+          "paid": 31
+        },
+        {
+          "ref": "Bayfield/2018/Oak",
+          "policy": "hedge",
+          "lead": "Owen",
+          "legal": "Nolan Ventures Ltd",
+          "cost": 32,
+          "target": 39,
+          "vote": "2018-06-13",
+          "notice": "2018-06-16",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 36,
+          "paid": 36
+        }
+      ]
+    },
+    {
+      "name": "Bayfield/2019",
+      "sources": {
+        "controller": "s_747af55e860ee61b",
+        "custody": "s_3f7230205cf7a3a7",
+        "risk": "s_5a295977b100956f",
+        "committee": "s_6715f335193d816c"
+      },
+      "declines": [
+        "Wren"
+      ],
+      "records": [
+        {
+          "ref": "Bayfield/2019/Kite",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Keel Group Ltd",
+          "cost": 28,
+          "target": 30,
+          "vote": "2019-06-10",
+          "notice": "2019-06-04",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 25,
+          "paid": 30
+        },
+        {
+          "ref": "Bayfield/2019/Oak",
+          "policy": "audit",
+          "lead": "Inez",
+          "legal": "Lovell Group Ltd",
+          "cost": 20,
+          "target": 28,
+          "vote": "2019-06-10",
+          "notice": "2019-06-04",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 17,
+          "paid": 17
+        },
+        {
+          "ref": "Bayfield/2019/Lantern",
+          "policy": "renewal",
+          "lead": "Mara",
+          "legal": "Quill Industries Ltd",
+          "cost": 26,
+          "target": 32,
+          "vote": "2019-06-10",
+          "notice": "2019-06-13",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 36,
+          "paid": 36
+        },
+        {
+          "ref": "Bayfield/2019/Vale",
+          "policy": "collateral",
+          "lead": "Inez",
+          "legal": "Ives Systems Ltd",
+          "cost": 22,
+          "target": 28,
+          "vote": "2019-06-10",
+          "notice": "2019-06-16",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 21,
+          "paid": 21
+        },
+        {
+          "ref": "Bayfield/2019/Haven",
+          "policy": "hedge",
+          "lead": "Neal",
+          "legal": "Wyler Ventures Ltd",
+          "cost": 11,
+          "target": 16,
+          "vote": "2019-06-10",
+          "notice": "2019-06-02",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 21,
+          "paid": 16
+        }
+      ]
+    },
+    {
+      "name": "Bayfield/2020",
+      "sources": {
+        "controller": "s_2e8f1555f3f5ebb9",
+        "custody": "s_6bee2e9ab79612c9",
+        "risk": "s_79f25b496eadfd08",
+        "committee": "s_1bfc8f7e2b52cfe5"
+      },
+      "declines": [
+        "Teal"
+      ],
+      "records": [
+        {
+          "ref": "Bayfield/2020/Kite",
+          "policy": "hedge",
+          "lead": "Neal",
+          "legal": "Grace Partners Ltd",
+          "cost": 30,
+          "target": 40,
+          "vote": "2020-06-12",
+          "notice": "2020-06-13",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 41,
+          "paid": 44
+        },
+        {
+          "ref": "Bayfield/2020/Cedar",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Decker Industries Ltd",
+          "cost": 25,
+          "target": 30,
+          "vote": "2020-06-12",
+          "notice": "2020-06-15",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 24,
+          "paid": 24
+        },
+        {
+          "ref": "Bayfield/2020/Vale",
+          "policy": "None",
+          "lead": "Mara",
+          "legal": "Ross Systems Ltd",
+          "cost": 28,
+          "target": 36,
+          "vote": "2020-06-12",
+          "notice": "2020-06-13",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 35,
+          "paid": 35
+        },
+        {
+          "ref": "Bayfield/2020/Haven",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Callow Holdings Ltd",
+          "cost": 36,
+          "target": 43,
+          "vote": "2020-06-12",
+          "notice": "2020-06-13",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 44,
+          "paid": 42
+        },
+        {
+          "ref": "Bayfield/2020/Fern",
+          "policy": "audit",
+          "lead": "Owen",
+          "legal": "Fielding Holdings Ltd",
+          "cost": 15,
+          "target": 21,
+          "vote": "2020-06-12",
+          "notice": null,
+          "prior": false,
+          "status": "disputed",
+          "preliminary": 14,
+          "paid": null
+        }
+      ]
+    },
+    {
+      "name": "Bayfield/2021",
+      "sources": {
+        "controller": "s_f554686c0380a74c",
+        "custody": "s_27f7c5c71ac10697",
+        "risk": "s_9fd2aebc03195bd7",
+        "committee": "s_e78bdbe391eeab78"
+      },
+      "declines": [
+        "Bracken"
+      ],
+      "records": [
+        {
+          "ref": "Bayfield/2021/Cedar",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Callow Systems Ltd",
+          "cost": 13,
+          "target": 17,
+          "vote": "2021-06-17",
+          "notice": "2021-06-22",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 10,
+          "paid": 12
+        },
+        {
+          "ref": "Bayfield/2021/Moss",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Powell Partners Ltd",
+          "cost": 33,
+          "target": 37,
+          "vote": "2021-06-17",
+          "notice": "2021-06-16",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 29,
+          "paid": 27
+        },
+        {
+          "ref": "Bayfield/2021/Quartz",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Decker Systems Ltd",
+          "cost": 12,
+          "target": 15,
+          "vote": "2021-06-17",
+          "notice": "2021-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 5,
+          "paid": 7
+        },
+        {
+          "ref": "Bayfield/2021/Kite",
+          "policy": "audit",
+          "lead": "Mara",
+          "legal": "Atwater Group Ltd",
+          "cost": 28,
+          "target": 36,
+          "vote": "2021-06-17",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 30,
+          "paid": 30
+        },
+        {
+          "ref": "Bayfield/2021/Alder",
+          "policy": "hedge",
+          "lead": "Mara",
+          "legal": "Quill Group Ltd",
+          "cost": 14,
+          "target": 19,
+          "vote": "2021-06-17",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 21,
+          "paid": 21
+        }
+      ]
+    },
+    {
+      "name": "Bayfield/2022",
+      "sources": {
+        "controller": "s_8e6f547a9d9b7d41",
+        "custody": "s_f6b22154c7175083",
+        "risk": "s_da764d23b29727f2",
+        "committee": "s_2968c77cc6f3e6d1"
+      },
+      "declines": [
+        "Reed"
+      ],
+      "records": [
+        {
+          "ref": "Bayfield/2022/Lantern",
+          "policy": "hedge",
+          "lead": "Owen",
+          "legal": "Thorn Systems Ltd",
+          "cost": 22,
+          "target": 24,
+          "vote": "2022-06-17",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 27,
+          "paid": 27
+        },
+        {
+          "ref": "Bayfield/2022/Oak",
+          "policy": "None",
+          "lead": "Mara",
+          "legal": "Powell Group Ltd",
+          "cost": 27,
+          "target": 33,
+          "vote": "2022-06-17",
+          "notice": "2022-06-09",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 36,
+          "paid": 31
+        },
+        {
+          "ref": "Bayfield/2022/Haven",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Vale Industries Ltd",
+          "cost": 17,
+          "target": 23,
+          "vote": "2022-06-17",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 19,
+          "paid": 19
+        },
+        {
+          "ref": "Bayfield/2022/Ivory",
+          "policy": "renewal",
+          "lead": "Inez",
+          "legal": "Wyler Systems Ltd",
+          "cost": 10,
+          "target": 14,
+          "vote": "2022-06-17",
+          "notice": "2022-06-09",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 16,
+          "paid": 15
+        },
+        {
+          "ref": "Bayfield/2022/Elm",
+          "policy": "audit",
+          "lead": "Inez",
+          "legal": "Keel Industries Ltd",
+          "cost": 30,
+          "target": 32,
+          "vote": "2022-06-17",
+          "notice": "2022-06-17",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 32,
+          "paid": 32
+        }
+      ]
+    },
+    {
+      "name": "Bayfield/2023",
+      "sources": {
+        "controller": "s_269d1794f2c886cc",
+        "custody": "s_09af41bddd8fcada",
+        "risk": "s_e99c2a4f6ccf1d3c",
+        "committee": "s_cd763b1e235624f1"
+      },
+      "declines": [
+        "Reed"
+      ],
+      "records": [
+        {
+          "ref": "Bayfield/2023/Haven",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Quill Ventures Ltd",
+          "cost": 31,
+          "target": 41,
+          "vote": "2023-06-10",
+          "notice": "2023-06-08",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 34,
+          "paid": 38
+        },
+        {
+          "ref": "Bayfield/2023/Delta",
+          "policy": "hedge",
+          "lead": "Owen",
+          "legal": "Callow Ventures Ltd",
+          "cost": 35,
+          "target": 41,
+          "vote": "2023-06-10",
+          "notice": "2023-06-11",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 44,
+          "paid": 45
+        },
+        {
+          "ref": "Bayfield/2023/Bracken",
+          "policy": "audit",
+          "lead": "Mara",
+          "legal": "Decker Systems Ltd",
+          "cost": 35,
+          "target": 37,
+          "vote": "2023-06-10",
+          "notice": "2023-06-05",
+          "prior": true,
+          "status": "open",
+          "preliminary": 34,
+          "paid": null
+        },
+        {
+          "ref": "Bayfield/2023/Vale",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Keel Partners Ltd",
+          "cost": 13,
+          "target": 19,
+          "vote": "2023-06-10",
+          "notice": "2023-06-16",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 12,
+          "paid": 12
+        },
+        {
+          "ref": "Bayfield/2023/Fern",
+          "policy": "renewal",
+          "lead": "Neal",
+          "legal": "Ocean Group Ltd",
+          "cost": 30,
+          "target": 36,
+          "vote": "2023-06-10",
+          "notice": "2023-06-06",
+          "prior": true,
+          "status": "disputed",
+          "preliminary": 28,
+          "paid": null
+        }
+      ]
+    },
+    {
+      "name": "Bayfield/2024",
+      "sources": {
+        "controller": "s_4e45eb29aac5605e",
+        "custody": "s_2bf06ca2caf0a5cd",
+        "risk": "s_1207ed96b40e0872",
+        "committee": "s_86bfe9e715082ac9"
+      },
+      "declines": [
+        "Moss"
+      ],
+      "records": [
+        {
+          "ref": "Bayfield/2024/Shore",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Stanton Holdings Ltd",
+          "cost": 11,
+          "target": 21,
+          "vote": "2024-06-16",
+          "notice": "2024-06-11",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 23,
+          "paid": 19
+        },
+        {
+          "ref": "Bayfield/2024/Haven",
+          "policy": "audit",
+          "lead": "Inez",
+          "legal": "Bell Group Ltd",
+          "cost": 37,
+          "target": 47,
+          "vote": "2024-06-16",
+          "notice": "2024-06-18",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 49,
+          "paid": 44
+        },
+        {
+          "ref": "Bayfield/2024/Vale",
+          "policy": "None",
+          "lead": "Mara",
+          "legal": "Ross Industries Ltd",
+          "cost": 15,
+          "target": 17,
+          "vote": "2024-06-16",
+          "notice": "2024-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 7,
+          "paid": 7
+        },
+        {
+          "ref": "Bayfield/2024/Lantern",
+          "policy": "hedge",
+          "lead": "Neal",
+          "legal": "Eastwell Systems Ltd",
+          "cost": 16,
+          "target": 22,
+          "vote": "2024-06-16",
+          "notice": null,
+          "prior": false,
+          "status": "open",
+          "preliminary": 19,
+          "paid": null
+        },
+        {
+          "ref": "Bayfield/2024/Fern",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Halton Ventures Ltd",
+          "cost": 18,
+          "target": 21,
+          "vote": "2024-06-16",
+          "notice": "2024-06-21",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 17,
+          "paid": 17
+        }
+      ]
+    },
+    {
+      "name": "Granite/2015",
+      "sources": {
+        "controller": "s_07ae6d070df1d44e",
+        "custody": "s_710edee5e9e863f4",
+        "risk": "s_f357e33e202d2337",
+        "committee": "s_7e0667670db4d311"
+      },
+      "declines": [
+        "Elm"
+      ],
+      "records": [
+        {
+          "ref": "Granite/2015/Shore",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Atwater Ventures Ltd",
+          "cost": 24,
+          "target": 35,
+          "vote": "2015-06-21",
+          "notice": "2015-06-13",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 29,
+          "paid": 29
+        },
+        {
+          "ref": "Granite/2015/Delta",
+          "policy": "audit",
+          "lead": "Owen",
+          "legal": "Fielding Holdings Ltd",
+          "cost": 37,
+          "target": 39,
+          "vote": "2015-06-21",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 35,
+          "paid": 38
+        },
+        {
+          "ref": "Granite/2015/Ivory",
+          "policy": "collateral",
+          "lead": "Neal",
+          "legal": "Powell Industries Ltd",
+          "cost": 19,
+          "target": 30,
+          "vote": "2015-06-21",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 20,
+          "paid": 25
+        },
+        {
+          "ref": "Granite/2015/Vale",
+          "policy": "hedge",
+          "lead": "Inez",
+          "legal": "Quill Systems Ltd",
+          "cost": 21,
+          "target": 28,
+          "vote": "2015-06-21",
+          "notice": "2015-06-25",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 24,
+          "paid": 23
+        },
+        {
+          "ref": "Granite/2015/Bracken",
+          "policy": "renewal",
+          "lead": "Neal",
+          "legal": "Ocean Group Ltd",
+          "cost": 24,
+          "target": 27,
+          "vote": "2015-06-21",
+          "notice": "2015-06-17",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 26,
+          "paid": 26
+        }
+      ]
+    },
+    {
+      "name": "Granite/2016",
+      "sources": {
+        "controller": "s_007d7fa680f31349",
+        "custody": "s_536abe0461c224d6",
+        "risk": "s_82ec3474850b1c44",
+        "committee": "s_b4e6987ebca7cd62"
+      },
+      "declines": [
+        "Vale"
+      ],
+      "records": [
+        {
+          "ref": "Granite/2016/Oak",
+          "policy": "hedge",
+          "lead": "Inez",
+          "legal": "Atwater Holdings Ltd",
+          "cost": 30,
+          "target": 32,
+          "vote": "2016-06-18",
+          "notice": "2016-06-19",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 22,
+          "paid": 27
+        },
+        {
+          "ref": "Granite/2016/Kite",
+          "policy": "collateral",
+          "lead": "Neal",
+          "legal": "Jensen Industries Ltd",
+          "cost": 27,
+          "target": 36,
+          "vote": "2016-06-18",
+          "notice": "2016-06-25",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 31,
+          "paid": 31
+        },
+        {
+          "ref": "Granite/2016/Haven",
+          "policy": "audit",
+          "lead": "Owen",
+          "legal": "Ocean Group Ltd",
+          "cost": 21,
+          "target": 31,
+          "vote": "2016-06-18",
+          "notice": "2016-06-20",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 36,
+          "paid": 36
+        },
+        {
+          "ref": "Granite/2016/Reed",
+          "policy": "renewal",
+          "lead": "Mara",
+          "legal": "Nolan Industries Ltd",
+          "cost": 12,
+          "target": 15,
+          "vote": "2016-06-18",
+          "notice": "2016-06-18",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 16,
+          "paid": 16
+        },
+        {
+          "ref": "Granite/2016/Lantern",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Eastwell Holdings Ltd",
+          "cost": 14,
+          "target": 18,
+          "vote": "2016-06-18",
+          "notice": "2016-06-19",
+          "prior": false,
+          "status": "disputed",
+          "preliminary": 7,
+          "paid": null
+        }
+      ]
+    },
+    {
+      "name": "Granite/2017",
+      "sources": {
+        "controller": "s_69832feb023f8fdc",
+        "custody": "s_7269519721054889",
+        "risk": "s_c965c06e6830dfb2",
+        "committee": "s_ac66e5ff79f27d09"
+      },
+      "declines": [
+        "Bracken"
+      ],
+      "records": [
+        {
+          "ref": "Granite/2017/Lantern",
+          "policy": "hedge",
+          "lead": "Owen",
+          "legal": "Lovell Group Ltd",
+          "cost": 22,
+          "target": 31,
+          "vote": "2017-06-14",
+          "notice": "2017-06-08",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 31,
+          "paid": 28
+        },
+        {
+          "ref": "Granite/2017/Pine",
+          "policy": "collateral",
+          "lead": "Neal",
+          "legal": "Halton Partners Ltd",
+          "cost": 29,
+          "target": 38,
+          "vote": "2017-06-14",
+          "notice": "2017-06-10",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 34,
+          "paid": 34
+        },
+        {
+          "ref": "Granite/2017/Delta",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Ross Holdings Ltd",
+          "cost": 32,
+          "target": 39,
+          "vote": "2017-06-14",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 40,
+          "paid": 43
+        },
+        {
+          "ref": "Granite/2017/Ivory",
+          "policy": "None",
+          "lead": "Mara",
+          "legal": "Vale Holdings Ltd",
+          "cost": 18,
+          "target": 25,
+          "vote": "2017-06-14",
+          "notice": "2017-06-21",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 18,
+          "paid": 18
+        },
+        {
+          "ref": "Granite/2017/Grove",
+          "policy": "audit",
+          "lead": "Neal",
+          "legal": "Powell Group Ltd",
+          "cost": 28,
+          "target": 30,
+          "vote": "2017-06-14",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 28,
+          "paid": 25
+        }
+      ]
+    },
+    {
+      "name": "Granite/2018",
+      "sources": {
+        "controller": "s_65cd31a088927fde",
+        "custody": "s_b53eef8239758867",
+        "risk": "s_6f0b03aabe4b8dd6",
+        "committee": "s_aad8ee6fc5cc0369"
+      },
+      "declines": [
+        "Moss"
+      ],
+      "records": [
+        {
+          "ref": "Granite/2018/Alder",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Fielding Holdings Ltd",
+          "cost": 19,
+          "target": 24,
+          "vote": "2018-06-15",
+          "notice": "2018-06-08",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 21,
+          "paid": 21
+        },
+        {
+          "ref": "Granite/2018/Fern",
+          "policy": "collateral",
+          "lead": "Neal",
+          "legal": "Decker Systems Ltd",
+          "cost": 25,
+          "target": 34,
+          "vote": "2018-06-15",
+          "notice": "2018-06-19",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 27,
+          "paid": 28
+        },
+        {
+          "ref": "Granite/2018/Shore",
+          "policy": "hedge",
+          "lead": "Mara",
+          "legal": "Jensen Holdings Ltd",
+          "cost": 16,
+          "target": 25,
+          "vote": "2018-06-15",
+          "notice": "2018-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 16,
+          "paid": 16
+        },
+        {
+          "ref": "Granite/2018/Vale",
+          "policy": "audit",
+          "lead": "Mara",
+          "legal": "Callow Industries Ltd",
+          "cost": 17,
+          "target": 26,
+          "vote": "2018-06-15",
+          "notice": "2018-06-11",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 25,
+          "paid": 25
+        },
+        {
+          "ref": "Granite/2018/Quartz",
+          "policy": "renewal",
+          "lead": "Inez",
+          "legal": "Eastwell Systems Ltd",
+          "cost": 11,
+          "target": 13,
+          "vote": "2018-06-15",
+          "notice": "2018-06-10",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 1,
+          "paid": 5
+        }
+      ]
+    },
+    {
+      "name": "Granite/2019",
+      "sources": {
+        "controller": "s_c0de5a64a92d35e8",
+        "custody": "s_e4b42befc753b75e",
+        "risk": "s_b2ab63c43f90067a",
+        "committee": "s_45c7ab54ece1e0a3"
+      },
+      "declines": [
+        "Vale"
+      ],
+      "records": [
+        {
+          "ref": "Granite/2019/Reed",
+          "policy": "renewal",
+          "lead": "Mara",
+          "legal": "Fielding Group Ltd",
+          "cost": 12,
+          "target": 15,
+          "vote": "2019-06-10",
+          "notice": "2019-06-05",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 16,
+          "paid": 16
+        },
+        {
+          "ref": "Granite/2019/Shore",
+          "policy": "hedge",
+          "lead": "Mara",
+          "legal": "Halton Group Ltd",
+          "cost": 17,
+          "target": 28,
+          "vote": "2019-06-10",
+          "notice": "2019-06-11",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 27,
+          "paid": 27
+        },
+        {
+          "ref": "Granite/2019/Lantern",
+          "policy": "collateral",
+          "lead": "Inez",
+          "legal": "Vale Ventures Ltd",
+          "cost": 13,
+          "target": 24,
+          "vote": "2019-06-10",
+          "notice": "2019-06-16",
+          "prior": false,
+          "status": "disputed",
+          "preliminary": 31,
+          "paid": null
+        },
+        {
+          "ref": "Granite/2019/Grove",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Atwater Ventures Ltd",
+          "cost": 35,
+          "target": 44,
+          "vote": "2019-06-10",
+          "notice": "2019-06-05",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 40,
+          "paid": 40
+        },
+        {
+          "ref": "Granite/2019/Ivory",
+          "policy": "audit",
+          "lead": "Owen",
+          "legal": "Ocean Ventures Ltd",
+          "cost": 23,
+          "target": 27,
+          "vote": "2019-06-10",
+          "notice": "2019-06-07",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 30,
+          "paid": 28
+        }
+      ]
+    },
+    {
+      "name": "Granite/2020",
+      "sources": {
+        "controller": "s_684cf3aad6578b09",
+        "custody": "s_923dd4131010ce61",
+        "risk": "s_64dd507f4ada1a13",
+        "committee": "s_9dd04b91aac43736"
+      },
+      "declines": [
+        "Shore"
+      ],
+      "records": [
+        {
+          "ref": "Granite/2020/Kite",
+          "policy": "renewal",
+          "lead": "Mara",
+          "legal": "Grace Ventures Ltd",
+          "cost": 16,
+          "target": 24,
+          "vote": "2020-06-17",
+          "notice": "2020-06-09",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 23,
+          "paid": 25
+        },
+        {
+          "ref": "Granite/2020/Delta",
+          "policy": "audit",
+          "lead": "Owen",
+          "legal": "Morse Ventures Ltd",
+          "cost": 13,
+          "target": 24,
+          "vote": "2020-06-17",
+          "notice": "2020-06-09",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 15,
+          "paid": 15
+        },
+        {
+          "ref": "Granite/2020/Pine",
+          "policy": "hedge",
+          "lead": "Neal",
+          "legal": "Nolan Partners Ltd",
+          "cost": 33,
+          "target": 42,
+          "vote": "2020-06-17",
+          "notice": "2020-06-13",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 37,
+          "paid": 37
+        },
+        {
+          "ref": "Granite/2020/Fern",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Keel Ventures Ltd",
+          "cost": 10,
+          "target": 18,
+          "vote": "2020-06-17",
+          "notice": "2020-06-09",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 11,
+          "paid": 11
+        },
+        {
+          "ref": "Granite/2020/Lantern",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Decker Group Ltd",
+          "cost": 20,
+          "target": 23,
+          "vote": "2020-06-17",
+          "notice": "2020-06-18",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 22,
+          "paid": 26
+        }
+      ]
+    },
+    {
+      "name": "Granite/2021",
+      "sources": {
+        "controller": "s_9101b365a6702915",
+        "custody": "s_7237767aa8f72906",
+        "risk": "s_efd3532e3ccabe59",
+        "committee": "s_36254f1d3377d445"
+      },
+      "declines": [
+        "Lantern"
+      ],
+      "records": [
+        {
+          "ref": "Granite/2021/Ivory",
+          "policy": "audit",
+          "lead": "Mara",
+          "legal": "Vale Industries Ltd",
+          "cost": 26,
+          "target": 37,
+          "vote": "2021-06-17",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 43,
+          "paid": 38
+        },
+        {
+          "ref": "Granite/2021/Teal",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Lovell Systems Ltd",
+          "cost": 10,
+          "target": 17,
+          "vote": "2021-06-17",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 19,
+          "paid": 21
+        },
+        {
+          "ref": "Granite/2021/Oak",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Keel Systems Ltd",
+          "cost": 26,
+          "target": 30,
+          "vote": "2021-06-17",
+          "notice": "2021-06-18",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 35,
+          "paid": 35
+        },
+        {
+          "ref": "Granite/2021/Cedar",
+          "policy": "hedge",
+          "lead": "Owen",
+          "legal": "Decker Systems Ltd",
+          "cost": 17,
+          "target": 22,
+          "vote": "2021-06-17",
+          "notice": "2021-06-20",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 11,
+          "paid": 14
+        },
+        {
+          "ref": "Granite/2021/Fern",
+          "policy": "renewal",
+          "lead": "Mara",
+          "legal": "Halton Systems Ltd",
+          "cost": 24,
+          "target": 34,
+          "vote": "2021-06-17",
+          "notice": "2021-06-22",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 31,
+          "paid": 31
+        }
+      ]
+    },
+    {
+      "name": "Granite/2022",
+      "sources": {
+        "controller": "s_a63c146328d53057",
+        "custody": "s_42972887b89cb804",
+        "risk": "s_cf203603a2601baa",
+        "committee": "s_c96fba438fe04f00"
+      },
+      "declines": [
+        "Delta"
+      ],
+      "records": [
+        {
+          "ref": "Granite/2022/Pine",
+          "policy": "renewal",
+          "lead": "Mara",
+          "legal": "Ocean Industries Ltd",
+          "cost": 12,
+          "target": 22,
+          "vote": "2022-06-20",
+          "notice": "2022-06-27",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 24,
+          "paid": 24
+        },
+        {
+          "ref": "Granite/2022/Vale",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Ross Industries Ltd",
+          "cost": 17,
+          "target": 22,
+          "vote": "2022-06-20",
+          "notice": "2022-06-23",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 17,
+          "paid": 16
+        },
+        {
+          "ref": "Granite/2022/Teal",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Morse Group Ltd",
+          "cost": 22,
+          "target": 26,
+          "vote": "2022-06-20",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 20,
+          "paid": 20
+        },
+        {
+          "ref": "Granite/2022/Fern",
+          "policy": "audit",
+          "lead": "Inez",
+          "legal": "Eastwell Partners Ltd",
+          "cost": 34,
+          "target": 38,
+          "vote": "2022-06-20",
+          "notice": "2022-06-22",
+          "prior": false,
+          "status": "disputed",
+          "preliminary": 38,
+          "paid": null
+        },
+        {
+          "ref": "Granite/2022/Kite",
+          "policy": "hedge",
+          "lead": "Inez",
+          "legal": "Fielding Group Ltd",
+          "cost": 30,
+          "target": 39,
+          "vote": "2022-06-20",
+          "notice": "2022-06-22",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 28,
+          "paid": 33
+        }
+      ]
+    },
+    {
+      "name": "Granite/2023",
+      "sources": {
+        "controller": "s_537c658f56e6e04f",
+        "custody": "s_519f1ded9772826e",
+        "risk": "s_8834bacefe432fc7",
+        "committee": "s_c0ab0fbeeb6ec9b1"
+      },
+      "declines": [
+        "Shore"
+      ],
+      "records": [
+        {
+          "ref": "Granite/2023/Haven",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Callow Holdings Ltd",
+          "cost": 21,
+          "target": 32,
+          "vote": "2023-06-11",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 32,
+          "paid": 32
+        },
+        {
+          "ref": "Granite/2023/Moss",
+          "policy": "hedge",
+          "lead": "Inez",
+          "legal": "Grace Industries Ltd",
+          "cost": 32,
+          "target": 42,
+          "vote": "2023-06-11",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 36,
+          "paid": 39
+        },
+        {
+          "ref": "Granite/2023/Wren",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Ross Holdings Ltd",
+          "cost": 31,
+          "target": 42,
+          "vote": "2023-06-11",
+          "notice": "2023-06-11",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 46,
+          "paid": 47
+        },
+        {
+          "ref": "Granite/2023/Quartz",
+          "policy": "audit",
+          "lead": "Mara",
+          "legal": "Atwater Systems Ltd",
+          "cost": 17,
+          "target": 20,
+          "vote": "2023-06-11",
+          "notice": "2023-06-13",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 15,
+          "paid": 15
+        },
+        {
+          "ref": "Granite/2023/Vale",
+          "policy": "renewal",
+          "lead": "Neal",
+          "legal": "Wyler Holdings Ltd",
+          "cost": 18,
+          "target": 29,
+          "vote": "2023-06-11",
+          "notice": "2023-06-17",
+          "prior": false,
+          "status": "open",
+          "preliminary": 30,
+          "paid": null
+        }
+      ]
+    },
+    {
+      "name": "Granite/2024",
+      "sources": {
+        "controller": "s_916b9c5fbec6fc78",
+        "custody": "s_f04af332036fa84d",
+        "risk": "s_2ad72517eebaf7e7",
+        "committee": "s_0a15fbe83464826c"
+      },
+      "declines": [
+        "Wren"
+      ],
+      "records": [
+        {
+          "ref": "Granite/2024/Vale",
+          "policy": "hedge",
+          "lead": "Neal",
+          "legal": "Stanton Ventures Ltd",
+          "cost": 19,
+          "target": 23,
+          "vote": "2024-06-14",
+          "notice": "2024-06-14",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 25,
+          "paid": 23
+        },
+        {
+          "ref": "Granite/2024/Ivory",
+          "policy": "renewal",
+          "lead": "Mara",
+          "legal": "Vale Partners Ltd",
+          "cost": 15,
+          "target": 17,
+          "vote": "2024-06-14",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 13,
+          "paid": 13
+        },
+        {
+          "ref": "Granite/2024/Oak",
+          "policy": "audit",
+          "lead": "Inez",
+          "legal": "Powell Industries Ltd",
+          "cost": 15,
+          "target": 19,
+          "vote": "2024-06-14",
+          "notice": "2024-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 21,
+          "paid": 18
+        },
+        {
+          "ref": "Granite/2024/Teal",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Atwater Group Ltd",
+          "cost": 11,
+          "target": 19,
+          "vote": "2024-06-14",
+          "notice": "2024-06-18",
+          "prior": false,
+          "status": "open",
+          "preliminary": 21,
+          "paid": null
+        },
+        {
+          "ref": "Granite/2024/Lantern",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Halton Systems Ltd",
+          "cost": 20,
+          "target": 27,
+          "vote": "2024-06-14",
+          "notice": "2024-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 29,
+          "paid": 29
+        }
+      ]
+    },
+    {
+      "name": "Juniper/2015",
+      "sources": {
+        "controller": "s_de6561fbb686d164",
+        "custody": "s_706a6dff54029b5c",
+        "risk": "s_83acd0b5da9c388b",
+        "committee": "s_3490100b21e8fb65"
+      },
+      "declines": [
+        "Vale"
+      ],
+      "records": [
+        {
+          "ref": "Juniper/2015/Quartz",
+          "policy": "audit",
+          "lead": "Neal",
+          "legal": "Eastwell Systems Ltd",
+          "cost": 29,
+          "target": 38,
+          "vote": "2015-06-10",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 35,
+          "paid": 35
+        },
+        {
+          "ref": "Juniper/2015/Bracken",
+          "policy": "collateral",
+          "lead": "Owen",
+          "legal": "Atwater Partners Ltd",
+          "cost": 24,
+          "target": 26,
+          "vote": "2015-06-10",
+          "notice": "2015-06-09",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 16,
+          "paid": 16
+        },
+        {
+          "ref": "Juniper/2015/Grove",
+          "policy": "hedge",
+          "lead": "Mara",
+          "legal": "Morse Group Ltd",
+          "cost": 36,
+          "target": 43,
+          "vote": "2015-06-10",
+          "notice": "2015-06-08",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 41,
+          "paid": 40
+        },
+        {
+          "ref": "Juniper/2015/Elm",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Stanton Systems Ltd",
+          "cost": 36,
+          "target": 42,
+          "vote": "2015-06-10",
+          "notice": "2015-06-15",
+          "prior": false,
+          "status": "disputed",
+          "preliminary": 40,
+          "paid": null
+        },
+        {
+          "ref": "Juniper/2015/Kite",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Wyler Ventures Ltd",
+          "cost": 22,
+          "target": 24,
+          "vote": "2015-06-10",
+          "notice": "2015-06-05",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 16,
+          "paid": 14
+        }
+      ]
+    },
+    {
+      "name": "Juniper/2016",
+      "sources": {
+        "controller": "s_d50da60f9cb89280",
+        "custody": "s_687a30226019e63f",
+        "risk": "s_8e76bd8047aa9342",
+        "committee": "s_223a5d28f6251232"
+      },
+      "declines": [
+        "Teal"
+      ],
+      "records": [
+        {
+          "ref": "Juniper/2016/Alder",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Ross Group Ltd",
+          "cost": 15,
+          "target": 19,
+          "vote": "2016-06-16",
+          "notice": "2016-06-23",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 17,
+          "paid": 17
+        },
+        {
+          "ref": "Juniper/2016/Haven",
+          "policy": "collateral",
+          "lead": "Inez",
+          "legal": "Thorn Ventures Ltd",
+          "cost": 14,
+          "target": 24,
+          "vote": "2016-06-16",
+          "notice": "2016-06-19",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 22,
+          "paid": 20
+        },
+        {
+          "ref": "Juniper/2016/Grove",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Bell Group Ltd",
+          "cost": 10,
+          "target": 20,
+          "vote": "2016-06-16",
+          "notice": "2016-06-23",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 10,
+          "paid": 14
+        },
+        {
+          "ref": "Juniper/2016/Bracken",
+          "policy": "audit",
+          "lead": "Mara",
+          "legal": "Fielding Partners Ltd",
+          "cost": 19,
+          "target": 22,
+          "vote": "2016-06-16",
+          "notice": "2016-06-14",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 13,
+          "paid": 13
+        },
+        {
+          "ref": "Juniper/2016/Wren",
+          "policy": "hedge",
+          "lead": "Mara",
+          "legal": "Jensen Systems Ltd",
+          "cost": 30,
+          "target": 40,
+          "vote": "2016-06-16",
+          "notice": "2016-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 32,
+          "paid": 33
+        }
+      ]
+    },
+    {
+      "name": "Juniper/2017",
+      "sources": {
+        "controller": "s_cb8effeed812e739",
+        "custody": "s_bf08994415a073e8",
+        "risk": "s_55de3051d24b3d2c",
+        "committee": "s_db572fd9bbff6342"
+      },
+      "declines": [
+        "Ivory"
+      ],
+      "records": [
+        {
+          "ref": "Juniper/2017/Fern",
+          "policy": "collateral",
+          "lead": "Inez",
+          "legal": "Wyler Holdings Ltd",
+          "cost": 23,
+          "target": 26,
+          "vote": "2017-06-19",
+          "notice": "2017-06-19",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 19,
+          "paid": 17
+        },
+        {
+          "ref": "Juniper/2017/Elm",
+          "policy": "hedge",
+          "lead": "Owen",
+          "legal": "Vale Systems Ltd",
+          "cost": 16,
+          "target": 24,
+          "vote": "2017-06-19",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 27,
+          "paid": 28
+        },
+        {
+          "ref": "Juniper/2017/Vale",
+          "policy": "renewal",
+          "lead": "Inez",
+          "legal": "Jensen Systems Ltd",
+          "cost": 30,
+          "target": 40,
+          "vote": "2017-06-19",
+          "notice": "2017-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 42,
+          "paid": 42
+        },
+        {
+          "ref": "Juniper/2017/Lantern",
+          "policy": "None",
+          "lead": "Mara",
+          "legal": "Lovell Industries Ltd",
+          "cost": 32,
+          "target": 41,
+          "vote": "2017-06-19",
+          "notice": "2017-06-22",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 39,
+          "paid": 39
+        },
+        {
+          "ref": "Juniper/2017/Delta",
+          "policy": "audit",
+          "lead": "Neal",
+          "legal": "Powell Partners Ltd",
+          "cost": 24,
+          "target": 33,
+          "vote": "2017-06-19",
+          "notice": "2017-06-18",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 35,
+          "paid": 35
+        }
+      ]
+    },
+    {
+      "name": "Juniper/2018",
+      "sources": {
+        "controller": "s_0e3d67947a7ea500",
+        "custody": "s_6da25ccfb10abe0d",
+        "risk": "s_1945a08a55c806ea",
+        "committee": "s_409a54b638c51501"
+      },
+      "declines": [
+        "Kite"
+      ],
+      "records": [
+        {
+          "ref": "Juniper/2018/Elm",
+          "policy": "renewal",
+          "lead": "Neal",
+          "legal": "Eastwell Systems Ltd",
+          "cost": 13,
+          "target": 22,
+          "vote": "2018-06-16",
+          "notice": "2018-06-16",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 12,
+          "paid": 15
+        },
+        {
+          "ref": "Juniper/2018/Bracken",
+          "policy": "collateral",
+          "lead": "Mara",
+          "legal": "Keel Holdings Ltd",
+          "cost": 30,
+          "target": 34,
+          "vote": "2018-06-16",
+          "notice": "2018-06-16",
+          "prior": false,
+          "status": "disputed",
+          "preliminary": 28,
+          "paid": null
+        },
+        {
+          "ref": "Juniper/2018/Teal",
+          "policy": "audit",
+          "lead": "Inez",
+          "legal": "Halton Holdings Ltd",
+          "cost": 13,
+          "target": 23,
+          "vote": "2018-06-16",
+          "notice": "2018-06-19",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 18,
+          "paid": 18
+        },
+        {
+          "ref": "Juniper/2018/Shore",
+          "policy": "hedge",
+          "lead": "Inez",
+          "legal": "Ocean Group Ltd",
+          "cost": 17,
+          "target": 20,
+          "vote": "2018-06-16",
+          "notice": "2018-06-24",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 15,
+          "paid": 15
+        },
+        {
+          "ref": "Juniper/2018/Vale",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Powell Ventures Ltd",
+          "cost": 12,
+          "target": 15,
+          "vote": "2018-06-16",
+          "notice": "2018-06-16",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 9,
+          "paid": 9
+        }
+      ]
+    },
+    {
+      "name": "Juniper/2019",
+      "sources": {
+        "controller": "s_dfae5e08dad6e2e8",
+        "custody": "s_3c5cd7064eecbe6a",
+        "risk": "s_667ce29b4dce05e4",
+        "committee": "s_2bd427d9732ce96a"
+      },
+      "declines": [
+        "Shore"
+      ],
+      "records": [
+        {
+          "ref": "Juniper/2019/Elm",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Callow Group Ltd",
+          "cost": 12,
+          "target": 17,
+          "vote": "2019-06-19",
+          "notice": "2019-06-20",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 13,
+          "paid": 18
+        },
+        {
+          "ref": "Juniper/2019/Alder",
+          "policy": "hedge",
+          "lead": "Neal",
+          "legal": "Eastwell Industries Ltd",
+          "cost": 18,
+          "target": 29,
+          "vote": "2019-06-19",
+          "notice": "2019-06-21",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 33,
+          "paid": 33
+        },
+        {
+          "ref": "Juniper/2019/Quartz",
+          "policy": "collateral",
+          "lead": "Neal",
+          "legal": "Lovell Holdings Ltd",
+          "cost": 15,
+          "target": 19,
+          "vote": "2019-06-19",
+          "notice": "2019-06-23",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 12,
+          "paid": 11
+        },
+        {
+          "ref": "Juniper/2019/Haven",
+          "policy": "audit",
+          "lead": "Mara",
+          "legal": "Thorn Group Ltd",
+          "cost": 14,
+          "target": 24,
+          "vote": "2019-06-19",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 18,
+          "paid": 23
+        },
+        {
+          "ref": "Juniper/2019/Vale",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Wyler Systems Ltd",
+          "cost": 27,
+          "target": 36,
+          "vote": "2019-06-19",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 36,
+          "paid": 36
+        }
+      ]
+    },
+    {
+      "name": "Juniper/2020",
+      "sources": {
+        "controller": "s_768fa36d2c1b40c2",
+        "custody": "s_dba42a1bf99e5b41",
+        "risk": "s_35d625ee7a168d1c",
+        "committee": "s_feef1b1d382cf0fa"
+      },
+      "declines": [
+        "Fern"
+      ],
+      "records": [
+        {
+          "ref": "Juniper/2020/Moss",
+          "policy": "renewal",
+          "lead": "Mara",
+          "legal": "Halton Systems Ltd",
+          "cost": 28,
+          "target": 35,
+          "vote": "2020-06-19",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 35,
+          "paid": 35
+        },
+        {
+          "ref": "Juniper/2020/Quartz",
+          "policy": "hedge",
+          "lead": "Neal",
+          "legal": "Grace Holdings Ltd",
+          "cost": 18,
+          "target": 20,
+          "vote": "2020-06-19",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 23,
+          "paid": 23
+        },
+        {
+          "ref": "Juniper/2020/Oak",
+          "policy": "audit",
+          "lead": "Owen",
+          "legal": "Quill Holdings Ltd",
+          "cost": 30,
+          "target": 37,
+          "vote": "2020-06-19",
+          "notice": "2020-06-22",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 38,
+          "paid": 34
+        },
+        {
+          "ref": "Juniper/2020/Ivory",
+          "policy": "None",
+          "lead": "Mara",
+          "legal": "Wyler Partners Ltd",
+          "cost": 24,
+          "target": 26,
+          "vote": "2020-06-19",
+          "notice": "2020-06-26",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 28,
+          "paid": 28
+        },
+        {
+          "ref": "Juniper/2020/Elm",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Powell Ventures Ltd",
+          "cost": 35,
+          "target": 42,
+          "vote": "2020-06-19",
+          "notice": "2020-06-13",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 49,
+          "paid": 44
+        }
+      ]
+    },
+    {
+      "name": "Juniper/2021",
+      "sources": {
+        "controller": "s_91fab81646d15c4a",
+        "custody": "s_dd1954029d3863c9",
+        "risk": "s_23317f9d9d5a5750",
+        "committee": "s_7d88a21a130cbf94"
+      },
+      "declines": [
+        "Fern"
+      ],
+      "records": [
+        {
+          "ref": "Juniper/2021/Lantern",
+          "policy": "audit",
+          "lead": "Neal",
+          "legal": "Lovell Ventures Ltd",
+          "cost": 36,
+          "target": 41,
+          "vote": "2021-06-15",
+          "notice": "2021-06-17",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 45,
+          "paid": 45
+        },
+        {
+          "ref": "Juniper/2021/Cedar",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Grace Group Ltd",
+          "cost": 16,
+          "target": 19,
+          "vote": "2021-06-15",
+          "notice": "2021-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 13,
+          "paid": 13
+        },
+        {
+          "ref": "Juniper/2021/Moss",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Ives Group Ltd",
+          "cost": 23,
+          "target": 25,
+          "vote": "2021-06-15",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 31,
+          "paid": 27
+        },
+        {
+          "ref": "Juniper/2021/Kite",
+          "policy": "hedge",
+          "lead": "Mara",
+          "legal": "Nolan Systems Ltd",
+          "cost": 11,
+          "target": 20,
+          "vote": "2021-06-15",
+          "notice": "2021-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 18,
+          "paid": 18
+        },
+        {
+          "ref": "Juniper/2021/Quartz",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Ocean Partners Ltd",
+          "cost": 32,
+          "target": 41,
+          "vote": "2021-06-15",
+          "notice": "2021-06-16",
+          "prior": false,
+          "status": "disputed",
+          "preliminary": 47,
+          "paid": null
+        }
+      ]
+    },
+    {
+      "name": "Juniper/2022",
+      "sources": {
+        "controller": "s_d41aed28e97d459d",
+        "custody": "s_adddd4f81fc3f0aa",
+        "risk": "s_a73859e83274f9d4",
+        "committee": "s_e40404c325dc283f"
+      },
+      "declines": [
+        "Kite"
+      ],
+      "records": [
+        {
+          "ref": "Juniper/2022/Quartz",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Vale Ventures Ltd",
+          "cost": 28,
+          "target": 33,
+          "vote": "2022-06-10",
+          "notice": "2022-06-17",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 30,
+          "paid": 34
+        },
+        {
+          "ref": "Juniper/2022/Bracken",
+          "policy": "hedge",
+          "lead": "Mara",
+          "legal": "Ocean Holdings Ltd",
+          "cost": 18,
+          "target": 27,
+          "vote": "2022-06-10",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 22,
+          "paid": 21
+        },
+        {
+          "ref": "Juniper/2022/Ivory",
+          "policy": "renewal",
+          "lead": "Inez",
+          "legal": "Halton Partners Ltd",
+          "cost": 15,
+          "target": 26,
+          "vote": "2022-06-10",
+          "notice": "2022-06-06",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 18,
+          "paid": 18
+        },
+        {
+          "ref": "Juniper/2022/Wren",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Powell Group Ltd",
+          "cost": 27,
+          "target": 32,
+          "vote": "2022-06-10",
+          "notice": "2022-06-07",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 25,
+          "paid": 22
+        },
+        {
+          "ref": "Juniper/2022/Fern",
+          "policy": "audit",
+          "lead": "Inez",
+          "legal": "Atwater Partners Ltd",
+          "cost": 22,
+          "target": 24,
+          "vote": "2022-06-10",
+          "notice": "2022-06-04",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 23,
+          "paid": 23
+        }
+      ]
+    },
+    {
+      "name": "Juniper/2023",
+      "sources": {
+        "controller": "s_4f104201edb2a8ab",
+        "custody": "s_aea921308dcf90d8",
+        "risk": "s_7aa7ae0f9641070e",
+        "committee": "s_f476f94d49b00b96"
+      },
+      "declines": [
+        "Cedar"
+      ],
+      "records": [
+        {
+          "ref": "Juniper/2023/Alder",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Nolan Holdings Ltd",
+          "cost": 17,
+          "target": 22,
+          "vote": "2023-06-18",
+          "notice": "2023-06-11",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 17,
+          "paid": 21
+        },
+        {
+          "ref": "Juniper/2023/Oak",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Fielding Partners Ltd",
+          "cost": 10,
+          "target": 20,
+          "vote": "2023-06-18",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 17,
+          "paid": 22
+        },
+        {
+          "ref": "Juniper/2023/Ivory",
+          "policy": "hedge",
+          "lead": "Neal",
+          "legal": "Bell Holdings Ltd",
+          "cost": 34,
+          "target": 41,
+          "vote": "2023-06-18",
+          "notice": "2023-06-13",
+          "prior": true,
+          "status": "open",
+          "preliminary": 39,
+          "paid": null
+        },
+        {
+          "ref": "Juniper/2023/Fern",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Decker Partners Ltd",
+          "cost": 35,
+          "target": 38,
+          "vote": "2023-06-18",
+          "notice": "2023-06-14",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 28,
+          "paid": 28
+        },
+        {
+          "ref": "Juniper/2023/Delta",
+          "policy": "audit",
+          "lead": "Mara",
+          "legal": "Keel Systems Ltd",
+          "cost": 21,
+          "target": 26,
+          "vote": "2023-06-18",
+          "notice": "2023-06-13",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 25,
+          "paid": 25
+        }
+      ]
+    },
+    {
+      "name": "Juniper/2024",
+      "sources": {
+        "controller": "s_f009afb202dad0ad",
+        "custody": "s_90e96cf5172ce81f",
+        "risk": "s_650491ecd57123b7",
+        "committee": "s_d848149b6faf7565"
+      },
+      "declines": [
+        "Quartz"
+      ],
+      "records": [
+        {
+          "ref": "Juniper/2024/Elm",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Nolan Systems Ltd",
+          "cost": 36,
+          "target": 44,
+          "vote": "2024-06-17",
+          "notice": "2024-06-17",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 44,
+          "paid": 44
+        },
+        {
+          "ref": "Juniper/2024/Alder",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Quill Ventures Ltd",
+          "cost": 28,
+          "target": 36,
+          "vote": "2024-06-17",
+          "notice": "2024-06-22",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 35,
+          "paid": 35
+        },
+        {
+          "ref": "Juniper/2024/Grove",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Callow Industries Ltd",
+          "cost": 10,
+          "target": 20,
+          "vote": "2024-06-17",
+          "notice": "2024-06-17",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 21,
+          "paid": 18
+        },
+        {
+          "ref": "Juniper/2024/Moss",
+          "policy": "hedge",
+          "lead": "Inez",
+          "legal": "Ross Group Ltd",
+          "cost": 11,
+          "target": 20,
+          "vote": "2024-06-17",
+          "notice": "2024-06-11",
+          "prior": true,
+          "status": "disputed",
+          "preliminary": 7,
+          "paid": null
+        },
+        {
+          "ref": "Juniper/2024/Fern",
+          "policy": "audit",
+          "lead": "Neal",
+          "legal": "Powell Ventures Ltd",
+          "cost": 16,
+          "target": 22,
+          "vote": "2024-06-17",
+          "notice": "2024-06-10",
+          "prior": true,
+          "status": "open",
+          "preliminary": 17,
+          "paid": null
+        }
+      ]
+    },
+    {
+      "name": "Northlake/2015",
+      "sources": {
+        "controller": "s_42edb5adb443eac1",
+        "custody": "s_d9209c4e334d2a87",
+        "risk": "s_fa1b8229000a1586",
+        "committee": "s_bd0f329e29c56fa1"
+      },
+      "declines": [
+        "Reed"
+      ],
+      "records": [
+        {
+          "ref": "Northlake/2015/Moss",
+          "policy": "hedge",
+          "lead": "Owen",
+          "legal": "Wyler Partners Ltd",
+          "cost": 37,
+          "target": 47,
+          "vote": "2015-06-18",
+          "notice": "2015-06-19",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 42,
+          "paid": 42
+        },
+        {
+          "ref": "Northlake/2015/Lantern",
+          "policy": "None",
+          "lead": "Mara",
+          "legal": "Halton Industries Ltd",
+          "cost": 10,
+          "target": 19,
+          "vote": "2015-06-18",
+          "notice": "2015-06-26",
+          "prior": false,
+          "status": "disputed",
+          "preliminary": 24,
+          "paid": null
+        },
+        {
+          "ref": "Northlake/2015/Shore",
+          "policy": "audit",
+          "lead": "Inez",
+          "legal": "Eastwell Partners Ltd",
+          "cost": 20,
+          "target": 31,
+          "vote": "2015-06-18",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 26,
+          "paid": 26
+        },
+        {
+          "ref": "Northlake/2015/Grove",
+          "policy": "renewal",
+          "lead": "Neal",
+          "legal": "Jensen Holdings Ltd",
+          "cost": 13,
+          "target": 20,
+          "vote": "2015-06-18",
+          "notice": "2015-06-17",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 6,
+          "paid": 6
+        },
+        {
+          "ref": "Northlake/2015/Oak",
+          "policy": "collateral",
+          "lead": "Inez",
+          "legal": "Grace Partners Ltd",
+          "cost": 34,
+          "target": 42,
+          "vote": "2015-06-18",
+          "notice": "2015-06-13",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 42,
+          "paid": 40
+        }
+      ]
+    },
+    {
+      "name": "Northlake/2016",
+      "sources": {
+        "controller": "s_ebfefedff18a16ad",
+        "custody": "s_66eba6f788bc219a",
+        "risk": "s_5c829c488c0b0f90",
+        "committee": "s_4852c8c8aac71ca7"
+      },
+      "declines": [
+        "Teal"
+      ],
+      "records": [
+        {
+          "ref": "Northlake/2016/Vale",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Wyler Group Ltd",
+          "cost": 13,
+          "target": 20,
+          "vote": "2016-06-13",
+          "notice": "2016-06-08",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 22,
+          "paid": 22
+        },
+        {
+          "ref": "Northlake/2016/Alder",
+          "policy": "hedge",
+          "lead": "Owen",
+          "legal": "Stanton Group Ltd",
+          "cost": 30,
+          "target": 41,
+          "vote": "2016-06-13",
+          "notice": "2016-06-13",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 39,
+          "paid": 37
+        },
+        {
+          "ref": "Northlake/2016/Kite",
+          "policy": "collateral",
+          "lead": "Inez",
+          "legal": "Grace Ventures Ltd",
+          "cost": 12,
+          "target": 19,
+          "vote": "2016-06-13",
+          "notice": "2016-06-15",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 22,
+          "paid": 22
+        },
+        {
+          "ref": "Northlake/2016/Fern",
+          "policy": "audit",
+          "lead": "Inez",
+          "legal": "Halton Systems Ltd",
+          "cost": 25,
+          "target": 28,
+          "vote": "2016-06-13",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 33,
+          "paid": 33
+        },
+        {
+          "ref": "Northlake/2016/Oak",
+          "policy": "renewal",
+          "lead": "Neal",
+          "legal": "Vale Systems Ltd",
+          "cost": 30,
+          "target": 38,
+          "vote": "2016-06-13",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 25,
+          "paid": 30
+        }
+      ]
+    },
+    {
+      "name": "Northlake/2017",
+      "sources": {
+        "controller": "s_976eea1ac8af3b89",
+        "custody": "s_23a0bda1372d80c0",
+        "risk": "s_04706dff0c27aa38",
+        "committee": "s_907ed41cb86f6418"
+      },
+      "declines": [
+        "Elm"
+      ],
+      "records": [
+        {
+          "ref": "Northlake/2017/Alder",
+          "policy": "audit",
+          "lead": "Neal",
+          "legal": "Vale Industries Ltd",
+          "cost": 12,
+          "target": 19,
+          "vote": "2017-06-20",
+          "notice": "2017-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 23,
+          "paid": 21
+        },
+        {
+          "ref": "Northlake/2017/Delta",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Jensen Systems Ltd",
+          "cost": 36,
+          "target": 41,
+          "vote": "2017-06-20",
+          "notice": "2017-06-21",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 42,
+          "paid": 45
+        },
+        {
+          "ref": "Northlake/2017/Moss",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Eastwell Ventures Ltd",
+          "cost": 24,
+          "target": 32,
+          "vote": "2017-06-20",
+          "notice": "2017-06-13",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 28,
+          "paid": 28
+        },
+        {
+          "ref": "Northlake/2017/Oak",
+          "policy": "hedge",
+          "lead": "Mara",
+          "legal": "Ross Group Ltd",
+          "cost": 12,
+          "target": 23,
+          "vote": "2017-06-20",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 26,
+          "paid": 26
+        },
+        {
+          "ref": "Northlake/2017/Haven",
+          "policy": "collateral",
+          "lead": "Neal",
+          "legal": "Lovell Holdings Ltd",
+          "cost": 35,
+          "target": 43,
+          "vote": "2017-06-20",
+          "notice": "2017-06-18",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 47,
+          "paid": 43
+        }
+      ]
+    },
+    {
+      "name": "Northlake/2018",
+      "sources": {
+        "controller": "s_8cacf5c7173317f0",
+        "custody": "s_76fbf6d1d8e614e8",
+        "risk": "s_e9401488ae175338",
+        "committee": "s_1412a30cf26d007a"
+      },
+      "declines": [
+        "Cedar"
+      ],
+      "records": [
+        {
+          "ref": "Northlake/2018/Kite",
+          "policy": "audit",
+          "lead": "Mara",
+          "legal": "Eastwell Systems Ltd",
+          "cost": 23,
+          "target": 25,
+          "vote": "2018-06-13",
+          "notice": "2018-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 26,
+          "paid": 26
+        },
+        {
+          "ref": "Northlake/2018/Elm",
+          "policy": "collateral",
+          "lead": "Neal",
+          "legal": "Powell Systems Ltd",
+          "cost": 35,
+          "target": 37,
+          "vote": "2018-06-13",
+          "notice": "2018-06-07",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 41,
+          "paid": 36
+        },
+        {
+          "ref": "Northlake/2018/Delta",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Grace Systems Ltd",
+          "cost": 24,
+          "target": 32,
+          "vote": "2018-06-13",
+          "notice": null,
+          "prior": false,
+          "status": "disputed",
+          "preliminary": 30,
+          "paid": null
+        },
+        {
+          "ref": "Northlake/2018/Moss",
+          "policy": "hedge",
+          "lead": "Mara",
+          "legal": "Nolan Ventures Ltd",
+          "cost": 12,
+          "target": 23,
+          "vote": "2018-06-13",
+          "notice": "2018-06-19",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 26,
+          "paid": 26
+        },
+        {
+          "ref": "Northlake/2018/Wren",
+          "policy": "renewal",
+          "lead": "Neal",
+          "legal": "Decker Group Ltd",
+          "cost": 32,
+          "target": 35,
+          "vote": "2018-06-13",
+          "notice": "2018-06-19",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 30,
+          "paid": 30
+        }
+      ]
+    },
+    {
+      "name": "Northlake/2019",
+      "sources": {
+        "controller": "s_d5cda824a088b9b6",
+        "custody": "s_95c4ec3e1a3c1bd4",
+        "risk": "s_a16969d572fc8333",
+        "committee": "s_883f58e5741af194"
+      },
+      "declines": [
+        "Kite"
+      ],
+      "records": [
+        {
+          "ref": "Northlake/2019/Ivory",
+          "policy": "hedge",
+          "lead": "Mara",
+          "legal": "Quill Partners Ltd",
+          "cost": 21,
+          "target": 29,
+          "vote": "2019-06-16",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 29,
+          "paid": 29
+        },
+        {
+          "ref": "Northlake/2019/Wren",
+          "policy": "audit",
+          "lead": "Inez",
+          "legal": "Lovell Ventures Ltd",
+          "cost": 11,
+          "target": 19,
+          "vote": "2019-06-16",
+          "notice": "2019-06-16",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 13,
+          "paid": 13
+        },
+        {
+          "ref": "Northlake/2019/Lantern",
+          "policy": "collateral",
+          "lead": "Owen",
+          "legal": "Keel Holdings Ltd",
+          "cost": 36,
+          "target": 42,
+          "vote": "2019-06-16",
+          "notice": "2019-06-10",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 34,
+          "paid": 35
+        },
+        {
+          "ref": "Northlake/2019/Haven",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Bell Ventures Ltd",
+          "cost": 10,
+          "target": 20,
+          "vote": "2019-06-16",
+          "notice": "2019-06-17",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 18,
+          "paid": 16
+        },
+        {
+          "ref": "Northlake/2019/Shore",
+          "policy": "None",
+          "lead": "Mara",
+          "legal": "Halton Industries Ltd",
+          "cost": 25,
+          "target": 33,
+          "vote": "2019-06-16",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 28,
+          "paid": 32
+        }
+      ]
+    },
+    {
+      "name": "Northlake/2020",
+      "sources": {
+        "controller": "s_139fb314e9559888",
+        "custody": "s_b44d26c51f880e26",
+        "risk": "s_a0883a61a4569c07",
+        "committee": "s_224899860930ff3a"
+      },
+      "declines": [
+        "Elm"
+      ],
+      "records": [
+        {
+          "ref": "Northlake/2020/Shore",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Ives Industries Ltd",
+          "cost": 13,
+          "target": 23,
+          "vote": "2020-06-20",
+          "notice": "2020-06-22",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 16,
+          "paid": 16
+        },
+        {
+          "ref": "Northlake/2020/Wren",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Morse Ventures Ltd",
+          "cost": 32,
+          "target": 38,
+          "vote": "2020-06-20",
+          "notice": "2020-06-24",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 33,
+          "paid": 33
+        },
+        {
+          "ref": "Northlake/2020/Oak",
+          "policy": "audit",
+          "lead": "Inez",
+          "legal": "Decker Group Ltd",
+          "cost": 29,
+          "target": 31,
+          "vote": "2020-06-20",
+          "notice": "2020-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 28,
+          "paid": 23
+        },
+        {
+          "ref": "Northlake/2020/Lantern",
+          "policy": "hedge",
+          "lead": "Neal",
+          "legal": "Keel Ventures Ltd",
+          "cost": 15,
+          "target": 26,
+          "vote": "2020-06-20",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 23,
+          "paid": 24
+        },
+        {
+          "ref": "Northlake/2020/Cedar",
+          "policy": "None",
+          "lead": "Mara",
+          "legal": "Jensen Ventures Ltd",
+          "cost": 21,
+          "target": 29,
+          "vote": "2020-06-20",
+          "notice": "2020-06-19",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 26,
+          "paid": 26
+        }
+      ]
+    },
+    {
+      "name": "Northlake/2021",
+      "sources": {
+        "controller": "s_7d2e1937c6ca3888",
+        "custody": "s_0e5cbfde18e11830",
+        "risk": "s_3ad98cb94ae13c41",
+        "committee": "s_69d5cbebb60aed0f"
+      },
+      "declines": [
+        "Alder"
+      ],
+      "records": [
+        {
+          "ref": "Northlake/2021/Grove",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Powell Systems Ltd",
+          "cost": 31,
+          "target": 36,
+          "vote": "2021-06-11",
+          "notice": "2021-06-11",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 40,
+          "paid": 36
+        },
+        {
+          "ref": "Northlake/2021/Moss",
+          "policy": "hedge",
+          "lead": "Neal",
+          "legal": "Callow Ventures Ltd",
+          "cost": 27,
+          "target": 32,
+          "vote": "2021-06-11",
+          "notice": "2021-06-14",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 28,
+          "paid": 28
+        },
+        {
+          "ref": "Northlake/2021/Teal",
+          "policy": "None",
+          "lead": "Mara",
+          "legal": "Ross Industries Ltd",
+          "cost": 22,
+          "target": 28,
+          "vote": "2021-06-11",
+          "notice": "2021-06-16",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 31,
+          "paid": 32
+        },
+        {
+          "ref": "Northlake/2021/Kite",
+          "policy": "audit",
+          "lead": "Mara",
+          "legal": "Bell Industries Ltd",
+          "cost": 32,
+          "target": 35,
+          "vote": "2021-06-11",
+          "notice": "2021-06-17",
+          "prior": false,
+          "status": "disputed",
+          "preliminary": 33,
+          "paid": null
+        },
+        {
+          "ref": "Northlake/2021/Quartz",
+          "policy": "renewal",
+          "lead": "Inez",
+          "legal": "Fielding Industries Ltd",
+          "cost": 22,
+          "target": 30,
+          "vote": "2021-06-11",
+          "notice": "2021-06-10",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 18,
+          "paid": 18
+        }
+      ]
+    },
+    {
+      "name": "Northlake/2022",
+      "sources": {
+        "controller": "s_2bcc33c79f5c16ca",
+        "custody": "s_84914d4a2bbbea4b",
+        "risk": "s_b2b2422860b125b0",
+        "committee": "s_8d4a3f25bbedb87b"
+      },
+      "declines": [
+        "Grove"
+      ],
+      "records": [
+        {
+          "ref": "Northlake/2022/Bracken",
+          "policy": "audit",
+          "lead": "Neal",
+          "legal": "Stanton Holdings Ltd",
+          "cost": 26,
+          "target": 31,
+          "vote": "2022-06-20",
+          "notice": "2022-06-20",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 22,
+          "paid": 25
+        },
+        {
+          "ref": "Northlake/2022/Delta",
+          "policy": "hedge",
+          "lead": "Owen",
+          "legal": "Fielding Group Ltd",
+          "cost": 25,
+          "target": 33,
+          "vote": "2022-06-20",
+          "notice": "2022-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 18,
+          "paid": 23
+        },
+        {
+          "ref": "Northlake/2022/Fern",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Wyler Group Ltd",
+          "cost": 33,
+          "target": 44,
+          "vote": "2022-06-20",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 45,
+          "paid": 45
+        },
+        {
+          "ref": "Northlake/2022/Reed",
+          "policy": "None",
+          "lead": "Mara",
+          "legal": "Atwater Ventures Ltd",
+          "cost": 20,
+          "target": 29,
+          "vote": "2022-06-20",
+          "notice": "2022-06-22",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 26,
+          "paid": 26
+        },
+        {
+          "ref": "Northlake/2022/Quartz",
+          "policy": "renewal",
+          "lead": "Inez",
+          "legal": "Eastwell Ventures Ltd",
+          "cost": 16,
+          "target": 20,
+          "vote": "2022-06-20",
+          "notice": "2022-06-14",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 18,
+          "paid": 15
+        }
+      ]
+    },
+    {
+      "name": "Northlake/2023",
+      "sources": {
+        "controller": "s_c43aa92dc706ffa8",
+        "custody": "s_e495182af4256a37",
+        "risk": "s_de4f7a8e6613eba4",
+        "committee": "s_e776533c0a7ec870"
+      },
+      "declines": [
+        "Reed"
+      ],
+      "records": [
+        {
+          "ref": "Northlake/2023/Lantern",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Callow Industries Ltd",
+          "cost": 22,
+          "target": 27,
+          "vote": "2023-06-18",
+          "notice": "2023-06-24",
+          "prior": false,
+          "status": "open",
+          "preliminary": 22,
+          "paid": null
+        },
+        {
+          "ref": "Northlake/2023/Elm",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Atwater Group Ltd",
+          "cost": 18,
+          "target": 24,
+          "vote": "2023-06-18",
+          "notice": "2023-06-18",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 18,
+          "paid": 18
+        },
+        {
+          "ref": "Northlake/2023/Moss",
+          "policy": "hedge",
+          "lead": "Neal",
+          "legal": "Wyler Group Ltd",
+          "cost": 26,
+          "target": 28,
+          "vote": "2023-06-18",
+          "notice": "2023-06-24",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 35,
+          "paid": 32
+        },
+        {
+          "ref": "Northlake/2023/Grove",
+          "policy": "audit",
+          "lead": "Mara",
+          "legal": "Ives Industries Ltd",
+          "cost": 20,
+          "target": 30,
+          "vote": "2023-06-18",
+          "notice": "2023-06-16",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 21,
+          "paid": 20
+        },
+        {
+          "ref": "Northlake/2023/Quartz",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Thorn Holdings Ltd",
+          "cost": 34,
+          "target": 42,
+          "vote": "2023-06-18",
+          "notice": "2023-06-19",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 42,
+          "paid": 43
+        }
+      ]
+    },
+    {
+      "name": "Northlake/2024",
+      "sources": {
+        "controller": "s_469a20c6317cf874",
+        "custody": "s_f72e277bb6182391",
+        "risk": "s_9704e3c16ab48711",
+        "committee": "s_42f2b4cd93476aa6"
+      },
+      "declines": [
+        "Delta"
+      ],
+      "records": [
+        {
+          "ref": "Northlake/2024/Vale",
+          "policy": "hedge",
+          "lead": "Neal",
+          "legal": "Jensen Systems Ltd",
+          "cost": 17,
+          "target": 26,
+          "vote": "2024-06-21",
+          "notice": "2024-06-28",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 20,
+          "paid": 21
+        },
+        {
+          "ref": "Northlake/2024/Shore",
+          "policy": "renewal",
+          "lead": "Mara",
+          "legal": "Stanton Group Ltd",
+          "cost": 34,
+          "target": 38,
+          "vote": "2024-06-21",
+          "notice": "2024-06-27",
+          "prior": false,
+          "status": "disputed",
+          "preliminary": 25,
+          "paid": null
+        },
+        {
+          "ref": "Northlake/2024/Pine",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Quill Ventures Ltd",
+          "cost": 17,
+          "target": 27,
+          "vote": "2024-06-21",
+          "notice": "2024-06-28",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 31,
+          "paid": 31
+        },
+        {
+          "ref": "Northlake/2024/Wren",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Powell Systems Ltd",
+          "cost": 10,
+          "target": 18,
+          "vote": "2024-06-21",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 19,
+          "paid": 19
+        },
+        {
+          "ref": "Northlake/2024/Elm",
+          "policy": "audit",
+          "lead": "Owen",
+          "legal": "Morse Ventures Ltd",
+          "cost": 15,
+          "target": 17,
+          "vote": "2024-06-21",
+          "notice": "2024-06-18",
+          "prior": true,
+          "status": "open",
+          "preliminary": 9,
+          "paid": null
+        }
+      ]
+    },
+    {
+      "name": "Westhaven/2015",
+      "sources": {
+        "controller": "s_64459b8cd5548446",
+        "custody": "s_488dda307cc71c8e",
+        "risk": "s_d7d68c7842a21532",
+        "committee": "s_373351fb40334c11"
+      },
+      "declines": [
+        "Pine"
+      ],
+      "records": [
+        {
+          "ref": "Westhaven/2015/Kite",
+          "policy": "audit",
+          "lead": "Inez",
+          "legal": "Bell Partners Ltd",
+          "cost": 10,
+          "target": 12,
+          "vote": "2015-06-20",
+          "notice": "2015-06-14",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 11,
+          "paid": 11
+        },
+        {
+          "ref": "Westhaven/2015/Elm",
+          "policy": "hedge",
+          "lead": "Neal",
+          "legal": "Keel Ventures Ltd",
+          "cost": 20,
+          "target": 31,
+          "vote": "2015-06-20",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 30,
+          "paid": 30
+        },
+        {
+          "ref": "Westhaven/2015/Fern",
+          "policy": "renewal",
+          "lead": "Inez",
+          "legal": "Nolan Group Ltd",
+          "cost": 21,
+          "target": 25,
+          "vote": "2015-06-20",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 28,
+          "paid": 23
+        },
+        {
+          "ref": "Westhaven/2015/Ivory",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Atwater Group Ltd",
+          "cost": 26,
+          "target": 29,
+          "vote": "2015-06-20",
+          "notice": "2015-06-25",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 28,
+          "paid": 28
+        },
+        {
+          "ref": "Westhaven/2015/Reed",
+          "policy": "collateral",
+          "lead": "Mara",
+          "legal": "Morse Partners Ltd",
+          "cost": 20,
+          "target": 22,
+          "vote": "2015-06-20",
+          "notice": "2015-06-24",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 21,
+          "paid": 20
+        }
+      ]
+    },
+    {
+      "name": "Westhaven/2016",
+      "sources": {
+        "controller": "s_193b0e75e6b42a33",
+        "custody": "s_ef64876a6a9af361",
+        "risk": "s_b77682c3977ef4dc",
+        "committee": "s_0c1d65c196ecbeca"
+      },
+      "declines": [
+        "Wren"
+      ],
+      "records": [
+        {
+          "ref": "Westhaven/2016/Reed",
+          "policy": "audit",
+          "lead": "Mara",
+          "legal": "Quill Systems Ltd",
+          "cost": 25,
+          "target": 33,
+          "vote": "2016-06-15",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 36,
+          "paid": 36
+        },
+        {
+          "ref": "Westhaven/2016/Quartz",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Thorn Partners Ltd",
+          "cost": 21,
+          "target": 24,
+          "vote": "2016-06-15",
+          "notice": "2016-06-11",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 8,
+          "paid": 10
+        },
+        {
+          "ref": "Westhaven/2016/Shore",
+          "policy": "collateral",
+          "lead": "Owen",
+          "legal": "Fielding Industries Ltd",
+          "cost": 19,
+          "target": 21,
+          "vote": "2016-06-15",
+          "notice": "2016-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 20,
+          "paid": 22
+        },
+        {
+          "ref": "Westhaven/2016/Grove",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Keel Partners Ltd",
+          "cost": 15,
+          "target": 22,
+          "vote": "2016-06-15",
+          "notice": "2016-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 20,
+          "paid": 19
+        },
+        {
+          "ref": "Westhaven/2016/Cedar",
+          "policy": "hedge",
+          "lead": "Inez",
+          "legal": "Ross Holdings Ltd",
+          "cost": 35,
+          "target": 44,
+          "vote": "2016-06-15",
+          "notice": "2016-06-20",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 42,
+          "paid": 42
+        }
+      ]
+    },
+    {
+      "name": "Westhaven/2017",
+      "sources": {
+        "controller": "s_4c54c867bfdb7089",
+        "custody": "s_fb2d3f47207ac7ab",
+        "risk": "s_d35c3c6b6095e1ca",
+        "committee": "s_7e391131a800af83"
+      },
+      "declines": [
+        "Ivory"
+      ],
+      "records": [
+        {
+          "ref": "Westhaven/2017/Haven",
+          "policy": "hedge",
+          "lead": "Neal",
+          "legal": "Callow Group Ltd",
+          "cost": 25,
+          "target": 33,
+          "vote": "2017-06-16",
+          "notice": "2017-06-21",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 32,
+          "paid": 32
+        },
+        {
+          "ref": "Westhaven/2017/Quartz",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Atwater Industries Ltd",
+          "cost": 33,
+          "target": 40,
+          "vote": "2017-06-16",
+          "notice": "2017-06-10",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 37,
+          "paid": 37
+        },
+        {
+          "ref": "Westhaven/2017/Alder",
+          "policy": "renewal",
+          "lead": "Inez",
+          "legal": "Jensen Industries Ltd",
+          "cost": 14,
+          "target": 20,
+          "vote": "2017-06-16",
+          "notice": null,
+          "prior": false,
+          "status": "disputed",
+          "preliminary": 13,
+          "paid": null
+        },
+        {
+          "ref": "Westhaven/2017/Kite",
+          "policy": "collateral",
+          "lead": "Mara",
+          "legal": "Bell Systems Ltd",
+          "cost": 32,
+          "target": 42,
+          "vote": "2017-06-16",
+          "notice": "2017-06-23",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 47,
+          "paid": 47
+        },
+        {
+          "ref": "Westhaven/2017/Wren",
+          "policy": "audit",
+          "lead": "Owen",
+          "legal": "Ross Group Ltd",
+          "cost": 26,
+          "target": 29,
+          "vote": "2017-06-16",
+          "notice": "2017-06-18",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 30,
+          "paid": 26
+        }
+      ]
+    },
+    {
+      "name": "Westhaven/2018",
+      "sources": {
+        "controller": "s_8a176c5fe916912e",
+        "custody": "s_d8e990b5d4853696",
+        "risk": "s_cf0574da882c7d4e",
+        "committee": "s_22942cbcdd755861"
+      },
+      "declines": [
+        "Wren"
+      ],
+      "records": [
+        {
+          "ref": "Westhaven/2018/Lantern",
+          "policy": "renewal",
+          "lead": "Inez",
+          "legal": "Ives Group Ltd",
+          "cost": 24,
+          "target": 31,
+          "vote": "2018-06-14",
+          "notice": "2018-06-14",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 25,
+          "paid": 30
+        },
+        {
+          "ref": "Westhaven/2018/Grove",
+          "policy": "collateral",
+          "lead": "Owen",
+          "legal": "Quill Systems Ltd",
+          "cost": 37,
+          "target": 48,
+          "vote": "2018-06-14",
+          "notice": "2018-06-14",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 48,
+          "paid": 48
+        },
+        {
+          "ref": "Westhaven/2018/Elm",
+          "policy": "hedge",
+          "lead": "Mara",
+          "legal": "Decker Systems Ltd",
+          "cost": 23,
+          "target": 29,
+          "vote": "2018-06-14",
+          "notice": "2018-06-22",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 26,
+          "paid": 23
+        },
+        {
+          "ref": "Westhaven/2018/Cedar",
+          "policy": "audit",
+          "lead": "Inez",
+          "legal": "Stanton Group Ltd",
+          "cost": 12,
+          "target": 15,
+          "vote": "2018-06-14",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 12,
+          "paid": 10
+        },
+        {
+          "ref": "Westhaven/2018/Alder",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Morse Partners Ltd",
+          "cost": 35,
+          "target": 46,
+          "vote": "2018-06-14",
+          "notice": "2018-06-15",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 40,
+          "paid": 40
+        }
+      ]
+    },
+    {
+      "name": "Westhaven/2019",
+      "sources": {
+        "controller": "s_153aaadb7db1fc74",
+        "custody": "s_4916188c725d2648",
+        "risk": "s_cc6b9bd10d435012",
+        "committee": "s_16ed463ef263d6f2"
+      },
+      "declines": [
+        "Vale"
+      ],
+      "records": [
+        {
+          "ref": "Westhaven/2019/Fern",
+          "policy": "renewal",
+          "lead": "Owen",
+          "legal": "Decker Industries Ltd",
+          "cost": 35,
+          "target": 45,
+          "vote": "2019-06-10",
+          "notice": "2019-06-16",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 42,
+          "paid": 38
+        },
+        {
+          "ref": "Westhaven/2019/Grove",
+          "policy": "hedge",
+          "lead": "Owen",
+          "legal": "Ross Partners Ltd",
+          "cost": 24,
+          "target": 26,
+          "vote": "2019-06-10",
+          "notice": "2019-06-04",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 28,
+          "paid": 28
+        },
+        {
+          "ref": "Westhaven/2019/Wren",
+          "policy": "audit",
+          "lead": "Neal",
+          "legal": "Quill Ventures Ltd",
+          "cost": 13,
+          "target": 24,
+          "vote": "2019-06-10",
+          "notice": "2019-06-16",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 23,
+          "paid": 23
+        },
+        {
+          "ref": "Westhaven/2019/Alder",
+          "policy": "collateral",
+          "lead": "Inez",
+          "legal": "Ocean Holdings Ltd",
+          "cost": 24,
+          "target": 27,
+          "vote": "2019-06-10",
+          "notice": "2019-06-11",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 20,
+          "paid": 21
+        },
+        {
+          "ref": "Westhaven/2019/Quartz",
+          "policy": "None",
+          "lead": "Mara",
+          "legal": "Ives Group Ltd",
+          "cost": 25,
+          "target": 34,
+          "vote": "2019-06-10",
+          "notice": "2019-06-05",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 33,
+          "paid": 36
+        }
+      ]
+    },
+    {
+      "name": "Westhaven/2020",
+      "sources": {
+        "controller": "s_a34bcc1b78214a6b",
+        "custody": "s_aec8798882acaabd",
+        "risk": "s_990794bc27ea4b84",
+        "committee": "s_5df121c8537d99e7"
+      },
+      "declines": [
+        "Fern"
+      ],
+      "records": [
+        {
+          "ref": "Westhaven/2020/Bracken",
+          "policy": "renewal",
+          "lead": "Mara",
+          "legal": "Thorn Partners Ltd",
+          "cost": 29,
+          "target": 31,
+          "vote": "2020-06-13",
+          "notice": "2020-06-08",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 24,
+          "paid": 20
+        },
+        {
+          "ref": "Westhaven/2020/Grove",
+          "policy": "hedge",
+          "lead": "Owen",
+          "legal": "Jensen Industries Ltd",
+          "cost": 36,
+          "target": 44,
+          "vote": "2020-06-13",
+          "notice": "2020-06-17",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 39,
+          "paid": 39
+        },
+        {
+          "ref": "Westhaven/2020/Teal",
+          "policy": "audit",
+          "lead": "Inez",
+          "legal": "Halton Ventures Ltd",
+          "cost": 20,
+          "target": 30,
+          "vote": "2020-06-13",
+          "notice": "2020-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 26,
+          "paid": 26
+        },
+        {
+          "ref": "Westhaven/2020/Shore",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Ives Ventures Ltd",
+          "cost": 10,
+          "target": 17,
+          "vote": "2020-06-13",
+          "notice": "2020-06-21",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 14,
+          "paid": 14
+        },
+        {
+          "ref": "Westhaven/2020/Ivory",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Powell Industries Ltd",
+          "cost": 22,
+          "target": 29,
+          "vote": "2020-06-13",
+          "notice": "2020-06-08",
+          "prior": true,
+          "status": "disputed",
+          "preliminary": 33,
+          "paid": null
+        }
+      ]
+    },
+    {
+      "name": "Westhaven/2021",
+      "sources": {
+        "controller": "s_b4dd44d39c47ea76",
+        "custody": "s_a8092891911c661d",
+        "risk": "s_d618a03aad83f880",
+        "committee": "s_bdded0e059b3e471"
+      },
+      "declines": [
+        "Reed"
+      ],
+      "records": [
+        {
+          "ref": "Westhaven/2021/Delta",
+          "policy": "hedge",
+          "lead": "Owen",
+          "legal": "Jensen Holdings Ltd",
+          "cost": 28,
+          "target": 32,
+          "vote": "2021-06-13",
+          "notice": "2021-06-13",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 28,
+          "paid": 28
+        },
+        {
+          "ref": "Westhaven/2021/Quartz",
+          "policy": "None",
+          "lead": "Owen",
+          "legal": "Halton Holdings Ltd",
+          "cost": 37,
+          "target": 43,
+          "vote": "2021-06-13",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 41,
+          "paid": 40
+        },
+        {
+          "ref": "Westhaven/2021/Grove",
+          "policy": "renewal",
+          "lead": "Neal",
+          "legal": "Grace Holdings Ltd",
+          "cost": 31,
+          "target": 41,
+          "vote": "2021-06-13",
+          "notice": "2021-06-15",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 31,
+          "paid": 34
+        },
+        {
+          "ref": "Westhaven/2021/Vale",
+          "policy": "None",
+          "lead": "Mara",
+          "legal": "Nolan Industries Ltd",
+          "cost": 33,
+          "target": 38,
+          "vote": "2021-06-13",
+          "notice": "2021-06-20",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 36,
+          "paid": 36
+        },
+        {
+          "ref": "Westhaven/2021/Ivory",
+          "policy": "audit",
+          "lead": "Inez",
+          "legal": "Ross Industries Ltd",
+          "cost": 28,
+          "target": 38,
+          "vote": "2021-06-13",
+          "notice": "2021-06-16",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 41,
+          "paid": 41
+        }
+      ]
+    },
+    {
+      "name": "Westhaven/2022",
+      "sources": {
+        "controller": "s_2776b3db41ffdda9",
+        "custody": "s_b0e753eff72421ac",
+        "risk": "s_1937d8c574d46805",
+        "committee": "s_ea098bfc42ed833f"
+      },
+      "declines": [
+        "Pine"
+      ],
+      "records": [
+        {
+          "ref": "Westhaven/2022/Fern",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Fielding Partners Ltd",
+          "cost": 27,
+          "target": 36,
+          "vote": "2022-06-14",
+          "notice": "2022-06-17",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 36,
+          "paid": 41
+        },
+        {
+          "ref": "Westhaven/2022/Quartz",
+          "policy": "None",
+          "lead": "Mara",
+          "legal": "Eastwell Ventures Ltd",
+          "cost": 35,
+          "target": 43,
+          "vote": "2022-06-14",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 45,
+          "paid": 45
+        },
+        {
+          "ref": "Westhaven/2022/Elm",
+          "policy": "renewal",
+          "lead": "Inez",
+          "legal": "Thorn Ventures Ltd",
+          "cost": 30,
+          "target": 37,
+          "vote": "2022-06-14",
+          "notice": "2022-06-06",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 31,
+          "paid": 28
+        },
+        {
+          "ref": "Westhaven/2022/Kite",
+          "policy": "audit",
+          "lead": "Owen",
+          "legal": "Decker Systems Ltd",
+          "cost": 24,
+          "target": 32,
+          "vote": "2022-06-14",
+          "notice": "2022-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 29,
+          "paid": 29
+        },
+        {
+          "ref": "Westhaven/2022/Reed",
+          "policy": "hedge",
+          "lead": "Mara",
+          "legal": "Ives Partners Ltd",
+          "cost": 31,
+          "target": 33,
+          "vote": "2022-06-14",
+          "notice": "2022-06-22",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 33,
+          "paid": 33
+        }
+      ]
+    },
+    {
+      "name": "Westhaven/2023",
+      "sources": {
+        "controller": "s_6b06e5610bc1973b",
+        "custody": "s_0f838f1eb36c3b45",
+        "risk": "s_73e35f59ec3310a8",
+        "committee": "s_304f54fd12a44dd1"
+      },
+      "declines": [
+        "Ivory"
+      ],
+      "records": [
+        {
+          "ref": "Westhaven/2023/Bracken",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Callow Group Ltd",
+          "cost": 16,
+          "target": 27,
+          "vote": "2023-06-17",
+          "notice": "2023-06-13",
+          "prior": true,
+          "status": "disputed",
+          "preliminary": 20,
+          "paid": null
+        },
+        {
+          "ref": "Westhaven/2023/Pine",
+          "policy": "renewal",
+          "lead": "Inez",
+          "legal": "Halton Ventures Ltd",
+          "cost": 14,
+          "target": 22,
+          "vote": "2023-06-17",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 15,
+          "paid": 15
+        },
+        {
+          "ref": "Westhaven/2023/Quartz",
+          "policy": "audit",
+          "lead": "Owen",
+          "legal": "Nolan Systems Ltd",
+          "cost": 32,
+          "target": 38,
+          "vote": "2023-06-17",
+          "notice": "2023-06-11",
+          "prior": true,
+          "status": "open",
+          "preliminary": 28,
+          "paid": null
+        },
+        {
+          "ref": "Westhaven/2023/Grove",
+          "policy": "hedge",
+          "lead": "Mara",
+          "legal": "Bell Systems Ltd",
+          "cost": 37,
+          "target": 43,
+          "vote": "2023-06-17",
+          "notice": "2023-06-12",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 35,
+          "paid": 39
+        },
+        {
+          "ref": "Westhaven/2023/Kite",
+          "policy": "None",
+          "lead": "Mara",
+          "legal": "Fielding Ventures Ltd",
+          "cost": 32,
+          "target": 41,
+          "vote": "2023-06-17",
+          "notice": "2023-06-11",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 36,
+          "paid": 33
+        }
+      ]
+    },
+    {
+      "name": "Westhaven/2024",
+      "sources": {
+        "controller": "s_a60171c8a68a1600",
+        "custody": "s_8df77839b58a0580",
+        "risk": "s_9f806b4a130850d4",
+        "committee": "s_56dd552a010d0f35"
+      },
+      "declines": [
+        "Bracken"
+      ],
+      "records": [
+        {
+          "ref": "Westhaven/2024/Moss",
+          "policy": "None",
+          "lead": "Inez",
+          "legal": "Callow Group Ltd",
+          "cost": 21,
+          "target": 26,
+          "vote": "2024-06-12",
+          "notice": "2024-06-10",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 30,
+          "paid": 26
+        },
+        {
+          "ref": "Westhaven/2024/Delta",
+          "policy": "renewal",
+          "lead": "Inez",
+          "legal": "Bell Systems Ltd",
+          "cost": 13,
+          "target": 18,
+          "vote": "2024-06-12",
+          "notice": "2024-06-10",
+          "prior": true,
+          "status": "settled",
+          "preliminary": 7,
+          "paid": 6
+        },
+        {
+          "ref": "Westhaven/2024/Haven",
+          "policy": "audit",
+          "lead": "Owen",
+          "legal": "Lovell Partners Ltd",
+          "cost": 23,
+          "target": 29,
+          "vote": "2024-06-12",
+          "notice": "2024-06-12",
+          "prior": false,
+          "status": "settled",
+          "preliminary": 32,
+          "paid": 32
+        },
+        {
+          "ref": "Westhaven/2024/Kite",
+          "policy": "hedge",
+          "lead": "Mara",
+          "legal": "Decker Ventures Ltd",
+          "cost": 18,
+          "target": 22,
+          "vote": "2024-06-12",
+          "notice": null,
+          "prior": false,
+          "status": "settled",
+          "preliminary": 26,
+          "paid": 26
+        },
+        {
+          "ref": "Westhaven/2024/Quartz",
+          "policy": "None",
+          "lead": "Neal",
+          "legal": "Wyler Holdings Ltd",
+          "cost": 23,
+          "target": 29,
+          "vote": "2024-06-12",
+          "notice": "2024-06-14",
+          "prior": false,
+          "status": "open",
+          "preliminary": 24,
+          "paid": null
+        }
+      ]
+    }
+  ]
+}

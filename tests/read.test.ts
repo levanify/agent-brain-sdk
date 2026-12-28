@@ -1,3 +1,4 @@
+import { utils, write } from '@e965/xlsx';
 import { readFile } from 'node:fs/promises';
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
@@ -8,6 +9,15 @@ const corpus = (f: string) => readFile(new URL(`../evals/corpus/${f}`, import.me
 const bytes = (s: string) => strToU8(s);
 
 describe('reading files', () => {
+  it('shows a formula and its cell independently from its cached value', async () => {
+    const wb = utils.book_new();
+    const ws = utils.aoa_to_sheet([['Forecast', 'Actual', 'Miss'], [8, 3, 5]]);
+    ws.C2 = { v: 5, t: 'n', f: 'A2-B2' };
+    utils.book_append_sheet(wb, ws, 'Audit');
+    const result = await readFileAs('audit.xlsx', new Uint8Array(write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer));
+    expect(result.text).toContain('Miss: 5');
+    expect(result.text).toContain('C2 =A2-B2');
+  });
   it('reads an email, keyed by its message id', async () => {
     const m = await readFileAs('x/01-kestrel-intro.eml', await corpus('01-kestrel-intro.eml'));
     expect(m).toMatchObject({ kind: 'email', key: 'mail:k1@kestrel-robotics.example', title: 'Kestrel Robotics intro', author: 'Priya Nair <priya@kestrel-robotics.example>' });
@@ -37,13 +47,21 @@ describe('reading files', () => {
     expect(m).toMatchObject({ kind: 'web', title: 'News' });
     expect(m.text).toBe('# Hi\n\nBody');
   });
+  it('keeps each row of a table in HTML on one line, and takes a table that only lays out a page as text', async () => {
+    const table = await readFileAs('p.html', bytes('<p>Hello</p><table><thead><tr><th>Part</th><th>Qty</th></tr></thead><tbody><tr><td><p>Winch</p><p>new</p></td><td>4</td></tr><tr><td>Hook</td><td></td></tr></tbody></table><p>Bye</p>'));
+    expect(table.text).toBe('Hello\n\nPart | Qty\nWinch new | 4\nHook |\n\nBye');
+    const page = await readFileAs('p.html', bytes(`<table><tr><td><table><tr><td><p>Dear Mei,</p><p>${'The crane is late. '.repeat(20)}</p></td></tr></table></td><td><blockquote>old</blockquote></td></tr></table>`));
+    expect(page.text).toMatch(/^Dear Mei,\n\nThe crane is late\.[^|]*\n\n> old$/);
+  });
   it('reads Word', async () => {
     const doc = zipSync({
       '[Content_Types].xml': bytes('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
       '_rels/.rels': bytes('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),
+      'word/header1.xml': bytes('<w:hdr><w:p><w:r><w:t>Kestrel </w:t></w:r><w:r><w:t>Pte Ltd</w:t></w:r></w:p></w:hdr>'), 'word/header2.xml': bytes('<w:hdr><w:p><w:r><w:t>Kestrel Pte Ltd</w:t></w:r></w:p></w:hdr>'),
+      'word/footer1.xml': bytes('<w:ftr><w:p><w:r><w:t>1</w:t></w:r></w:p></w:ftr>'), 'word/comments.xml': bytes('<w:comments><w:comment w:author="Mei"><w:p><w:r><w:t>Too much?</w:t></w:r></w:p></w:comment></w:comments>'),
       'word/document.xml': bytes('<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Budget is S$2m.</w:t></w:r></w:p></w:body></w:document>'),
     });
-    expect((await readFileAs('budget-note.docx', doc))).toMatchObject({ title: 'budget note', text: 'Budget is S$2m.' });
+    expect((await readFileAs('budget-note.docx', doc))).toMatchObject({ title: 'budget note', text: 'Budget is S$2m.\n\nOn every page: Kestrel Pte Ltd\n\nComment by Mei: Too much?' });
   });
   it('reads slides in order, with notes', async () => {
     const slide = (t: string) => bytes(`<p:sld><a:p><a:r><a:t>${t}</a:t></a:r></a:p></p:sld>`);
@@ -58,10 +76,19 @@ describe('reading files', () => {
     const xref = out.length;
     out += `xref\n0 6\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('')}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
     expect((await readFileAs('r.pdf', bytes(out))).text).toBe('## Page 1\n\nQuay crane report');
+    // What Node reads from disk is a Buffer, whose slice() is no copy: the reader empties what it is given, and the original was gone.
+    const buffer = Buffer.from(Uint8Array.from(bytes(out)).buffer);
+    await readFileAs('r.pdf', buffer);
+    expect(buffer.length).toBe(bytes(out).length);
   });
-  it('says plainly what it cannot read', async () => {
-    await expect(readFileAs('a.xlsx', bytes('x'))).rejects.toThrow(/Cannot read "a.xlsx"/);
-    await expect(readFileAs('a.md', bytes('  '))).rejects.toThrow(/holds no text/);
-    await expect(readFileAs('a.docx', bytes('not a zip'))).rejects.toThrow(/Could not read "a.docx"/);
+  it('keeps what it cannot read, and says plainly why it has no text', async () => {
+    expect(await readFileAs('a.md', bytes('  '))).toMatchObject({ text: '', unread: 'It holds no text.' });
+    expect(await readFileAs('a.md', bytes(''))).toMatchObject({ unread: 'The file is empty.' });
+    expect((await readFileAs('a.docx', new Uint8Array([0x50, 0x4b, 3, 4, 1, 2, 3])))).toMatchObject({ text: '', unread: expect.stringMatching(/could not be read/) as string });
+    expect(await readFileAs('setup.exe', new Uint8Array([0x4d, 0x5a, 0, 0, 1, 0, 0, 0, 2]))).toMatchObject({ title: 'setup.exe', unread: 'Nothing here can read ".exe" files.' });
+  });
+  it('tells files of one name in two folders apart', async () => {
+    expect((await readFileAs('lantern/notes.md', bytes('a'))).key).not.toBe((await readFileAs('atlas/notes.md', bytes('b'))).key);
+    expect((await readFileAs('./notes.md', bytes('a'))).key).toBe('file:notes.md');
   });
 });

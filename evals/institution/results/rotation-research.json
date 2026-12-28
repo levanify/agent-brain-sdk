@@ -1,0 +1,700 @@
+{
+  "fingerprint": "b9ffbe9e41de1cd7b0ed0fa3b411aa19cc98963bbacbef4439f6a0b03124852d",
+  "baselineRequests": 483,
+  "live": 2856,
+  "policies": [
+    "single",
+    "batch",
+    "roster",
+    "later",
+    "linked"
+  ],
+  "budgets": [
+    3,
+    10,
+    30,
+    100
+  ],
+  "stats": [
+    {
+      "policy": "single",
+      "budget": 3,
+      "all": {
+        "n": 128,
+        "complete": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 26.16,
+        "calls": 3,
+        "originals": 2,
+        "chars": 17028.34
+      },
+      "firm": {
+        "n": 32,
+        "complete": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 6.02,
+        "calls": 3,
+        "originals": 2,
+        "chars": 17019.44
+      },
+      "markets": {
+        "n": 96,
+        "complete": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 32.88,
+        "calls": 3,
+        "originals": 2,
+        "chars": 17031.31
+      }
+    },
+    {
+      "policy": "single",
+      "budget": 10,
+      "all": {
+        "n": 128,
+        "complete": 18,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 56.23,
+        "calls": 10,
+        "originals": 9,
+        "chars": 20763.67
+      },
+      "firm": {
+        "n": 32,
+        "complete": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 27.1,
+        "calls": 10,
+        "originals": 9,
+        "chars": 20738.5
+      },
+      "markets": {
+        "n": 96,
+        "complete": 18,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 65.94,
+        "calls": 10,
+        "originals": 9,
+        "chars": 20772.06
+      }
+    },
+    {
+      "policy": "single",
+      "budget": 30,
+      "all": {
+        "n": 128,
+        "complete": 70,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 82.67,
+        "calls": 30,
+        "originals": 29,
+        "chars": 30978.55
+      },
+      "firm": {
+        "n": 32,
+        "complete": 5,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 57.78,
+        "calls": 30,
+        "originals": 29,
+        "chars": 30935.22
+      },
+      "markets": {
+        "n": 96,
+        "complete": 65,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 90.96,
+        "calls": 30,
+        "originals": 29,
+        "chars": 30992.99
+      }
+    },
+    {
+      "policy": "single",
+      "budget": 100,
+      "all": {
+        "n": 128,
+        "complete": 105,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 93.23,
+        "calls": 100,
+        "originals": 92,
+        "chars": 121537.88
+      },
+      "firm": {
+        "n": 32,
+        "complete": 9,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 72.93,
+        "calls": 100,
+        "originals": 92,
+        "chars": 121579.72
+      },
+      "markets": {
+        "n": 96,
+        "complete": 96,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 100,
+        "calls": 100,
+        "originals": 92,
+        "chars": 121523.93
+      }
+    },
+    {
+      "policy": "batch",
+      "budget": 3,
+      "all": {
+        "n": 128,
+        "complete": 17,
+        "up": 17,
+        "down": 0,
+        "evidencePct": 49.81,
+        "calls": 3,
+        "originals": 8,
+        "chars": 22071.21
+      },
+      "firm": {
+        "n": 32,
+        "complete": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 23.81,
+        "calls": 3,
+        "originals": 8,
+        "chars": 22050.5
+      },
+      "markets": {
+        "n": 96,
+        "complete": 17,
+        "up": 17,
+        "down": 0,
+        "evidencePct": 58.47,
+        "calls": 3,
+        "originals": 8,
+        "chars": 22078.11
+      }
+    },
+    {
+      "policy": "batch",
+      "budget": 10,
+      "all": {
+        "n": 128,
+        "complete": 70,
+        "up": 52,
+        "down": 0,
+        "evidencePct": 83.29,
+        "calls": 10,
+        "originals": 36,
+        "chars": 42669.59
+      },
+      "firm": {
+        "n": 32,
+        "complete": 5,
+        "up": 5,
+        "down": 0,
+        "evidencePct": 59.67,
+        "calls": 10,
+        "originals": 36,
+        "chars": 42638.44
+      },
+      "markets": {
+        "n": 96,
+        "complete": 65,
+        "up": 47,
+        "down": 0,
+        "evidencePct": 91.17,
+        "calls": 10,
+        "originals": 36,
+        "chars": 42679.97
+      }
+    },
+    {
+      "policy": "batch",
+      "budget": 30,
+      "all": {
+        "n": 128,
+        "complete": 105,
+        "up": 35,
+        "down": 0,
+        "evidencePct": 92.88,
+        "calls": 30,
+        "originals": 86.31,
+        "chars": 138502.57
+      },
+      "firm": {
+        "n": 32,
+        "complete": 9,
+        "up": 4,
+        "down": 0,
+        "evidencePct": 71.53,
+        "calls": 30,
+        "originals": 86.69,
+        "chars": 138851.41
+      },
+      "markets": {
+        "n": 96,
+        "complete": 96,
+        "up": 31,
+        "down": 0,
+        "evidencePct": 100,
+        "calls": 30,
+        "originals": 86.19,
+        "chars": 138386.29
+      }
+    },
+    {
+      "policy": "batch",
+      "budget": 100,
+      "all": {
+        "n": 128,
+        "complete": 105,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 93.23,
+        "calls": 31.87,
+        "originals": 92,
+        "chars": 142677.04
+      },
+      "firm": {
+        "n": 32,
+        "complete": 9,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 72.93,
+        "calls": 31.75,
+        "originals": 92,
+        "chars": 142746.44
+      },
+      "markets": {
+        "n": 96,
+        "complete": 96,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 100,
+        "calls": 31.91,
+        "originals": 92,
+        "chars": 142653.91
+      }
+    },
+    {
+      "policy": "roster",
+      "budget": 3,
+      "all": {
+        "n": 128,
+        "complete": 17,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 49.81,
+        "calls": 3,
+        "originals": 8,
+        "chars": 22071.21
+      },
+      "firm": {
+        "n": 32,
+        "complete": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 23.81,
+        "calls": 3,
+        "originals": 8,
+        "chars": 22050.5
+      },
+      "markets": {
+        "n": 96,
+        "complete": 17,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 58.47,
+        "calls": 3,
+        "originals": 8,
+        "chars": 22078.11
+      }
+    },
+    {
+      "policy": "roster",
+      "budget": 10,
+      "all": {
+        "n": 128,
+        "complete": 65,
+        "up": 0,
+        "down": 5,
+        "evidencePct": 74.33,
+        "calls": 10,
+        "originals": 29,
+        "chars": 51856.85
+      },
+      "firm": {
+        "n": 32,
+        "complete": 0,
+        "up": 0,
+        "down": 5,
+        "evidencePct": 23.81,
+        "calls": 10,
+        "originals": 8,
+        "chars": 79387.5
+      },
+      "markets": {
+        "n": 96,
+        "complete": 65,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 91.17,
+        "calls": 10,
+        "originals": 36,
+        "chars": 42679.97
+      }
+    },
+    {
+      "policy": "roster",
+      "budget": 30,
+      "all": {
+        "n": 128,
+        "complete": 121,
+        "up": 16,
+        "down": 0,
+        "evidencePct": 98.39,
+        "calls": 30,
+        "originals": 86.64,
+        "chars": 138777.98
+      },
+      "firm": {
+        "n": 32,
+        "complete": 25,
+        "up": 16,
+        "down": 0,
+        "evidencePct": 93.55,
+        "calls": 30,
+        "originals": 88,
+        "chars": 139953.03
+      },
+      "markets": {
+        "n": 96,
+        "complete": 96,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 100,
+        "calls": 30,
+        "originals": 86.19,
+        "chars": 138386.29
+      }
+    },
+    {
+      "policy": "roster",
+      "budget": 100,
+      "all": {
+        "n": 128,
+        "complete": 121,
+        "up": 16,
+        "down": 0,
+        "evidencePct": 98.52,
+        "calls": 31.68,
+        "originals": 92,
+        "chars": 142736.95
+      },
+      "firm": {
+        "n": 32,
+        "complete": 25,
+        "up": 16,
+        "down": 0,
+        "evidencePct": 94.08,
+        "calls": 31,
+        "originals": 92,
+        "chars": 142986.06
+      },
+      "markets": {
+        "n": 96,
+        "complete": 96,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 100,
+        "calls": 31.91,
+        "originals": 92,
+        "chars": 142653.91
+      }
+    },
+    {
+      "policy": "later",
+      "budget": 3,
+      "all": {
+        "n": 128,
+        "complete": 17,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 49.81,
+        "calls": 3,
+        "originals": 8,
+        "chars": 22071.21
+      },
+      "firm": {
+        "n": 32,
+        "complete": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 23.81,
+        "calls": 3,
+        "originals": 8,
+        "chars": 22050.5
+      },
+      "markets": {
+        "n": 96,
+        "complete": 17,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 58.47,
+        "calls": 3,
+        "originals": 8,
+        "chars": 22078.11
+      }
+    },
+    {
+      "policy": "later",
+      "budget": 10,
+      "all": {
+        "n": 128,
+        "complete": 70,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 83.29,
+        "calls": 10,
+        "originals": 36,
+        "chars": 42669.59
+      },
+      "firm": {
+        "n": 32,
+        "complete": 5,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 59.67,
+        "calls": 10,
+        "originals": 36,
+        "chars": 42638.44
+      },
+      "markets": {
+        "n": 96,
+        "complete": 65,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 91.17,
+        "calls": 10,
+        "originals": 36,
+        "chars": 42679.97
+      }
+    },
+    {
+      "policy": "later",
+      "budget": 30,
+      "all": {
+        "n": 128,
+        "complete": 119,
+        "up": 14,
+        "down": 0,
+        "evidencePct": 97.69,
+        "calls": 30,
+        "originals": 86.64,
+        "chars": 138744.63
+      },
+      "firm": {
+        "n": 32,
+        "complete": 23,
+        "up": 14,
+        "down": 0,
+        "evidencePct": 90.76,
+        "calls": 30,
+        "originals": 88,
+        "chars": 139819.66
+      },
+      "markets": {
+        "n": 96,
+        "complete": 96,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 100,
+        "calls": 30,
+        "originals": 86.19,
+        "chars": 138386.29
+      }
+    },
+    {
+      "policy": "later",
+      "budget": 100,
+      "all": {
+        "n": 128,
+        "complete": 119,
+        "up": 14,
+        "down": 0,
+        "evidencePct": 97.97,
+        "calls": 31.68,
+        "originals": 92,
+        "chars": 142715.63
+      },
+      "firm": {
+        "n": 32,
+        "complete": 23,
+        "up": 14,
+        "down": 0,
+        "evidencePct": 91.87,
+        "calls": 31,
+        "originals": 92,
+        "chars": 142900.81
+      },
+      "markets": {
+        "n": 96,
+        "complete": 96,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 100,
+        "calls": 31.91,
+        "originals": 92,
+        "chars": 142653.91
+      }
+    },
+    {
+      "policy": "linked",
+      "budget": 3,
+      "all": {
+        "n": 128,
+        "complete": 17,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 49.81,
+        "calls": 3,
+        "originals": 8,
+        "chars": 22071.21
+      },
+      "firm": {
+        "n": 32,
+        "complete": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 23.81,
+        "calls": 3,
+        "originals": 8,
+        "chars": 22050.5
+      },
+      "markets": {
+        "n": 96,
+        "complete": 17,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 58.47,
+        "calls": 3,
+        "originals": 8,
+        "chars": 22078.11
+      }
+    },
+    {
+      "policy": "linked",
+      "budget": 10,
+      "all": {
+        "n": 128,
+        "complete": 70,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 83.29,
+        "calls": 10,
+        "originals": 36,
+        "chars": 42669.59
+      },
+      "firm": {
+        "n": 32,
+        "complete": 5,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 59.67,
+        "calls": 10,
+        "originals": 36,
+        "chars": 42638.44
+      },
+      "markets": {
+        "n": 96,
+        "complete": 65,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 91.17,
+        "calls": 10,
+        "originals": 36,
+        "chars": 42679.97
+      }
+    },
+    {
+      "policy": "linked",
+      "budget": 30,
+      "all": {
+        "n": 128,
+        "complete": 122,
+        "up": 17,
+        "down": 0,
+        "evidencePct": 98.73,
+        "calls": 30,
+        "originals": 86.64,
+        "chars": 138650.01
+      },
+      "firm": {
+        "n": 32,
+        "complete": 26,
+        "up": 17,
+        "down": 0,
+        "evidencePct": 94.93,
+        "calls": 30,
+        "originals": 88,
+        "chars": 139441.16
+      },
+      "markets": {
+        "n": 96,
+        "complete": 96,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 100,
+        "calls": 30,
+        "originals": 86.19,
+        "chars": 138386.29
+      }
+    },
+    {
+      "policy": "linked",
+      "budget": 100,
+      "all": {
+        "n": 128,
+        "complete": 122,
+        "up": 17,
+        "down": 0,
+        "evidencePct": 98.85,
+        "calls": 31.68,
+        "originals": 92,
+        "chars": 142617.84
+      },
+      "firm": {
+        "n": 32,
+        "complete": 26,
+        "up": 17,
+        "down": 0,
+        "evidencePct": 95.41,
+        "calls": 31,
+        "originals": 92,
+        "chars": 142509.66
+      },
+      "markets": {
+        "n": 96,
+        "complete": 96,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 100,
+        "calls": 31.91,
+        "originals": 92,
+        "chars": 142653.91
+      }
+    }
+  ]
+}

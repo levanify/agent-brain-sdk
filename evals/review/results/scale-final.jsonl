@@ -1,0 +1,12 @@
+{"key":"sender/1/prior","n":12,"medianMs":422,"p95Ms":968}
+{"key":"sender/1/current","n":12,"medianMs":29,"p95Ms":94}
+{"key":"sender/4/prior","n":12,"medianMs":734,"p95Ms":1395}
+{"key":"sender/4/current","n":12,"medianMs":43,"p95Ms":114}
+{"key":"scoped/1/prior","n":12,"medianMs":1326,"p95Ms":2286}
+{"key":"scoped/1/current","n":12,"medianMs":22,"p95Ms":33}
+{"key":"scoped/4/prior","n":12,"medianMs":2599,"p95Ms":3192}
+{"key":"scoped/4/current","n":12,"medianMs":74,"p95Ms":138}
+{"key":"keyword/1/prior","n":12,"medianMs":346,"p95Ms":779}
+{"key":"keyword/1/current","n":12,"medianMs":379,"p95Ms":573}
+{"key":"keyword/4/prior","n":12,"medianMs":593,"p95Ms":836}
+{"key":"keyword/4/current","n":12,"medianMs":674,"p95Ms":909}

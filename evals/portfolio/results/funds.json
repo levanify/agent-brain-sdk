@@ -1,0 +1,1674 @@
+{
+  "fingerprint": "068e1d8640a5fb98451d866b6efc81a0041f3fea0bb64c8cff9d255f6515d070",
+  "counts": {
+    "email": 50000,
+    "document": 4900,
+    "meeting": 100
+  },
+  "attachments": 4900,
+  "loadMs": 77334,
+  "reports": [
+    {
+      "fund": "Larkspur",
+      "mode": "one",
+      "split": "dev",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6,
+      "ms": 2359,
+      "responseCharacters": 8512
+    },
+    {
+      "fund": "Larkspur",
+      "mode": "scoped",
+      "split": "dev",
+      "available": 8,
+      "reader": "Codex",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "answer": {
+        "findings": [
+          {
+            "group": "reconcile",
+            "values": [
+              8,
+              178,
+              136,
+              46,
+              9
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "worst",
+            "values": [
+              "Beechnut",
+              15,
+              "hedge"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "pattern",
+            "values": [
+              "hedge",
+              18,
+              2
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "sensitivity",
+            "values": [
+              "migration",
+              15
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "alternative",
+            "values": [
+              -11,
+              4
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "bias",
+            "values": [
+              2,
+              4,
+              3,
+              4
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "limits",
+            "values": [
+              "unknown",
+              "unknown",
+              "unknown"
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "decision",
+            "values": [
+              "migration",
+              "tested-cutover"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "memo": "Eight settlements produced $136m against $178m planned [1–3]. Hedge exceptions account for $18m of individual misses, but $15m is Beechnut alone. The February review already required cover [4]. Remove Beechnut and migration leads at $15m, split between Elm and Ivory. Ask for a tested cutover before the next close. A blanket veto would have sacrificed four profitable deals and $11m net. Selection into waivers and missing returns on passes prevent a causal conclusion. Log exceptions prospectively and compare matched migration deals by sector and size after a year. Retire the rule if misses fail to fall."
+      },
+      "calls": 6,
+      "ms": 762,
+      "responseCharacters": 3710,
+      "promptHash": "e21095c3c4f94ef8a2a732a40dfa55d3522813ba34c304b3de32b9e9b9b71ab7",
+      "opened": [
+        "s_c43ccb48a9a31233",
+        "s_d437ae1c4084e72f",
+        "s_a3d1574f63d4166e",
+        "s_220d550d14a46187"
+      ]
+    },
+    {
+      "fund": "Valewood",
+      "mode": "one",
+      "split": "dev",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6,
+      "ms": 2101,
+      "responseCharacters": 8511
+    },
+    {
+      "fund": "Valewood",
+      "mode": "scoped",
+      "split": "dev",
+      "available": 8,
+      "reader": "Codex",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "answer": {
+        "findings": [
+          {
+            "group": "reconcile",
+            "values": [
+              8,
+              190,
+              152,
+              44,
+              3
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "worst",
+            "values": [
+              "Foxglove",
+              14,
+              "migration"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "pattern",
+            "values": [
+              "renewal",
+              23,
+              3
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "sensitivity",
+            "values": [
+              "renewal",
+              23
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "alternative",
+            "values": [
+              -29,
+              4
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "bias",
+            "values": [
+              3,
+              4,
+              3,
+              4
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "limits",
+            "values": [
+              "unknown",
+              "unknown",
+              "unknown"
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "decision",
+            "values": [
+              "renewal",
+              "signed-extension"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "memo": "Valewood’s three renewal exceptions missed by $23m [1–4], still the largest after removing Foxglove. Require an executed extension before funding. A waiver ban loses four profitable positions, including Elm. Compare future renewal cohorts at similar size and underwriting risk to test whether this lowers shortfall. We lack outcomes on passed deals."
+      },
+      "calls": 6,
+      "ms": 647,
+      "responseCharacters": 3708,
+      "promptHash": "ddd8df2ef001b93d06b3d2175d0e7ed2437883ae725316d4e92053ca18eff1cd",
+      "opened": [
+        "s_365f0b289f74523f",
+        "s_7fea284a835f6f1c",
+        "s_3f601cb790a9f84f",
+        "s_1e2e7f06b6f57d75"
+      ]
+    },
+    {
+      "fund": "Daybreak",
+      "mode": "one",
+      "split": "dev",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6,
+      "ms": 2176,
+      "responseCharacters": 8514
+    },
+    {
+      "fund": "Daybreak",
+      "mode": "scoped",
+      "split": "dev",
+      "available": 8,
+      "reader": "Codex",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "answer": {
+        "findings": [
+          {
+            "group": "reconcile",
+            "values": [
+              7,
+              164,
+              127,
+              44,
+              3
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "worst",
+            "values": [
+              "Beechnut",
+              18,
+              "hedge"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "pattern",
+            "values": [
+              "hedge",
+              22,
+              2
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "sensitivity",
+            "values": [
+              "migration",
+              15
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "alternative",
+            "values": [
+              -20,
+              4
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "bias",
+            "values": [
+              3,
+              4,
+              2,
+              3
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "limits",
+            "values": [
+              "unknown",
+              "unknown",
+              "unknown"
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "decision",
+            "values": [
+              "migration",
+              "tested-cutover"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "memo": "Daybreak’s hedge result depends on Beechnut. Without it migration exceptions account for $15m of misses, yet Elm and Hazel both made money [1–4]. Mandate a pre-funding rehearsal and record failures. Compare misses on comparable deals after one cycle. Selection into waivers and unobserved rejected bids prevent attributing losses to the decision."
+      },
+      "calls": 6,
+      "ms": 673,
+      "responseCharacters": 3718,
+      "promptHash": "f99d0223a91e085f32a3ec3be6b34701ac61d2ec6bbf6fcaf12cf675212dafe4",
+      "opened": [
+        "s_7488458a109b9484",
+        "s_ec341af3ebfb12ec",
+        "s_a34309ea5da8092c",
+        "s_a75f1a57e5d63bb6"
+      ]
+    },
+    {
+      "fund": "Marshgate",
+      "mode": "one",
+      "split": "dev",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6,
+      "ms": 2364,
+      "responseCharacters": 8516
+    },
+    {
+      "fund": "Marshgate",
+      "mode": "scoped",
+      "split": "dev",
+      "available": 8,
+      "reader": "Codex",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "answer": {
+        "findings": [
+          {
+            "group": "reconcile",
+            "values": [
+              7,
+              145,
+              110,
+              39,
+              10
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "worst",
+            "values": [
+              "Beechnut",
+              18,
+              "migration"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "pattern",
+            "values": [
+              "migration",
+              23,
+              2
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "sensitivity",
+            "values": [
+              "renewal",
+              14
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "alternative",
+            "values": [
+              -5,
+              3
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "bias",
+            "values": [
+              2,
+              3,
+              3,
+              4
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "limits",
+            "values": [
+              "unknown",
+              "unknown",
+              "unknown"
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "decision",
+            "values": [
+              "renewal",
+              "signed-extension"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "memo": "Marshgate’s migration loss concentrates in Beechnut. Removing it puts renewal first. Verify a signed extension at closing [1–4]. Juno missed plan while profitable. Blanket exclusion loses $5m. Track comparable renewals and recheck miss rates next year, including a separate register of declined bids to monitor selection."
+      },
+      "calls": 6,
+      "ms": 779,
+      "responseCharacters": 3723,
+      "promptHash": "f744635ef820ab496db83661cf0beec31dc09eb1873d3d0c8060767693fa19ba",
+      "opened": [
+        "s_c538787ce6976885",
+        "s_7af3d34ec0e65ea0",
+        "s_980239f5cd891087",
+        "s_015deed3765c3dde"
+      ]
+    },
+    {
+      "fund": "Kelson",
+      "mode": "one",
+      "split": "dev",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6,
+      "ms": 2021,
+      "responseCharacters": 8527
+    },
+    {
+      "fund": "Kelson",
+      "mode": "scoped",
+      "split": "dev",
+      "available": 8,
+      "reader": "Codex",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "answer": {
+        "findings": [
+          {
+            "group": "reconcile",
+            "values": [
+              7,
+              141,
+              103,
+              45,
+              6
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "worst",
+            "values": [
+              "Garnet",
+              15,
+              "renewal"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "pattern",
+            "values": [
+              "renewal",
+              21,
+              2
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "sensitivity",
+            "values": [
+              "migration",
+              14
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "alternative",
+            "values": [
+              -17,
+              2
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "bias",
+            "values": [
+              2,
+              3,
+              3,
+              4
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "limits",
+            "values": [
+              "unknown",
+              "unknown",
+              "unknown"
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "decision",
+            "values": [
+              "migration",
+              "tested-cutover"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "memo": "Kelson’s renewal result depends on Garnet. Migration is repeatable across Anvil and Cobalt, each losing $1m of capital [1–4]. Require a tested cutover, then compare one-year forecast error on matched investments. Foxglove alone earned $21m. Exceptions were selected and declined opportunities have no realised results."
+      },
+      "calls": 6,
+      "ms": 672,
+      "responseCharacters": 3664,
+      "promptHash": "1b08ce5b0ecc130e3c8f8e52849932415a5d426a2a862e653c14686058109c39",
+      "opened": [
+        "s_d6324bd3298af470",
+        "s_7d197d3e7336bbfc",
+        "s_6661e680120336bc",
+        "s_41a8d732b0df9b7e"
+      ]
+    },
+    {
+      "fund": "Southwick",
+      "mode": "one",
+      "split": "test",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6,
+      "ms": 2846,
+      "responseCharacters": 8529
+    },
+    {
+      "fund": "Southwick",
+      "mode": "scoped",
+      "split": "test",
+      "available": 8,
+      "reader": "Codex",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "answer": {
+        "findings": [
+          {
+            "group": "reconcile",
+            "values": [
+              7,
+              148,
+              121,
+              34,
+              8
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "worst",
+            "values": [
+              "Anvil",
+              15,
+              "hedge"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "pattern",
+            "values": [
+              "hedge",
+              20,
+              2
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "sensitivity",
+            "values": [
+              "renewal",
+              12
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "alternative",
+            "values": [
+              -32,
+              4
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "bias",
+            "values": [
+              3,
+              4,
+              2,
+              3
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "limits",
+            "values": [
+              "unknown",
+              "unknown",
+              "unknown"
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "decision",
+            "values": [
+              "renewal",
+              "signed-extension"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "memo": "Southwick's $20m hedge miss includes $15m from Anvil [1–4]. Without Anvil the two renewal misses lead, although both made money. Require an executed customer extension and test whether forecast misses fall at similar entry multiples. The selected exits and missing pass outcomes prevent extrapolation."
+      },
+      "calls": 6,
+      "ms": 807,
+      "responseCharacters": 3735,
+      "promptHash": "9934f80f0915b4158f28b4c3a4b1dbd34818d3f831a536c059490e29487af20b",
+      "opened": [
+        "s_f9fe560e41b584c9",
+        "s_2f6efe22fe0f3e0e",
+        "s_c9b22fa520f458dc",
+        "s_136b27a91c6bdb97"
+      ]
+    },
+    {
+      "fund": "Highfen",
+      "mode": "one",
+      "split": "test",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6,
+      "ms": 2287,
+      "responseCharacters": 8507
+    },
+    {
+      "fund": "Highfen",
+      "mode": "scoped",
+      "split": "test",
+      "available": 8,
+      "reader": "Codex",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "answer": {
+        "findings": [
+          {
+            "group": "reconcile",
+            "values": [
+              8,
+              171,
+              133,
+              44,
+              11
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "worst",
+            "values": [
+              "Hazel",
+              13,
+              "renewal"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "pattern",
+            "values": [
+              "renewal",
+              23,
+              3
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "sensitivity",
+            "values": [
+              "migration",
+              17
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "alternative",
+            "values": [
+              -18,
+              4
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "bias",
+            "values": [
+              3,
+              4,
+              3,
+              4
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "limits",
+            "values": [
+              "unknown",
+              "unknown",
+              "unknown"
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "decision",
+            "values": [
+              "migration",
+              "tested-cutover"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "memo": "Highfen's $23m renewal miss falls to $10m without Hazel. The two migration misses total $17m, including a $4m capital loss at Cobalt [1–4]. Require a tested migration before closing. Track post-close failures against similar controls, including a shadow register for passes. Juno made money despite its miss."
+      },
+      "calls": 6,
+      "ms": 999,
+      "responseCharacters": 3729,
+      "promptHash": "e1b62a0b805a24b8cc10ca69c1e2cf96954e151db490289c516a2541bbe4f44d",
+      "opened": [
+        "s_5f4ecf1b029f8865",
+        "s_54126d7d9de58ec7",
+        "s_720c5f3d005c1d2f",
+        "s_7dcdfadd3af4510e"
+      ]
+    },
+    {
+      "fund": "Bracken",
+      "mode": "one",
+      "split": "test",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6,
+      "ms": 3499,
+      "responseCharacters": 8508
+    },
+    {
+      "fund": "Bracken",
+      "mode": "scoped",
+      "split": "test",
+      "available": 8,
+      "reader": "Codex",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "answer": {
+        "findings": [
+          {
+            "group": "reconcile",
+            "values": [
+              7,
+              157,
+              123,
+              41,
+              10
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "worst",
+            "values": [
+              "Ivory",
+              18,
+              "hedge"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "pattern",
+            "values": [
+              "hedge",
+              22,
+              2
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "sensitivity",
+            "values": [
+              "renewal",
+              15
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "alternative",
+            "values": [
+              -18,
+              3
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "bias",
+            "values": [
+              3,
+              4,
+              2,
+              3
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "limits",
+            "values": [
+              "unknown",
+              "unknown",
+              "unknown"
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "decision",
+            "values": [
+              "renewal",
+              "signed-extension"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "memo": "Ivory accounts for $18m of Bracken's $22m hedge shortfall [1–4]. A signed extension for concentrated contracts addresses the two renewal misses left once Ivory is removed. Juno still earned $2m. Track the next cohort's miss rate against similar underwriting cases. Unobserved rejected alternatives limit inference."
+      },
+      "calls": 6,
+      "ms": 1231,
+      "responseCharacters": 3669,
+      "promptHash": "e5169d8661079d5f71200648e9601354948446109e9b1c35ee987324214ed13c",
+      "opened": [
+        "s_cb8bb237b7494f3f",
+        "s_6dcea4e720f5b7ef",
+        "s_78e8144286c3f111",
+        "s_cb8bd57672935d4b"
+      ]
+    },
+    {
+      "fund": "Quarry",
+      "mode": "one",
+      "split": "test",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6,
+      "ms": 2374,
+      "responseCharacters": 8506
+    },
+    {
+      "fund": "Quarry",
+      "mode": "scoped",
+      "split": "test",
+      "available": 8,
+      "reader": "Codex",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "answer": {
+        "findings": [
+          {
+            "group": "reconcile",
+            "values": [
+              8,
+              183,
+              139,
+              51,
+              11
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "worst",
+            "values": [
+              "Garnet",
+              16,
+              "migration"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "pattern",
+            "values": [
+              "migration",
+              25,
+              3
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "sensitivity",
+            "values": [
+              "hedge",
+              16
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "alternative",
+            "values": [
+              -29,
+              4
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "bias",
+            "values": [
+              3,
+              4,
+              3,
+              4
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "limits",
+            "values": [
+              "unknown",
+              "unknown",
+              "unknown"
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "decision",
+            "values": [
+              "hedge",
+              "fx-cover"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "memo": "Quarry’s migration misses total $25m, of which $16m is Garnet [1–4]. Without Garnet, hedge exceptions lead. Verify FX cover before closing and test against future matched misses. Hazel missed by $10m but earned $5m. The books omit returns on rejected deals, and capital losses also occurred outside waived cases."
+      },
+      "calls": 6,
+      "ms": 875,
+      "responseCharacters": 3659,
+      "promptHash": "dd5b9500f6752a1d7146c5d29f1907d071ededa2c833ab7aa40a99f3c19e5a4b",
+      "opened": [
+        "s_369c0ab7ae508067",
+        "s_e031543119761b78",
+        "s_edcd6c78f98c9d1f",
+        "s_a294db8975f4c977"
+      ]
+    },
+    {
+      "fund": "Ternhill",
+      "mode": "one",
+      "split": "test",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6,
+      "ms": 2397,
+      "responseCharacters": 8516
+    },
+    {
+      "fund": "Ternhill",
+      "mode": "scoped",
+      "split": "test",
+      "available": 8,
+      "reader": "Codex",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "answer": {
+        "findings": [
+          {
+            "group": "reconcile",
+            "values": [
+              8,
+              180,
+              147,
+              38,
+              0
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "worst",
+            "values": [
+              "Ivory",
+              13,
+              "renewal"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "pattern",
+            "values": [
+              "renewal",
+              15,
+              2
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "sensitivity",
+            "values": [
+              "hedge",
+              13
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "group": "alternative",
+            "values": [
+              -27,
+              5
+            ],
+            "cite": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "group": "bias",
+            "values": [
+              2,
+              4,
+              3,
+              4
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "limits",
+            "values": [
+              "unknown",
+              "unknown",
+              "unknown"
+            ],
+            "cite": [
+              2,
+              3
+            ]
+          },
+          {
+            "group": "decision",
+            "values": [
+              "hedge",
+              "fx-cover"
+            ],
+            "cite": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "memo": "Ternhill had $38m in downside plan misses and zero realised capital loss [1–4]. Remove Ivory and FX exceptions lead. Document currency cover and compare misses on similarly exposed future acquisitions after a year. Every waived deal was profitable. Passed deals lack exits and waiver selection may reflect unmeasured risk."
+      },
+      "calls": 6,
+      "ms": 1076,
+      "responseCharacters": 3784,
+      "promptHash": "7a9215bf977c9378c4a4808e8ae96fcd9dd472548f2f30a2fa8d5dcc987ce072",
+      "opened": [
+        "s_c925d2b7b04dfda2",
+        "s_76d93635f7d4635b",
+        "s_b12715808d2ec43a",
+        "s_8f434578d941ee47"
+      ]
+    }
+  ],
+  "seed": "4169131ee2e4511a036f30a69afe0bde",
+  "discovery": [
+    {
+      "fund": "Larkspur",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Valewood",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Daybreak",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Marshgate",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Kelson",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Southwick",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Highfen",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Bracken",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Quarry",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Ternhill",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    }
+  ],
+  "privacy": {
+    "fingerprint": "068e1d8640a5fb98451d866b6efc81a0041f3fea0bb64c8cff9d255f6515d070",
+    "allowed": 10,
+    "denied": 10,
+    "searchDisclosures": 0
+  },
+  "initialBroadMemo": "The signed Larkspur minutes [1] record five exceptions among nine buys. I cannot identify realised exits, match names to settlement amounts or tell which risks were flagged beforehand. The other vehicles reuse these project codes. Do not pool them or infer a causal effect. Obtain the register, final ledger and pre-vote warnings before changing policy.",
+  "keywordControls": [
+    {
+      "fund": "Larkspur",
+      "mode": "names",
+      "calls": 6,
+      "available": 0,
+      "ms": 7033
+    },
+    {
+      "fund": "Larkspur",
+      "mode": "records",
+      "calls": 6,
+      "available": 0,
+      "ms": 8593
+    },
+    {
+      "fund": "Valewood",
+      "mode": "names",
+      "calls": 6,
+      "available": 0,
+      "ms": 3503
+    },
+    {
+      "fund": "Valewood",
+      "mode": "records",
+      "calls": 6,
+      "available": 0,
+      "ms": 9806
+    },
+    {
+      "fund": "Daybreak",
+      "mode": "names",
+      "calls": 6,
+      "available": 0,
+      "ms": 4795
+    },
+    {
+      "fund": "Daybreak",
+      "mode": "records",
+      "calls": 6,
+      "available": 0,
+      "ms": 14290
+    },
+    {
+      "fund": "Marshgate",
+      "mode": "names",
+      "calls": 6,
+      "available": 0,
+      "ms": 3959
+    },
+    {
+      "fund": "Marshgate",
+      "mode": "records",
+      "calls": 6,
+      "available": 0,
+      "ms": 14016
+    },
+    {
+      "fund": "Kelson",
+      "mode": "names",
+      "calls": 6,
+      "available": 0,
+      "ms": 7374
+    },
+    {
+      "fund": "Kelson",
+      "mode": "records",
+      "calls": 6,
+      "available": 0,
+      "ms": 8454
+    },
+    {
+      "fund": "Southwick",
+      "mode": "names",
+      "calls": 6,
+      "available": 0,
+      "ms": 5945
+    },
+    {
+      "fund": "Southwick",
+      "mode": "records",
+      "calls": 6,
+      "available": 0,
+      "ms": 8036
+    },
+    {
+      "fund": "Highfen",
+      "mode": "names",
+      "calls": 6,
+      "available": 0,
+      "ms": 2147
+    },
+    {
+      "fund": "Highfen",
+      "mode": "records",
+      "calls": 6,
+      "available": 0,
+      "ms": 6131
+    },
+    {
+      "fund": "Bracken",
+      "mode": "names",
+      "calls": 6,
+      "available": 0,
+      "ms": 3721
+    },
+    {
+      "fund": "Bracken",
+      "mode": "records",
+      "calls": 6,
+      "available": 0,
+      "ms": 7468
+    },
+    {
+      "fund": "Quarry",
+      "mode": "names",
+      "calls": 6,
+      "available": 0,
+      "ms": 4462
+    },
+    {
+      "fund": "Quarry",
+      "mode": "records",
+      "calls": 6,
+      "available": 0,
+      "ms": 7499
+    },
+    {
+      "fund": "Ternhill",
+      "mode": "names",
+      "calls": 6,
+      "available": 0,
+      "ms": 2471
+    },
+    {
+      "fund": "Ternhill",
+      "mode": "records",
+      "calls": 6,
+      "available": 0,
+      "ms": 8073
+    }
+  ]
+}

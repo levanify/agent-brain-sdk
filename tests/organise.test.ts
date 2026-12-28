@@ -15,6 +15,17 @@ const claims = async (brain: Awaited<ReturnType<typeof newBrain>>['brain'], name
 };
 
 describe('claims', () => {
+  it('may not hold an amount that the organiser worked out itself', async () => {
+    const model = new Scripted();
+    const { brain } = await newBrain(db, { organiser: model });
+    const quote = 'HB-1,Kestrel,Delivered';
+    await brain.feed({ key: 'list', title: 'Shipments', at: '2026-01-05', text: `Shipment,Customer,Status\n${quote}\nHB-2,Kestrel,Held\nThey weigh 1,250.50 kg and are worth S$1,200,000, about 40% more than in 2025.` });
+    const said = ['Kestrel has 749 shipments, all delivered.', 'The shipments weigh 1250.5 kg.', 'They are worth S$1.2 million.', 'They are worth 40% more than in 2025.', 'Kestrel had two shipments on 5 January 2026.', 'Kestrel has 90 shipments.'];
+    model.say(answer([{ ref: 'E1', name: 'Kestrel' }], said.map((text, i) => ({ ref: `C${i + 1}`, subject: 'E1', text, quote }))));
+    const r = await brain.tend({ skills: false });
+    expect((await brain.look({ show: 'facts' })).claims.map((c) => c.text).toSorted((a, b) => a.localeCompare(b))).toEqual(said.slice(1, 5).toSorted((a, b) => a.localeCompare(b)));
+    expect(r.organised?.dropped).toBe(2);
+  });
   it('need a quote that is really in the source', async () => {
     const model = new Scripted().say(answer([{ ref: 'E1', name: 'Kestrel' }, { ref: 'E2', name: 'Ghost' }], [
       { ref: 'C1', subject: 'E1', text: 'Kestrel has 34 people.', quote: 'We have **34** people' },
@@ -67,7 +78,7 @@ describe('claims', () => {
     model.next = [(p) => answer([{ ref: 'E1', name: 'Lantern', type: 'project' }], [{ ref: 'C1', subject: 'E1', text: 'Sofia leads Lantern from 2099.', quote: 'Sofia leads', from: '2099-01-01', replaces: [refOf(p, 'O', 'Arjun')] }])];
     await brain.tend();
     const page = await brain.open('Lantern');
-    expect(page.kind === 'entity' && page.page).toContain('Arjun leads Lantern. (until 1 Jan 2099)');
+    expect(page.kind === 'entity' && page.page).toContain('Arjun leads Lantern. (said 1 Jan 2026, until 1 Jan 2099)');
     expect((await claims(brain, 'Lantern') as { status: string }[]).map((c) => c.status)).toEqual(['current', 'current']);
     await db.admin.query(`update claims set valid_until = now() - interval '1 day' where text = 'Arjun leads Lantern.'`);
     await brain.tend();
@@ -226,6 +237,18 @@ describe('who is who', () => {
 });
 
 describe('the worker', () => {
+  it('stops after what it is busy with when the server stops, and goes on at once when it is back', async () => {
+    const stop = new AbortController();
+    const model = new Scripted();
+    const { brain } = await newBrain(db, { organiser: model, callsAtOnce: 1 });
+    // Far more than fits in one call.
+    for (let i = 1; i <= 6; i++) await brain.feed(mail(i, MEI, `Crane ${i} came. ${'It lifts boxes all day long. '.repeat(900)}`));
+    model.say(() => { stop.abort(); return answer([], []); });
+    await expect(brain.tend({ skills: false, signal: stop.signal })).rejects.toThrow(/abort/i);
+    expect(model.asked).toHaveLength(1);
+    expect((await brain.tend({ skills: false })).organised!.sources).toBeGreaterThan(3);
+    expect((await brain.look()).sources.every((s) => s.organised)).toBe(true);
+  });
   it('keeps everything pending when the model fails, and waits before trying again', async () => {
     const model = new Scripted().say(() => { throw new Error('server down'); });
     const { brain } = await newBrain(db, { organiser: model });
@@ -274,15 +297,21 @@ describe('several calls at once', () => {
   const LANTERN = { ref: 'E1', name: 'Lantern', type: 'project' };
   const budget = (amount: string) => answer([LANTERN], [{ ref: 'C1', subject: 'E1', text: `The Lantern budget is ${amount}.`, quote: `budget is ${amount}` }]);
   /** Answers by what it is shown, since calls that run together come in any order. */
-  const model = (compare: (prompt: string) => unknown, fail: (prompt: string) => boolean = () => false) => {
+  const model = (compare: (prompt: string) => unknown, fail: (prompt: string) => boolean = () => false, overlap = 0) => {
+    // Hold the first batch until all expected calls have started. Scheduling jitter on
+    // a busy database can easily exceed the mock's usual 20 ms processing time.
+    const ready = Promise.withResolvers<void>();
     const m = { name: 'by-content', running: 0, most: 0, asked: [] as string[], async complete({ system, user }: { system: string; user: string }) {
       m.asked.push(user);
       m.most = Math.max(m.most, ++m.running);
-      await new Promise((r) => { setTimeout(r, 20); });
+      if (overlap) {
+        if (m.running === overlap) ready.resolve();
+        await ready.promise;
+      } else await new Promise((r) => { setTimeout(r, 20); });
       m.running--;
       if (user.startsWith('# Older claims')) return { json: compare(user), inputTokens: 1, outputTokens: 1 };
       if (fail(user)) throw new Error('The model is busy.');
-      const amount = /budget is (S\$\d+m)/.exec(user.slice(user.indexOf('# Sources to read')))?.[1];
+      const amount = /budget is (S\$\d+m)/.exec(user.slice(Math.max(user.indexOf('# Sources to read'), user.lastIndexOf('[END OF CONTEXT]'))))?.[1];
       return { json: system.includes('ways of working') ? { skills: [] } : amount ? budget(amount) : answer([], []), inputTokens: 1, outputTokens: 1 };
     } };
     return m;
@@ -296,7 +325,7 @@ describe('several calls at once', () => {
   const all = (prompt: string) => ({ links: [...prompt.matchAll(/^O(\d+)\./gm)].map((o) => ({ new: 'C1', old: `O${o[1]}`, how: 'replaces' })) });
 
   it('still notice that one replaces another', async () => {
-    const m = model(all);
+    const m = model(all, undefined, 3);
     const brain = await fed(m, 3);
     await brain.tend({ skills: false });
     expect(m.most).toBe(3);
@@ -357,5 +386,47 @@ describe('several calls at once', () => {
     await brain.feed(mail(1, MEI, paragraphs.join('\n\n')));
     await expect(brain.tend({ skills: false })).rejects.toThrow('busy');
     expect((await brain.overview()).pending).toBe(1);
+  });
+});
+
+describe('a long document', () => {
+  const filler = (n: number) => Array.from({ length: 40 }, (_, i) => `Clause ${n}.${i}. ${'Notes are kept of each meeting in the usual form. '.repeat(10)}`).join('\n\n');
+  const reads = (m: Scripted) => m.asked.filter((r) => r.user.includes('# Sources to read')).map((r) => r.user);
+
+  it('is read with the names it defined earlier in view, and nothing is taken from there', async () => {
+    const model = new Scripted();
+    const { brain } = await newBrain(db, { organiser: model, callsAtOnce: 1 });
+    await brain.feed({ key: 'contract', title: 'Crane agreement', at: '2026-03-01', text: `Between Acme (the "Customer") and Kestrel Robotics (the "Supplier").\n\n${filler(1)}\n\n${filler(2)}\n\nThe Supplier insures all cranes for S$5m.` });
+    model.next = [() => answer([], []), () => answer([], []), (p) => {
+      expect(p).toContain('- Between Acme (the "Customer") and Kestrel Robotics (the "Supplier").');
+      return answer([{ ref: 'E1', name: 'Kestrel Robotics' }], [{ ref: 'C1', subject: 'E1', text: 'Kestrel Robotics insures all cranes for S$5m.', quote: 'The Supplier insures all cranes' }, { ref: 'C2', subject: 'E1', text: 'Taken from the context.', quote: 'and Kestrel Robotics (the "Supplier")' }]);
+    }];
+    await brain.tend({ skills: false });
+    expect(await claims(brain, 'Kestrel Robotics')).toEqual([{ text: 'Kestrel Robotics insures all cranes for S$5m.', status: 'current' }]);
+  });
+
+  it('goes on where it stopped when the model fails half way', async () => {
+    const model = new Scripted();
+    const { brain } = await newBrain(db, { organiser: model, callsAtOnce: 1 });
+    await brain.feed({ key: 'long', title: 'Long', at: '2026-03-01', text: `FIRST\n\n${filler(1)}\n\n${filler(2)}\n\nLAST` });
+    const n = 3;
+    model.next = [() => answer([], []), () => { throw new Error('server down'); }];
+    await expect(brain.tend({ skills: false })).rejects.toThrow('server down');
+    const before = reads(model).length;
+    await brain.tend({ skills: false });
+    expect((await brain.overview()).pending).toBe(0);
+    expect(reads(model).length - before).toBe(n - 1);
+    expect(reads(model).slice(before).some((p) => /\]\n\nFIRST|\n\nFIRST\n\nClause/.test(p.split('[END OF CONTEXT]').at(-1)!))).toBe(false);
+  });
+
+  it('is halved where the model gives no useful answer, so that only the part to blame is lost', async () => {
+    const model = new Scripted();
+    const { brain } = await newBrain(db, { organiser: model, callsAtOnce: 1 });
+    const whole = model.complete.bind(model);
+    model.complete = async (r) => { const own = r.user.split('[END OF CONTEXT]').at(-1)!; if (own.includes('POISON')) { model.asked.push(r); return { json: { no: 1 }, inputTokens: 1, outputTokens: 1 }; } if (own.includes('budget is S$9m')) model.next = [() => answer([{ ref: 'E1', name: 'Lantern', type: 'project' }], [{ ref: 'C1', subject: 'E1', text: 'The Lantern budget is S$9m.', quote: 'budget is S$9m' }])]; return whole(r); };
+    await brain.feed({ key: 'poison', title: 'Long', at: '2026-03-01', text: `POISON\n\n${filler(1)}\n\nThe Lantern budget is S$9m.` });
+    await brain.tend({ skills: false });
+    expect(await claims(brain, 'Lantern')).toEqual([{ text: 'The Lantern budget is S$9m.', status: 'current' }]);
+    expect((await brain.overview()).pending).toBe(0);
   });
 });

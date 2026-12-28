@@ -24,6 +24,9 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm typecheck && pnpm lint
       - run: pnpm run build
+      - name: Replay the ten-year research fixture over MCP
+        if: matrix.database == 'embedded'
+        run: node --import tsx evals/intelligence/replay.ts
       - run: pnpm test
         env:
           AGENT_BRAIN_TEST_DB: ${{ matrix.database != 'embedded' && 'postgres://postgres:test@localhost:5432/postgres' || '' }}

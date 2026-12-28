@@ -1,0 +1,38 @@
+[
+  {
+    "mode": "original",
+    "n": 8,
+    "exact": 2,
+    "missed": [
+      "renamed",
+      "not yet assigned",
+      "one-off",
+      "month later"
+    ],
+    "wrong": [
+      "reassigned",
+      "gap"
+    ],
+    "calls": 54
+  },
+  {
+    "mode": "aliases",
+    "n": 8,
+    "exact": 5,
+    "missed": [],
+    "wrong": [
+      "reassigned",
+      "not yet assigned",
+      "gap"
+    ],
+    "calls": 75
+  },
+  {
+    "mode": "dated",
+    "n": 8,
+    "exact": 8,
+    "missed": [],
+    "wrong": [],
+    "calls": 69
+  }
+]

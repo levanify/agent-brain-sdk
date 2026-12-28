@@ -1,0 +1,508 @@
+{
+  "meridian": {
+    "dev-full": {
+      "fingerprint": "f5dd0d722bd3f2d543be305773f40c1e723fa99d0c44eea4a573b74982543584",
+      "availableWeight": {
+        "retrospective": 100,
+        "redteam": 100,
+        "next": 100,
+        "bias": 100,
+        "budget": 100
+      }
+    },
+    "dev-one": {
+      "fingerprint": "f5dd0d722bd3f2d543be305773f40c1e723fa99d0c44eea4a573b74982543584",
+      "availableWeight": {
+        "retrospective": 0,
+        "redteam": 0,
+        "next": 36,
+        "bias": 64,
+        "budget": 16
+      }
+    },
+    "dev-plan": {
+      "fingerprint": "f5dd0d722bd3f2d543be305773f40c1e723fa99d0c44eea4a573b74982543584",
+      "availableWeight": {
+        "retrospective": 46,
+        "redteam": 12,
+        "next": 54,
+        "bias": 64,
+        "budget": 50
+      }
+    },
+    "dev-scan": {
+      "fingerprint": "f5dd0d722bd3f2d543be305773f40c1e723fa99d0c44eea4a573b74982543584",
+      "availableWeight": {
+        "retrospective": 100,
+        "redteam": 100,
+        "next": 100,
+        "bias": 100,
+        "budget": 100
+      }
+    },
+    "test-full": {
+      "fingerprint": "e91ee6860a687ef5ffc240b0d3a67dd13e8405bea24126d880e90f54f8886c8b",
+      "availableWeight": {
+        "retrospective": 100,
+        "redteam": 100,
+        "next": 100,
+        "bias": 100,
+        "budget": 100
+      }
+    },
+    "test-one": {
+      "fingerprint": "e91ee6860a687ef5ffc240b0d3a67dd13e8405bea24126d880e90f54f8886c8b",
+      "availableWeight": {
+        "retrospective": 0,
+        "redteam": 0,
+        "next": 36,
+        "bias": 64,
+        "budget": 16
+      }
+    },
+    "test-plan": {
+      "fingerprint": "e91ee6860a687ef5ffc240b0d3a67dd13e8405bea24126d880e90f54f8886c8b",
+      "availableWeight": {
+        "retrospective": 12,
+        "redteam": 12,
+        "next": 36,
+        "bias": 64,
+        "budget": 16
+      }
+    },
+    "test-scan": {
+      "fingerprint": "e91ee6860a687ef5ffc240b0d3a67dd13e8405bea24126d880e90f54f8886c8b",
+      "availableWeight": {
+        "retrospective": 100,
+        "redteam": 100,
+        "next": 100,
+        "bias": 100,
+        "budget": 100
+      }
+    }
+  },
+  "mail": {
+    "messages": 21,
+    "matched": 3,
+    "falsePositives": 0,
+    "missing": 0,
+    "cashUSDmillions": 24
+  },
+  "anchors": [
+    {
+      "project": "Alder",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Alder",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Alder",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Alder",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Beacon",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Beacon",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Beacon",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Beacon",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Cirrus",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Cirrus",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Cirrus",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Cirrus",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Drift",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Drift",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Drift",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Drift",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Ember",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Ember",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Ember",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Ember",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Finch",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Finch",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Finch",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Finch",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Grove",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Grove",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Grove",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Grove",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Haven",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Haven",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Haven",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Haven",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Iris",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Iris",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Iris",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Iris",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Juniper",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Juniper",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Juniper",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Juniper",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Kite",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Kite",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Kite",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Kite",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Larch",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Larch",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Larch",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Larch",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    }
+  ],
+  "markers": {
+    "inputs": 46,
+    "throws": 0,
+    "withoutOCR": "30 of 35 found, not ZEBRA08, ZEBRA09, ZEBRA10, ZEBRA11, ZEBRA29"
+  },
+  "embeddedSpeed": {
+    "concurrent": [
+      "2000 sources, 5000 entities, 20000 claims, filled in 46 s",
+      "search, common words         median 1131 ms, slowest 1239 ms",
+      "search, a name               median 970 ms, slowest 1334 ms",
+      "open a page                  median 88 ms, slowest 138 ms",
+      "related, 2 steps             median 42 ms, slowest 87 ms",
+      "path between two             median 156 ms, slowest 204 ms",
+      "overview                     median 221 ms, slowest 254 ms",
+      "map                          median 1301 ms, slowest 1447 ms",
+      "list of entities             median 1129 ms, slowest 1998 ms",
+      "review                       median 21 ms, slowest 23 ms"
+    ],
+    "isolated": [
+      "2000 sources, 5000 entities, 20000 claims, filled in 36 s",
+      "search, common words         median 613 ms, slowest 879 ms",
+      "search, a name               median 600 ms, slowest 978 ms",
+      "open a page                  median 166 ms, slowest 173 ms",
+      "related, 2 steps             median 36 ms, slowest 47 ms",
+      "path between two             median 61 ms, slowest 155 ms",
+      "overview                     median 134 ms, slowest 155 ms",
+      "map                          median 751 ms, slowest 830 ms",
+      "list of entities             median 924 ms, slowest 2401 ms",
+      "review                       median 30 ms, slowest 37 ms"
+    ]
+  }
+}

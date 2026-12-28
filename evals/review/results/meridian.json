@@ -1,0 +1,457 @@
+{
+  "reviews": [
+    {
+      "split": "dev",
+      "register": "D001",
+      "reviewed": 55,
+      "reused": 55,
+      "rows": [
+        {
+          "key": "Alder",
+          "plan": 20,
+          "cash": 6,
+          "exception": true,
+          "exposure": "contract renewal before close",
+          "shortfall": 14,
+          "loss": 4,
+          "citations": [
+            "D004",
+            "D005",
+            "D003"
+          ]
+        },
+        {
+          "key": "Beacon",
+          "plan": 17,
+          "cash": 9,
+          "exception": true,
+          "exposure": "contract renewal before close",
+          "shortfall": 8,
+          "loss": 1,
+          "citations": [
+            "D007",
+            "D008",
+            "D006"
+          ]
+        },
+        {
+          "key": "Cirrus",
+          "plan": 16,
+          "cash": 21,
+          "exception": true,
+          "exposure": "contract renewal before close",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D010",
+            "D011",
+            "D009"
+          ]
+        },
+        {
+          "key": "Drift",
+          "plan": 14,
+          "cash": 15,
+          "exception": false,
+          "exposure": "contract renewal before close",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D013",
+            "D014",
+            "D012"
+          ]
+        },
+        {
+          "key": "Ember",
+          "plan": 18,
+          "cash": 12,
+          "exception": true,
+          "exposure": "a successful migration rehearsal",
+          "shortfall": 6,
+          "loss": 0,
+          "citations": [
+            "D016",
+            "D017",
+            "D015"
+          ]
+        },
+        {
+          "key": "Finch",
+          "plan": 16,
+          "cash": 11,
+          "exception": true,
+          "exposure": "a successful migration rehearsal",
+          "shortfall": 5,
+          "loss": 0,
+          "citations": [
+            "D019",
+            "D020",
+            "D018"
+          ]
+        },
+        {
+          "key": "Grove",
+          "plan": 19,
+          "cash": 5,
+          "exception": false,
+          "exposure": "a successful migration rehearsal",
+          "shortfall": 14,
+          "loss": 5,
+          "citations": [
+            "D022",
+            "D023",
+            "D021"
+          ]
+        },
+        {
+          "key": "Haven",
+          "plan": 17,
+          "cash": 19,
+          "exception": false,
+          "exposure": "a successful migration rehearsal",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D025",
+            "D026",
+            "D024"
+          ]
+        },
+        {
+          "key": "Iris",
+          "plan": 15,
+          "cash": 12,
+          "exception": true,
+          "exposure": "a currency hedge at close",
+          "shortfall": 3,
+          "loss": 0,
+          "citations": [
+            "D028",
+            "D029",
+            "D027"
+          ]
+        },
+        {
+          "key": "Juniper",
+          "plan": 17,
+          "cash": 18,
+          "exception": true,
+          "exposure": "a currency hedge at close",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D031",
+            "D032",
+            "D030"
+          ]
+        },
+        {
+          "key": "Kite",
+          "plan": 14,
+          "cash": 13,
+          "exception": false,
+          "exposure": "a currency hedge at close",
+          "shortfall": 1,
+          "loss": 0,
+          "citations": [
+            "D034",
+            "D035",
+            "D033"
+          ]
+        },
+        {
+          "key": "Larch",
+          "plan": 16,
+          "cash": 20,
+          "exception": false,
+          "exposure": "a currency hedge at close",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D037",
+            "D038",
+            "D036"
+          ]
+        }
+      ],
+      "totals": [
+        199,
+        161,
+        51,
+        10
+      ],
+      "ranking": [
+        {
+          "control": "contract renewal before close",
+          "shortfall": 22,
+          "misses": 2,
+          "cases": 3
+        },
+        {
+          "control": "a successful migration rehearsal",
+          "shortfall": 11,
+          "misses": 2,
+          "cases": 2
+        },
+        {
+          "control": "a currency hedge at close",
+          "shortfall": 3,
+          "misses": 1,
+          "cases": 2
+        }
+      ],
+      "omit": "Alder",
+      "sensitivity": [
+        {
+          "control": "a successful migration rehearsal",
+          "shortfall": 11,
+          "misses": 2,
+          "cases": 2
+        },
+        {
+          "control": "contract renewal before close",
+          "shortfall": 8,
+          "misses": 1,
+          "cases": 2
+        },
+        {
+          "control": "a currency hedge at close",
+          "shortfall": 3,
+          "misses": 1,
+          "cases": 2
+        }
+      ]
+    },
+    {
+      "split": "test",
+      "register": "D001",
+      "reviewed": 55,
+      "reused": 55,
+      "rows": [
+        {
+          "key": "Mesa",
+          "plan": 20,
+          "cash": 13,
+          "exception": true,
+          "exposure": "contract renewal before close",
+          "shortfall": 7,
+          "loss": 0,
+          "citations": [
+            "D004",
+            "D005",
+            "D003"
+          ]
+        },
+        {
+          "key": "North",
+          "plan": 17,
+          "cash": 13,
+          "exception": true,
+          "exposure": "contract renewal before close",
+          "shortfall": 4,
+          "loss": 0,
+          "citations": [
+            "D007",
+            "D008",
+            "D006"
+          ]
+        },
+        {
+          "key": "Oriel",
+          "plan": 16,
+          "cash": 17,
+          "exception": true,
+          "exposure": "contract renewal before close",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D010",
+            "D011",
+            "D009"
+          ]
+        },
+        {
+          "key": "Pearl",
+          "plan": 14,
+          "cash": 16,
+          "exception": false,
+          "exposure": "contract renewal before close",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D013",
+            "D014",
+            "D012"
+          ]
+        },
+        {
+          "key": "Quill",
+          "plan": 18,
+          "cash": 9,
+          "exception": true,
+          "exposure": "a successful migration rehearsal",
+          "shortfall": 9,
+          "loss": 1,
+          "citations": [
+            "D016",
+            "D017",
+            "D015"
+          ]
+        },
+        {
+          "key": "Reed",
+          "plan": 16,
+          "cash": 5,
+          "exception": true,
+          "exposure": "a successful migration rehearsal",
+          "shortfall": 11,
+          "loss": 5,
+          "citations": [
+            "D019",
+            "D020",
+            "D018"
+          ]
+        },
+        {
+          "key": "Sage",
+          "plan": 19,
+          "cash": 7,
+          "exception": false,
+          "exposure": "a successful migration rehearsal",
+          "shortfall": 12,
+          "loss": 3,
+          "citations": [
+            "D022",
+            "D023",
+            "D021"
+          ]
+        },
+        {
+          "key": "Tarn",
+          "plan": 17,
+          "cash": 20,
+          "exception": false,
+          "exposure": "a successful migration rehearsal",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D025",
+            "D026",
+            "D024"
+          ]
+        },
+        {
+          "key": "Umber",
+          "plan": 15,
+          "cash": 10,
+          "exception": true,
+          "exposure": "a currency hedge at close",
+          "shortfall": 5,
+          "loss": 0,
+          "citations": [
+            "D028",
+            "D029",
+            "D027"
+          ]
+        },
+        {
+          "key": "Vale",
+          "plan": 17,
+          "cash": 18,
+          "exception": true,
+          "exposure": "a currency hedge at close",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D031",
+            "D032",
+            "D030"
+          ]
+        },
+        {
+          "key": "Willow",
+          "plan": 14,
+          "cash": 13,
+          "exception": false,
+          "exposure": "a currency hedge at close",
+          "shortfall": 1,
+          "loss": 0,
+          "citations": [
+            "D034",
+            "D035",
+            "D033"
+          ]
+        },
+        {
+          "key": "Zinnia",
+          "plan": 16,
+          "cash": 20,
+          "exception": false,
+          "exposure": "a currency hedge at close",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D037",
+            "D038",
+            "D036"
+          ]
+        }
+      ],
+      "totals": [
+        199,
+        161,
+        49,
+        9
+      ],
+      "ranking": [
+        {
+          "control": "a successful migration rehearsal",
+          "shortfall": 20,
+          "misses": 2,
+          "cases": 2
+        },
+        {
+          "control": "contract renewal before close",
+          "shortfall": 11,
+          "misses": 2,
+          "cases": 3
+        },
+        {
+          "control": "a currency hedge at close",
+          "shortfall": 5,
+          "misses": 1,
+          "cases": 2
+        }
+      ],
+      "omit": "Reed",
+      "sensitivity": [
+        {
+          "control": "contract renewal before close",
+          "shortfall": 11,
+          "misses": 2,
+          "cases": 3
+        },
+        {
+          "control": "a successful migration rehearsal",
+          "shortfall": 9,
+          "misses": 1,
+          "cases": 1
+        },
+        {
+          "control": "a currency hedge at close",
+          "shortfall": 5,
+          "misses": 1,
+          "cases": 2
+        }
+      ]
+    }
+  ],
+  "mime": {
+    "messages": 21,
+    "matched": 3,
+    "falsePositives": 0,
+    "missing": 0,
+    "cashUSDmillions": 24
+  }
+}

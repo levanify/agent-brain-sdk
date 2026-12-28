@@ -1,0 +1,97 @@
+{
+  "suite": "north-sound",
+  "split": "dev",
+  "fingerprint": "1049bd3074c17ad8fc3b44d6f20c3ec0853c6caa34f481846ea2a69a85f6dbc5",
+  "protocol": "review-mcp-v2",
+  "before": "direct",
+  "after": "lighthouse",
+  "primary": "available",
+  "protect": [],
+  "verdict": "development-gain",
+  "drops": [],
+  "overall": {
+    "count": 30,
+    "measures": {
+      "available": {
+        "n": 30,
+        "groups": 10,
+        "before": 33.33,
+        "after": 100,
+        "delta": 66.67,
+        "low": 66.67,
+        "high": 66.67,
+        "up": 20,
+        "down": 0
+      }
+    }
+  },
+  "slices": {
+    "closed": {
+      "count": 17,
+      "measures": {
+        "available": {
+          "n": 17,
+          "groups": 9,
+          "before": 0,
+          "after": 100,
+          "delta": 100,
+          "low": 100,
+          "high": 100,
+          "up": 17,
+          "down": 0
+        }
+      }
+    },
+    "passed": {
+      "count": 10,
+      "measures": {
+        "available": {
+          "n": 10,
+          "groups": 10,
+          "before": 100,
+          "after": 100,
+          "delta": 0,
+          "low": 0,
+          "high": 0,
+          "up": 0,
+          "down": 0
+        }
+      }
+    },
+    "disputed": {
+      "count": 1,
+      "measures": {
+        "available": {
+          "n": 1,
+          "groups": 1,
+          "before": 0,
+          "after": 100,
+          "delta": 100,
+          "low": 100,
+          "high": 100,
+          "up": 1,
+          "down": 0
+        }
+      }
+    },
+    "open": {
+      "count": 2,
+      "measures": {
+        "available": {
+          "n": 2,
+          "groups": 1,
+          "before": 0,
+          "after": 100,
+          "delta": 100,
+          "low": 100,
+          "high": 100,
+          "up": 2,
+          "down": 0
+        }
+      }
+    }
+  },
+  "losses": {
+    "available": []
+  }
+}

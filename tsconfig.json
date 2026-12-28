@@ -6,5 +6,5 @@
     "verbatimModuleSyntax": true, "skipLibCheck": true, "noEmit": true
   },
   "include": ["src", "tests", "evals", "vitest.config.ts"],
-  "exclude": ["evals/enterprise/runs"]
+  "exclude": ["evals/enterprise/runs", "evals/data"]
 }

@@ -29,9 +29,9 @@ import type { Role } from '../src/types.js';
 type E = Partial<Answer['entities'][number]> & { ref: string; name: string };
 type C = Partial<Answer['claims'][number]> & { ref: string; subject: string; text: string; quote: string };
 export const answer = (entities: E[], claims: C[], new_terms: Answer['new_terms'] = []): Answer => ({
-  entities: entities.map((e) => ({ known: null, type: 'organisation', also: [], email: null, renamed: false, ...e })),
-  claims: claims.map((c) => ({ source: 'S1', relation: 'measured', object: null, from: null, until: null, replaces: [], same_as: null, ...c })),
-  new_terms,
+  entities: entities.map((e) => ({ known: null, type: 'organisation', also: [], email: null, renamed: false, not: [], ...e })),
+  claims: claims.map((c) => ({ source: 'S1', relation: 'measured', object: null, also_about: [], date: null, from: null, until: null, replaces: [], same_as: null, ...c })),
+  new_terms, written: [],
 });
 
 /** A model that says what the test tells it to, given what it was shown. */
@@ -60,7 +60,7 @@ export function crew() {
 
 export async function newBrain(db: Db, models: Partial<Models> = {}): Promise<{ brain: Brain; caller: Caller; as: (role: Role) => Brain }> {
   const { people, join } = crew();
-  const caller = await createBrain(db, (await people.identity(join('Mei').id))!, { name: 'Test', domains: ['acme.example'] });
+  const caller = await createBrain(db, (await people.identity(join('Mei').id))!, { name: 'Test', domains: ['acme.example'], facts: !!models.organiser, labels: models.labeller ? true : undefined });
   const full: Models = { organiser: null, embedder: null, ...models };
   return { brain: new Brain(db, full, caller), caller, as: (role) => new Brain(db, full, { ...caller, member: { ...caller.member, role } }) };
 }

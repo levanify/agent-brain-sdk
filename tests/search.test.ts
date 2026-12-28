@@ -53,8 +53,45 @@ it('finds a document whose parts answer together, ahead of one that repeats a si
   for (let i = 0; i < 8; i++) await own.feed({ key: `d:x${i}`, kind: 'document', title: `Crane log ${i}`, text: `crane crane crane ${i}` });
   const r = await own.search({ query: 'crane permit' });
   expect(r.passages[0]!.title).toBe('Site handbook');
-  expect(r.passages.filter((p) => p.title === 'Site handbook')).toHaveLength(1);
+  // Up to three parts of one document, and never a second time as one of the others.
+  const parts = r.passages.filter((p) => p.title === 'Site handbook');
+  expect(parts.length).toBeGreaterThan(1);
+  expect(parts.length).toBeLessThanOrEqual(3);
+  expect(r.more.map((p) => p.title)).not.toContain('Site handbook');
 });
+/** A contract of a hundred clauses. Under "Fees" the rule comes first, and what undoes it two paragraphs on. */
+const contract = (name: string, fee: string) => [`# ${name}`, ...Array.from({ length: 100 }, (_, i) => (i === 60
+  ? `## Clause 60: Fees\n\n${name} pays a cancellation fee of ${fee}. ${'The amount falls due at the end of the month. '.repeat(24)}\n\n${'Invoices name the order they belong to. '.repeat(24)}\n\nNothing of this holds in the first year, when leaving is free.`
+  : `## Clause ${i}: Matter ${i}\n\n${`The parties keep to rule ${i} in good faith and in writing. `.repeat(16)}`))].join('\n\n');
+it('shows what is found in a long document with the rest of its section', async () => {
+  const { brain: b } = await newBrain(db);
+  await b.feed({ key: 'd:c', title: 'Harbour contract', text: contract('Harbour', 'S$9,000') });
+  const [p] = (await b.search({ query: 'cancellation fee' })).passages;
+  expect(p!.parts).toBeGreaterThan(90);
+  expect(p!.last).toBeGreaterThan(p!.n);
+  expect(p!.text).toContain('in the first year, when leaving is free');
+  expect(p!.text).not.toContain('rule 59');
+});
+it('searches inside the documents that are named, one or several, and shows some of each', async () => {
+  const { brain: b } = await newBrain(db);
+  const ids: string[] = [];
+  for (const [i, name] of ['Harbour', 'Kestrel', 'Lantern', 'Orchard'].entries()) ids.push((await b.feed({ key: `d:${i}`, title: `${name} contract`, text: contract(name, `S$${i + 1},000`) })).id!);
+  const two = await b.search({ query: 'cancellation fee', within: [ids[1]!, ids[3]!] });
+  expect(new Set(two.passages.map((p) => p.title))).toEqual(new Set(['Kestrel contract', 'Orchard contract']));
+  const one = await b.search({ query: 'good faith in writing', within: ids[0]!, limit: 9, budget: 20_000 });
+  expect(one.passages).toHaveLength(9);
+  expect(new Set([...one.passages, ...one.more].map((p) => p.sourceId))).toEqual(new Set([ids[0]]));
+});
+it('finds one line in the middle of a thick handbook among many short notes on the same thing', async () => {
+  const { brain: b } = await newBrain(db);
+  const rules = Array.from({ length: 1500 }, (_, i) => `${i + 1}. Gates are shut when nobody is there, and lamps are checked before each trip by team ${i % 9}.`);
+  rules.splice(700, 0, 'The code for the diesel pump is with the manager. Nobody takes more than 300 litres at once.');
+  await b.feed({ key: 'doc:handbook', title: 'Yard handbook', text: rules.join('\n\n') });
+  for (let i = 0; i < 140; i++) await b.feed({ key: `note:${i}`, title: `Note ${i}`, text: `Diesel is dear again, and diesel will stay dear. ${['The limit on the card is the same.', 'The van is back.', 'The pump is fine.'][i % 3]}` });
+  const r = await b.search({ query: 'how many litres of diesel may someone take from the pump at once, limit' });
+  expect(r.passages.slice(0, 3).find((p) => p.title === 'Yard handbook')?.text).toContain('300 litres');
+});
+
 it('forgets the words of a version that was replaced', async () => {
   const own = (await newBrain(db)).brain;
   await own.feed({ key: 'd:1', kind: 'document', title: 'Plan', text: 'We meet at the lighthouse.' });
@@ -114,4 +151,48 @@ it('does not take a question about a company for one about everything that start
   expect(await found('Veridane Diagnostics offer')).toEqual(['Veridane']);
   // The first word alone may mean either.
   expect(await found('Veridane')).toContain('Status');
+});
+it('gives every document its place before any gets a second part', async () => {
+  const { brain: b } = await newBrain(db);
+  const about = (n: number) => Array.from({ length: n }, (_, i) => `The heron survey, chapter ${i}: heron nests, heron eggs and the heron survey map. ${`Reeds of plot ${i} stood high. `.repeat(50)}`).join('\n\n');
+  for (let i = 0; i < 4; i++) await b.feed({ key: `doc:chapters${i}`, kind: 'document', title: `Chapters ${i}`, at: '2026-02-01', text: about(5) });
+  for (let i = 0; i < 6; i++) await b.feed({ key: `doc:short${i}`, kind: 'document', title: `Short ${i}`, at: '2026-02-01', text: `Someone mentioned the heron survey on day ${i}. ${'The canteen served soup again. '.repeat(30)}` });
+  const r = await b.search({ query: 'heron survey' });
+  const docs = new Set(r.passages.map((p) => p.sourceId));
+  expect(docs.size).toBe(10);
+  expect(r.passages.length).toBeGreaterThan(10);
+  expect(r.passages.length).toBeLessThanOrEqual(15);
+});
+it('about a name nobody has put on a list looks for its words, and shuts nothing out', async () => {
+  const { brain: b } = await newBrain(db);
+  await b.feed({ key: 'n:1', title: 'Call', at: '2026-02-01', text: 'Veridane Diagnostics runs 41 laboratories.' });
+  await b.feed({ key: 'n:2', title: 'Falcon', at: '2026-02-01', text: 'Project Falcon: the customers of the laboratories praise the couriers.' });
+  await b.feed({ key: 'n:3', title: 'Lift', at: '2026-02-01', text: 'The lift is mended.' });
+  const found = async (q: object) => { const r = await b.search(q); return [r.passages.map((p) => p.title), r.unknown]; };
+  expect(await found({ about: 'Veridane Diagnostics' })).toEqual([['Call'], ['Veridane Diagnostics']]);
+  // The papers of a deal go by its code name, and a filter would hide the one that answers.
+  const [titles, unknown] = await found({ query: 'customers praise', about: 'Veridane Diagnostics' });
+  expect([(titles as string[]).toSorted(), unknown]).toEqual([['Call', 'Falcon'], ['Veridane Diagnostics']]);
+  expect(await found({ query: 'laboratories', about: 'Veridane Diagnostics', kind: ['email'] })).toEqual([[], ['Veridane Diagnostics']]);
+  // A list is counted, so there it does shut out.
+  const all = await b.every({ about: 'Veridane Diagnostics' });
+  expect(all.total).toBe(1);
+  expect(all.missing.join(' ')).toContain('"Veridane Diagnostics" is not a name this brain knows');
+  await expect(b.search({ about: 'Marlowe Stores' })).rejects.toThrow(/Nothing here is called/);
+});
+it('knows someone by an address that spells their name, and says when they last wrote or got something', async () => {
+  const { brain: b } = await newBrain(db);
+  const mail = (key: string, at: string, author: string, to: string[], text: string) => b.feed({ key, kind: 'email', title: key, at, author, to, text });
+  await mail('m:old', '2026-02-01', 'rumi.tan@acme.example', ['mei@acme.example'], 'Rumi Tan here, about the valuation.');
+  await mail('m:new', '2026-05-01', 'mei@acme.example', ['rumi.tan@acme.example'], 'The room is booked.');
+  await mail('m:joined', '2026-04-01', 'annekarin_berg@acme.example', ['mei@acme.example'], 'Hello.');
+  await mail('m:other', '2026-06-01', 'rumi.tanner@acme.example', ['mei@acme.example', 'tanya.rumi@acme.example'], 'Nothing.');
+  const titles = async (person: string) => (await b.search({ person })).passages.map((p) => p.title);
+  expect(await titles('Rumi Tan')).toEqual(['m:new', 'm:old']);
+  expect(await titles('Tan, Rumi')).toEqual(['m:new', 'm:old']);
+  expect(await titles('Rumi X. Tan')).toEqual(['m:new', 'm:old']);
+  expect(await titles('Annekarin Berg')).toEqual(['m:joined']);
+  expect((await b.search({ from: 'Rumi Tan' })).passages.map((p) => p.title)).toEqual(['m:old']);
+  expect((await b.search({ about: 'Rumi Tan' })).contact).toMatchObject({ name: 'Rumi Tan', sources: 2, last: expect.stringMatching(/^2026-05-01/) as string });
+  expect((await b.search({ query: 'valuation' })).contact).toBeNull();
 });

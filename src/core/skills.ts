@@ -15,8 +15,7 @@ import type { Member } from './access.js';
 import { note } from './audit.js';
 import type { BrainSql, Db } from './db.js';
 import { partsOf } from './mail.js';
-import type { Organiser } from './models.js';
-import { schemaFor } from './organise.js';
+import { schemaFor, type Organiser } from './models.js';
 import { asSource, clip, day, oneLine, quotes } from './text.js';
 
 const LEAST = { sources: 3, people: 2, days: 7, steps: 3, perStep: 2 };
@@ -59,7 +58,7 @@ async function material(sql: BrainSql): Promise<Row[] | null> {
     `select count(*)::int as n from sources s where brain_id = $1 and replaced_by is null and trust >= $2 and fed_at > coalesce((select max(at) from audit where brain_id = $1 and action = 'skills_sought'), '-infinity')`, [sql.brainId, TRUST.internal]);
   if (!fresh.rows[0]!.n) return null;
   const { rows } = await sql.query<Row>(
-    `select id, kind, title, author, people, trust, at, text, fed_by from sources where brain_id = $1 and replaced_by is null and trust >= $2 order by at desc limit ${READ_SOURCES}`, [sql.brainId, TRUST.internal]);
+    `select id, kind, title, author, people, trust, at, text, fed_by from sources where brain_id = $1 and replaced_by is null and trust >= $2 and dated_by <> 'added' order by at desc limit ${READ_SOURCES}`, [sql.brainId, TRUST.internal]);
   return rows.length >= LEAST.sources ? rows.reverse().map((r) => ({ ...r, text: partsOf(r, [])[0]!.text })) : null;
 }
 

@@ -79,7 +79,7 @@ export interface Token { word: string; start: number; end: number }
  * English is stemmed. Languages written without spaces become overlapping pairs of characters.
  * Identifiers match whole and by part: `parseConfigFile` is found by "config".
  */
-export function tokenize(text: string, max = 6000): Token[] {
+function tokenize(text: string, max = 6000): Token[] {
   const out: Token[] = [];
   const push = (raw: string, start: number, end: number) => {
     const word = raw.normalize('NFKC').toLowerCase();
@@ -131,8 +131,8 @@ export function toVector(prefix: string, text: string, max?: number): { vector: 
   let vector = '';
   const counts = new Map<string, number>();
   for (const [w, at] of positions) {
-    // Postgres takes at most 1 MB. Only a huge document with an endless vocabulary gets there.
-    if (vector.length > 300_000) break;
+    // Postgres takes at most 1 MB of words and places. A part of a document is far below that.
+    if (vector.length > 900_000) break;
     vector += `${vector && ' '}'${prefix}:${w}':${at.join(',')}`;
     counts.set(w, at.length);
   }
@@ -147,18 +147,21 @@ export function snippet(text: string, weight: Map<string, number>, maxChars: num
   if (text.length <= maxChars) return text;
   const hits = tokenize(text).filter((t) => weight.has(t.word));
   if (!hits.length) return `${text.slice(0, maxChars).toWellFormed()}...`;
-  let best = { from: 0, score: -1 };
+  let best = { from: 0, to: 0, score: -1 };
   for (let i = 0; i < hits.length; i++) {
+    const from = hits[i]!.start;
     const seen = new Set<string>();
-    let score = 0;
-    for (let j = i; j < hits.length && hits[j]!.end - hits[i]!.start <= maxChars; j++) {
-      const { word } = hits[j]!;
-      if (!seen.has(word)) { seen.add(word); score += weight.get(word)!; }
+    let [score, to] = [0, from];
+    for (let j = i; j < hits.length && hits[j]!.end - from <= maxChars; j++) {
+      const { word, end } = hits[j]!;
+      if (!seen.has(word)) { seen.add(word); score += weight.get(word)!; to = end; }
     }
-    if (score > best.score) best = { from: hits[i]!.start, score };
+    // Of stretches that hold the same words the shortest: in a table every row has most of them, and one row has all.
+    if (score > best.score || (score === best.score && to - from < best.to - best.from)) best = { from, to, score };
   }
-  // Some lead-in helps the reader; start on a word.
-  let from = Math.max(0, Math.min(best.from - Math.floor(maxChars / 5), text.length - maxChars));
+  // Some lead-in helps the reader, as far as what was found still fits; start on a word.
+  const lead = Math.min(Math.floor(maxChars / 5), maxChars - (best.to - best.from));
+  let from = Math.max(0, Math.min(best.from - lead, text.length - maxChars));
   if (from > 0) from = Math.max(from, text.indexOf(' ', from) + 1);
   const cut = text.slice(from, from + maxChars).toWellFormed();
   return `${from > 0 ? '...' : ''}${cut}${from + maxChars < text.length ? '...' : ''}`;
@@ -170,7 +173,7 @@ export const oneLine = (text: string, max = Infinity): string => {
 };
 
 const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-export const day = (at: Date | string): string => DAY.format(new Date(at));
+export const day = (at: Date | string | null): string => (at === null ? 'date unknown' : DAY.format(new Date(at)));
 
 export interface Passage { n: number; heading: string; text: string }
 
@@ -195,10 +198,22 @@ export function passages(text: string, max = PASSAGE_CHARS): Passage[] {
       trail[h[1]!.length - 1] = oneLine(h[2]!, 120);
       heading = trail.filter(Boolean).join(' > ');
     }
+    // Keep a long table's column labels and units available with a hit in a later row.
+    // The header is context only. Never insert artificial rows into the original text.
+    const prior = heading;
+    if (block.length > max && block.includes('|')) {
+      const line = block.indexOf('\n');
+      const first = block.slice(0, line);
+      if (line > 0 && first.includes('|') && /^\s*\|?\s*:?-{3,}:?\s*\|/.test(block.slice(line + 1, line + 241))) {
+        flush();
+        heading = [prior, oneLine(first, 240)].filter(Boolean).join(' > ');
+      }
+    }
     for (const piece of pieces(block, max)) {
       if (held && held.length + piece.length + 2 > max) flush();
       held += (held ? '\n\n' : '') + piece;
     }
+    if (heading !== prior) { flush(); heading = prior; }
   }
   flush();
   return out;
@@ -230,4 +245,17 @@ function pieces(block: string, max: number): string[] {
   }
   if (rest) out.push(rest);
   return out;
+}
+
+/** "1,250.50", "1.250,50" and "1 250.5" are one number. */
+const numbersIn = (text: string): number[] => (text.normalize('NFKC').replace(/(?<=\d)[.,'\u202f ](?=\d{3}(?!\d))/g, '').replace(/(?<=\d),(?=\d)/g, '.').match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+/**
+ * Are the amounts in this sentence taken from the source, and not counted or added up by whoever wrote it? "1.2 million"
+ * may stand there as 1,200,000. Small numbers and years are let through: they come from dates and from words like "three".
+ */
+export function hasItsNumbers(sentence: string, source: string): boolean {
+  const asked = numbersIn(sentence).filter((n) => n > 31 && !(n >= 1900 && n < 2100 && Number.isInteger(n)));
+  if (!asked.length) return true;
+  const there = new Set(numbersIn(source));
+  return asked.every((n) => [0, 2, 3, 6, 9, -2, -3, -6, -9].some((power) => there.has(Number((n * 10 ** power).toPrecision(12)))));
 }

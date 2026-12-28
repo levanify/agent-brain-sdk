@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '../src/core/db.js';
 import { partsOf, saidIn, type Mail } from '../src/core/mail.js';
+import { claimLine } from '../src/server/mcp.js';
 import { TRUST } from '../src/types.js';
 import { answer, newBrain, refOf, Scripted, testDb } from './helpers.js';
 
@@ -78,6 +79,13 @@ describe('what a reply quotes', () => {
   it('from outside cannot overrule the team, whoever replies', async () => {
     expect(await about('Kestrel scored 2 out of 5.', 'Thanks.\n\nOn 1 Mar 2026, Pat Lim <pat@kestrel.example> wrote:\n> Kestrel scored 5 out of 5.', 'Kestrel scored 5 out of 5.', 'scored 5 out of 5'))
       .toEqual(['current, internal: Kestrel scored 2 out of 5.', 'disputed, external: Kestrel scored 5 out of 5.']);
+  });
+  it('shows the real address of an outsider who writes under the name of a colleague', async () => {
+    const { brain } = await newBrain(db, { organiser: new Scripted().say(answer([{ ref: 'E1', name: 'Kestrel' }], [{ ref: 'C1', subject: 'E1', text: 'Kestrel is sold.', quote: 'Kestrel is sold' }])) });
+    await brain.feed(feed(1, 'Kestrel is sold.', '2026-02-10', 'Mei <mei@acme-group.example>'));
+    await brain.tend();
+    const o = await brain.open('Kestrel');
+    expect(o.kind === 'entity' && claimLine(o.claims[0]!)).toContain('said by an outsider, Mei <mei@acme-group.example>, not confirmed by the team');
   });
   it('counts from the day it was written, not the day of the reply', async () => {
     expect(await about('Kestrel scored 2 out of 5.', 'See below.\n\nOn 1 Feb 2026, Arjun Rao <arjun@acme.example> wrote:\n> Kestrel scored 4 out of 5.', 'Kestrel scored 4 out of 5.', 'scored 4 out of 5'))

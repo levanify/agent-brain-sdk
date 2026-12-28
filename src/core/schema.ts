@@ -55,7 +55,7 @@ grant execute on function ${table}_matching(text[], int, int) to agent_brain_app
  * to disk. And a word that the server's statistics already say is in more than `cap` rows is not looked up only
  * to be left out. Embedded Postgres has no statistics and looks everything up.
  */
-const matchingByList = (table: 'sources' | 'claims') => `
+const matchingByList = (table: 'sources' | 'source_parts' | 'claims') => `
 create or replace function ${table}_matching(words text[], cap int, keep int) returns table (id text, counts int[])
 language sql stable security definer set search_path from current as $$
   -- Read once here. Asked again for every row, this check costs more than the search.
@@ -278,6 +278,143 @@ alter table skills alter column decided_by type text;
 alter table rules alter column member_id type text;
 -- \`agent\` is set when one did it for them.
 alter table audit alter column member_id type text, add column agent text;
+`, `
+-- A claim can be about any number of things. Every one of them is here, its subject and object too (places 0 and 1),
+-- so what speaks of an entity is one lookup.
+create table claim_entities (
+  brain_id uuid not null, claim_id text not null, entity_id text not null, place int not null,
+  -- Not the entity: Postgres without statistics would look entities up in this key, which reads all of it.
+  primary key (brain_id, claim_id, place),
+  foreign key (brain_id, claim_id) references claims on delete cascade,
+  foreign key (brain_id, entity_id) references entities on delete cascade);
+create index on claim_entities (brain_id, entity_id);
+${ownBrain('claim_entities')}
+insert into claim_entities (brain_id, claim_id, entity_id, place) select brain_id, id, subject, 0 from claims;
+insert into claim_entities (brain_id, claim_id, entity_id, place) select brain_id, id, object, 1 from claims where object is not null and object <> subject;
+
+-- A long document is chosen by its parts: a tsvector holds only so many words, and a fact deep inside must not
+-- drown in the length of the whole. The first part is on the source itself, the ones after it are here.
+create table source_parts (
+  brain_id uuid not null, source_id text not null, n int not null, id text not null,
+  terms tsvector not null, length int not null, words int[] not null, counts bytea not null,
+  primary key (brain_id, source_id, n), unique (brain_id, id),
+  foreign key (brain_id, source_id) references sources on delete cascade);
+create index source_parts_terms on source_parts using gin (terms);
+${ownBrain('source_parts')}
+${matchingByList('source_parts')}
+revoke all on function source_parts_matching(text[], int, int) from public;
+grant execute on function source_parts_matching(text[], int, int) to agent_brain_app;
+
+-- Which address line someone was on: "you" is whoever it was sent to, not who got a copy.
+-- read_to is the first passage of a long source that is still to be organised.
+alter table sources add column sent_to text[] not null default '{}', add column copied_to text[] not null default '{}', add column read_to int not null default 0;
+
+-- The file as it came. Its bytes are in the file store under the id of the source; \`unread\` says why no text could be taken from it.
+-- \`thread\` is the first message of the conversation an email belongs to.
+alter table sources add column file_name text, add column media_type text, add column file_size bigint, add column file_hash text,
+  add column stored boolean not null default false, add column unread text, add column thread text,
+  -- A document parser has still to read the file; reading_until is how long whoever took it may take. A filter has still to let it in: until then nobody finds it.
+  add column to_read boolean not null default false, add column to_screen boolean not null default false, add column reading_until timestamptz,
+  -- Where the date comes from. "added": it is only the day it was fed, to sort by, and when it was written is not known.
+  add column dated_by text not null default 'given';
+update sources set dated_by = 'added' where kind <> 'note' and at between fed_at - interval '1 minute' and fed_at + interval '1 minute';
+-- The day a source said it, which in a log or in minutes is not the same for all of it.
+alter table evidence add column said_at timestamptz;
+update evidence e set said_at = s.at from sources s where s.brain_id = e.brain_id and s.id = e.source_id and s.dated_by <> 'added';
+-- What is not a person is also known by its name written as one word, as in the address of a company.
+insert into names (brain_id, entity_id, key, name, source_id) select n.brain_id, n.entity_id, replace(n.key, ' ', ''), n.name, n.source_id from names n join entities e on e.brain_id = n.brain_id and e.id = n.entity_id where e.type <> 'person' and position(' ' in n.key) > 0 and n.key not like '@%' on conflict do nothing;
+create index on sources (brain_id) where to_read;
+create index on sources (brain_id) where to_screen;
+create index on sources (brain_id, thread) where thread is not null;
+create index on sources (brain_id, file_hash) where file_hash is not null;
+
+-- What came inside something else: the files of an email, an email in an email, the files of an archive.
+create table attachments (
+  brain_id uuid not null, parent_id text not null, child_id text not null, name text not null,
+  -- Here only because something brought it, so it goes when the last thing that brought it goes.
+  brought boolean not null,
+  primary key (brain_id, parent_id, child_id),
+  foreign key (brain_id, parent_id) references sources on delete cascade,
+  foreign key (brain_id, child_id) references sources on delete cascade);
+create index on attachments (brain_id, child_id);
+${ownBrain('attachments')}
+
+-- Files to delete from the store. A row is written before a file is stored and taken away in the transaction that
+-- keeps its source, and written again when the source goes. So no crash can leave a file nobody knows of.
+create table loose_files (
+  brain_id uuid not null, id text not null, at timestamptz not null default now(), primary key (brain_id, id));
+${ownBrain('loose_files')}
+-- What may come in, and what to look for in it: for the whole brain where member_id is empty, set by an owner, and for what one person feeds.
+create table policies (
+  brain_id uuid not null references brains on delete cascade, member_id text not null,
+  filters jsonb not null default '[]', screen text not null default '', extract text not null default '', primary key (brain_id, member_id));
+${ownBrain('policies')}
+-- What a filter kept out: enough to see whether it was right, and none of what it said.
+create table left_out (
+  brain_id uuid not null references brains on delete cascade, key text not null, title text not null, author text, at timestamptz,
+  reason text not null, member_id text, left_at timestamptz not null default now(), allowed boolean not null default false, primary key (brain_id, key));
+${ownBrain('left_out')}
+
+-- Links that let whoever holds one fetch or send one file for a few minutes. Read before a brain is known.
+create table tickets (
+  hash text primary key, brain_id uuid not null references brains on delete cascade, what jsonb not null, expires_at timestamptz not null);
+`, `
+-- What each part of a source is about: one row for each name in it. \`key\` is the form names are compared in, as in
+-- \`names\`, so whoever knows the other names of a thing finds them all. Part -1 is the head of a mail: who is on it.
+create table labels (
+  brain_id uuid not null, source_id text not null, n int not null,
+  type text not null, key text not null, value text not null,
+  primary key (brain_id, source_id, n, type, key), foreign key (brain_id, source_id) references sources on delete cascade);
+create index on labels (brain_id, key);
+${ownBrain('labels')}
+alter table sources add column labelled_at timestamptz, add column labelling_until timestamptz;
+create index on sources (brain_id, at) where labelled_at is null and replaced_by is null;
+-- Topics come from a list that owners keep, or every text would get one of its own.
+alter table terms drop constraint terms_kind_check, add constraint terms_kind_check check (kind in ('entity', 'relation', 'topic'));
+`, `
+-- Each brain has its own switches. Search needs neither. \`labels\` is null until somebody decides: defining a kind of thing then puts it on.
+alter table brains add column facts boolean not null default false, add column labels boolean;
+-- What a brain already has, it goes on getting.
+update brains b set facts = exists (select 1 from claims c where c.brain_id = b.id), labels = case when exists (select 1 from sources s where s.brain_id = b.id and s.labelled_at is not null) then true end;
+-- So that upkeep sees at once what has no embedding, or one of another model.
+drop index passages_unembedded;
+create index passages_by_embedder on passages (brain_id, embedding_model);
+`, `
+alter table sources add column metadata jsonb not null default '{}';
+create index sources_by_metadata on sources using gin (metadata jsonb_path_ops)
+  where replaced_by is null and not to_screen;
+`, `
+alter table sources add column read_warning text;
+`, `
+-- Frequent lookups on a previous version or by exact sender should not walk every email.
+create index sources_by_successor on sources (brain_id, replaced_by) where replaced_by is not null;
+`, `
+-- RLS prevents the planner from moving a regex predicate ahead of the access check.
+-- Store the normalized mailbox so the scoped equality test can use a B-tree.
+alter table sources add column sender_mailbox text generated always as
+  (substring(lower(author) from '(?:^|<)[[:space:]]*([^<>[:space:]]+@[^<>[:space:]]+)[[:space:]]*>?[[:space:]]*$')) stored;
+create index sources_by_mailbox on sources (brain_id, sender_mailbox)
+  where replaced_by is null and not to_screen;
+`, `
+-- Literal attribution on an original. Do not infer aliases or add names to the entity graph.
+create function brain_voices(k text, writer text, mailbox text, body text) returns text[]
+language sql immutable cost 500 as $$
+  select array_remove(array[lower(trim(writer)), mailbox], null) ||
+    case when k in ('chat', 'meeting') then array(
+      select distinct lower(trim(m[1])) from regexp_matches(body,
+        '(?n)^(?:\\[[0-9][^]\\n]*\\][[:blank:]]+)?([^:<>\\n]+):[[:blank:]]+', 'g') m where length(m[1]) <= 200
+    ) else '{}'::text[] end
+$$;
+create index sources_by_voice on sources using gin (brain_voices(kind, author, sender_mailbox, text))
+  where replaced_by is null and not to_screen;
+-- As for sources_matching, let the planner use the index under RLS. Restrict both here and in sourceScope.
+create function sources_by(names text[]) returns setof text
+language sql stable security definer set search_path from current as $$
+  select s.id from sources s where s.${mine} and s.replaced_by is null and not s.to_screen
+    and brain_voices(s.kind, s.author, s.sender_mailbox, s.text) && names
+$$;
+revoke all on function sources_by(text[]) from public;
+grant execute on function sources_by(text[]) to agent_brain_app;
 `];
 
 /** Where every brain starts. Small on purpose: what does not fit is proposed, with examples, not invented. */

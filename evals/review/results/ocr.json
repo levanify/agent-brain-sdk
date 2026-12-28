@@ -1,0 +1,46 @@
+{
+  "results": [
+    {
+      "name": "photo.jpg",
+      "target": "ZEBRA08",
+      "exact": false,
+      "warned": true,
+      "text": "Meter reading\nZEBRAO8 is 4415 hours"
+    },
+    {
+      "name": "scan.tiff",
+      "target": "ZEBRA09",
+      "exact": false,
+      "warned": true,
+      "text": "Delivery note\nZEBRAO9 arrived"
+    },
+    {
+      "name": "shot.webp",
+      "target": "ZEBRA10",
+      "exact": true,
+      "warned": true,
+      "text": "Error log\nZEBRA10 failed"
+    },
+    {
+      "name": "turned.png",
+      "target": "ZEBRA11",
+      "exact": true,
+      "warned": true,
+      "text": "Turned page\nZEBRA11 on its side"
+    },
+    {
+      "name": "picture 1.png",
+      "target": "ZEBRA29",
+      "exact": false,
+      "warned": true,
+      "text": "Notice\nZEBRAZ29 is closed"
+    }
+  ],
+  "pdf": {
+    "text": "Meter reading\nZEBRAO8 is 4415 hours",
+    "pages": [
+      "Meter reading\nZEBRAO8 is 4415 hours"
+    ],
+    "missing": "Verify OCR on page 1"
+  }
+}

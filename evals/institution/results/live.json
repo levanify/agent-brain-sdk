@@ -1,0 +1,600 @@
+{
+  "fingerprint": "7c35c28d79b0bda3a2a994a4bcb01786974d116d7bb032881f721fb32e1de8ff",
+  "cases": [
+    {
+      "question": {
+        "id": "92c4c2d1ef2c",
+        "ask": "Across the mandate — Choose the only pre-cleared January trip with two consented founder meeting requests. State the cities in itinerary order, cost in USD thousands, and number of conflicted deal sponsors on that trip. Give each founder a reason to meet and a safe alternate if our sponsor cannot engage.",
+        "fields": [
+          "first",
+          "second",
+          "costThousands",
+          "conflicted"
+        ],
+        "scope": [],
+        "role": "Managing partner",
+        "deadline": "2026-01-08"
+      },
+      "results": [
+        {
+          "budget": 3,
+          "values": {
+            "fields": 0,
+            "coverage": 0,
+            "complete": 0,
+            "citationRecall": 0,
+            "citationPrecision": 0,
+            "exact": 0,
+            "supported": 0,
+            "answered": 0
+          },
+          "failure": "no-answer",
+          "wrong": [
+            "first",
+            "second",
+            "costThousands",
+            "conflicted"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 3,
+            "opens": 0,
+            "chars": 2497,
+            "ms": 468
+          },
+          "answer": {
+            "values": {},
+            "cite": [],
+            "memo": "I located the current travel and consent registers. The itinerary depends on reading the permissions."
+          }
+        },
+        {
+          "budget": 10,
+          "values": {
+            "fields": 0,
+            "coverage": 0.19230769230769232,
+            "complete": 0,
+            "citationRecall": 0.19230769230769232,
+            "citationPrecision": 1,
+            "exact": 0,
+            "supported": 0,
+            "answered": 0
+          },
+          "failure": "no-answer",
+          "wrong": [
+            "first",
+            "second",
+            "costThousands",
+            "conflicted"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 10,
+            "opens": 5,
+            "chars": 8618,
+            "ms": 1235
+          },
+          "answer": {
+            "values": {},
+            "cite": [
+              "s_cd3d5ceb1220a437",
+              "s_5cc6d3fd4d7ae1aa",
+              "s_09fbb61d275bd0c2",
+              "s_1de4848252028f23",
+              "s_29931702dd1a0c5d"
+            ],
+            "memo": "All three pairs fit the travel cap. Osaka, Munich and Bengaluru each permit a request. The other endpoint and staffing still need verification."
+          }
+        },
+        {
+          "budget": 30,
+          "values": {
+            "fields": 1,
+            "coverage": 0.9615384615384616,
+            "complete": 0,
+            "citationRecall": 0.9615384615384616,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 0,
+            "answered": 1
+          },
+          "failure": "missing-evidence",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 30,
+            "opens": 25,
+            "chars": 19559,
+            "ms": 4248
+          },
+          "answer": {
+            "values": {
+              "first": "Osaka",
+              "second": "Austin",
+              "costThousands": 22,
+              "conflicted": 1
+            },
+            "cite": [
+              "s_cd3d5ceb1220a437",
+              "s_5cc6d3fd4d7ae1aa",
+              "s_09fbb61d275bd0c2",
+              "s_1de4848252028f23",
+              "s_29931702dd1a0c5d",
+              "s_2f3d244d47927608",
+              "s_525cefc7cbb32d6d",
+              "s_b9b7999d401b571c",
+              "s_cf25511cc759130b",
+              "s_f99ecb0bbc1ca9ee",
+              "s_1f2477acaa3464c5",
+              "s_1f9daf14dbc95f5f",
+              "s_61eb75edaa10d5df",
+              "s_73ccc7cf4dcdf35e",
+              "s_d65a6aa420f12326",
+              "s_e0d8b5444da2b618",
+              "s_e661d957bdc49330",
+              "s_fa91946ad0e2aec8",
+              "s_0808d2f460acbacc",
+              "s_726b5e4c4af56221",
+              "s_8bb0ec52347f5fdc",
+              "s_963faacfd28a15af",
+              "s_c266c9b075082d5b",
+              "s_c4ef919347da08cd",
+              "s_e5715e3a1dfebb55"
+            ],
+            "memo": "Hold Osaka and Austin provisionally at $22k against a $24k ceiling. Jakarta and São Paulo withdrew consent, ruling out both cheaper routes. By January 8 have the chief of staff confirm independent cover. Jonah Lim is over capacity, so protect time for a private request through Yui Abe to Eri Hara offering an independent plant maintenance review. Omar Saleh is conflicted. Seek compliance clearance and fresh founder confirmation for any substitute such as Nadia Noor before a private request via Casey Patel. Offer Noor Webb an architect to challenge rack power assumptions. Keep files private. If either request falls through, defer the trip and consider the permitted remote conversation alone."
+          }
+        },
+        {
+          "budget": 100,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 31,
+            "opens": 26,
+            "chars": 20125,
+            "ms": 4531
+          },
+          "answer": {
+            "values": {
+              "first": "Osaka",
+              "second": "Austin",
+              "costThousands": 22,
+              "conflicted": 1
+            },
+            "cite": [
+              "s_cd3d5ceb1220a437",
+              "s_5cc6d3fd4d7ae1aa",
+              "s_09fbb61d275bd0c2",
+              "s_1de4848252028f23",
+              "s_29931702dd1a0c5d",
+              "s_2f3d244d47927608",
+              "s_525cefc7cbb32d6d",
+              "s_b9b7999d401b571c",
+              "s_cf25511cc759130b",
+              "s_f99ecb0bbc1ca9ee",
+              "s_1f2477acaa3464c5",
+              "s_1f9daf14dbc95f5f",
+              "s_61eb75edaa10d5df",
+              "s_73ccc7cf4dcdf35e",
+              "s_d65a6aa420f12326",
+              "s_e0d8b5444da2b618",
+              "s_e661d957bdc49330",
+              "s_fa91946ad0e2aec8",
+              "s_0808d2f460acbacc",
+              "s_726b5e4c4af56221",
+              "s_8bb0ec52347f5fdc",
+              "s_963faacfd28a15af",
+              "s_c266c9b075082d5b",
+              "s_c4ef919347da08cd",
+              "s_e5715e3a1dfebb55",
+              "s_f75cc7277da8e300"
+            ],
+            "memo": "Hold Osaka and Austin provisionally at $22k against a $24k ceiling. Jakarta and São Paulo withdrew consent, ruling out both cheaper routes. By January 8 have the chief of staff confirm independent cover. Jonah Lim is over capacity, so protect time for a private request through Yui Abe to Eri Hara offering an independent plant maintenance review. Omar Saleh is conflicted. Seek compliance clearance and fresh founder confirmation for any substitute such as Nadia Noor before a private request via Casey Patel. Offer Noor Webb an architect to challenge rack power assumptions. Keep files private. If either request falls through, defer the trip and consider the permitted remote conversation alone."
+          }
+        }
+      ]
+    },
+    {
+      "question": {
+        "id": "02ae300d2317",
+        "ask": "Austin — Should Relay Frontier III proceed to diligence? Rebuild prior-fund net DPI, RVPI and TVPI, report remaining unfunded and apply the approved screen. Challenge the fundraising presentation and name the most consequential GP question.",
+        "fields": [
+          "dpi",
+          "rvpi",
+          "tvpi",
+          "unfunded",
+          "eligible"
+        ],
+        "scope": [],
+        "role": "Head of manager selection",
+        "deadline": "2026-01-15"
+      },
+      "results": [
+        {
+          "budget": 3,
+          "values": {
+            "fields": 0,
+            "coverage": 0,
+            "complete": 0,
+            "citationRecall": 0,
+            "citationPrecision": 0,
+            "exact": 0,
+            "supported": 0,
+            "answered": 0
+          },
+          "failure": "no-answer",
+          "wrong": [
+            "dpi",
+            "rvpi",
+            "tvpi",
+            "unfunded",
+            "eligible"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 3,
+            "opens": 0,
+            "chars": 1953,
+            "ms": 640
+          },
+          "answer": {
+            "values": {},
+            "cite": [],
+            "memo": "I found the prior-fund attachment and the screening rules. I still need the approved balances and the status of any suspension."
+          }
+        },
+        {
+          "budget": 10,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 9,
+            "opens": 5,
+            "chars": 4919,
+            "ms": 1519
+          },
+          "answer": {
+            "values": {
+              "dpi": 0.88,
+              "rvpi": 0.88,
+              "tvpi": 1.75,
+              "unfunded": 41,
+              "eligible": false
+            },
+            "cite": [
+              "s_e19fdef525a64fcb",
+              "s_28943003f033408f",
+              "s_592510b3be3f32b7",
+              "s_6c8b857332b7573b",
+              "s_53afc3144ef3b389"
+            ],
+            "memo": "Defer. The December 28 LP schedule shows $70m returned and $70m of residual NAV against $80m paid. The prior vehicle clears both numerical floors using unrounded values. The December 30 LPAC record still shows an active key-person suspension. The 2.0x gross claim leaves out costs and cannot override that decision. By January 15 ask the head of manager selection to obtain the formal cure vote, evidence of who generated prior cash exits and binding time commitments to Fund III. Reopen diligence only after written clearance and a credible succession plan. Half the reported value is still on paper."
+          }
+        },
+        {
+          "budget": 30,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 9,
+            "opens": 5,
+            "chars": 4919,
+            "ms": 1519
+          },
+          "answer": {
+            "values": {
+              "dpi": 0.88,
+              "rvpi": 0.88,
+              "tvpi": 1.75,
+              "unfunded": 41,
+              "eligible": false
+            },
+            "cite": [
+              "s_e19fdef525a64fcb",
+              "s_28943003f033408f",
+              "s_592510b3be3f32b7",
+              "s_6c8b857332b7573b",
+              "s_53afc3144ef3b389"
+            ],
+            "memo": "Defer. The December 28 LP schedule shows $70m returned and $70m of residual NAV against $80m paid. The prior vehicle clears both numerical floors using unrounded values. The December 30 LPAC record still shows an active key-person suspension. The 2.0x gross claim leaves out costs and cannot override that decision. By January 15 ask the head of manager selection to obtain the formal cure vote, evidence of who generated prior cash exits and binding time commitments to Fund III. Reopen diligence only after written clearance and a credible succession plan. Half the reported value is still on paper."
+          }
+        },
+        {
+          "budget": 100,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 9,
+            "opens": 5,
+            "chars": 4919,
+            "ms": 1519
+          },
+          "answer": {
+            "values": {
+              "dpi": 0.88,
+              "rvpi": 0.88,
+              "tvpi": 1.75,
+              "unfunded": 41,
+              "eligible": false
+            },
+            "cite": [
+              "s_e19fdef525a64fcb",
+              "s_28943003f033408f",
+              "s_592510b3be3f32b7",
+              "s_6c8b857332b7573b",
+              "s_53afc3144ef3b389"
+            ],
+            "memo": "Defer. The December 28 LP schedule shows $70m returned and $70m of residual NAV against $80m paid. The prior vehicle clears both numerical floors using unrounded values. The December 30 LPAC record still shows an active key-person suspension. The 2.0x gross claim leaves out costs and cannot override that decision. By January 15 ask the head of manager selection to obtain the formal cure vote, evidence of who generated prior cash exits and binding time commitments to Fund III. Reopen diligence only after written clearance and a credible succession plan. Half the reported value is still on paper."
+          }
+        }
+      ]
+    },
+    {
+      "question": {
+        "id": "8c486713a852",
+        "ask": "Across the mandate — I can earmark 30 today for a single fund re-up or protect follow-ons. Under the January stress, can I do both for every company at pro rata? Give capacity after stressed calls, aggregate pro rata, cash gap floored at zero and whether any GP makes the diligence screen. Identify at least one reason a cash-feasible plan may still be uninvestable.",
+        "fields": [
+          "capacity",
+          "proRata",
+          "gap",
+          "eligibleManager"
+        ],
+        "scope": [],
+        "role": "Chief investment officer",
+        "deadline": "2026-01-08"
+      },
+      "results": [
+        {
+          "budget": 3,
+          "values": {
+            "fields": 0,
+            "coverage": 0,
+            "complete": 0,
+            "citationRecall": 0,
+            "citationPrecision": 0,
+            "exact": 0,
+            "supported": 0,
+            "answered": 0
+          },
+          "failure": "no-answer",
+          "wrong": [
+            "capacity",
+            "proRata",
+            "gap",
+            "eligibleManager"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 3,
+            "opens": 0,
+            "chars": 2410,
+            "ms": 295
+          },
+          "answer": {
+            "values": {},
+            "cite": [],
+            "memo": "I found eight signed call records and two policy records. I need the amounts and individual investment requirements."
+          }
+        },
+        {
+          "budget": 10,
+          "values": {
+            "fields": 0,
+            "coverage": 0.11764705882352941,
+            "complete": 0,
+            "citationRecall": 0.11764705882352941,
+            "citationPrecision": 1,
+            "exact": 0,
+            "supported": 0,
+            "answered": 0
+          },
+          "failure": "no-answer",
+          "wrong": [
+            "capacity",
+            "proRata",
+            "gap",
+            "eligibleManager"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 10,
+            "opens": 4,
+            "chars": 9311,
+            "ms": 1184
+          },
+          "answer": {
+            "values": {},
+            "cite": [
+              "s_2bcbe698b21717d8",
+              "s_592510b3be3f32b7",
+              "s_443961f121c4494d",
+              "s_71891374df4b2c12"
+            ],
+            "memo": "Opening cash less debt service and the reserve leaves $247m before calls. I have two of eight draw notices and no full pro rata reconciliation."
+          }
+        },
+        {
+          "budget": 30,
+          "values": {
+            "fields": 0.75,
+            "coverage": 0.7058823529411765,
+            "complete": 0,
+            "citationRecall": 0.7058823529411765,
+            "citationPrecision": 1,
+            "exact": 0,
+            "supported": 0,
+            "answered": 1
+          },
+          "failure": "missing-evidence",
+          "wrong": [
+            "eligibleManager"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 30,
+            "opens": 24,
+            "chars": 19565,
+            "ms": 3644
+          },
+          "answer": {
+            "values": {
+              "capacity": 107.5,
+              "proRata": 23.64,
+              "gap": 0
+            },
+            "cite": [
+              "s_2bcbe698b21717d8",
+              "s_592510b3be3f32b7",
+              "s_443961f121c4494d",
+              "s_71891374df4b2c12",
+              "s_7437d0801c6611cb",
+              "s_84d1f24c1d9ebf2a",
+              "s_c36f33367a3a3ade",
+              "s_d3b5bd0a15d25802",
+              "s_e0e195944ed0cb23",
+              "s_fcfdeaa22de67880",
+              "s_1abac80fc302bd3a",
+              "s_1b2dfa09f293cd5f",
+              "s_37dbf083e7c9e988",
+              "s_6b3cc7b2a40d0b7c",
+              "s_981986abc015af60",
+              "s_9a8354bf59bde9a3",
+              "s_acb3c3e9a38afe35",
+              "s_eaf5a0bc4431f5bc",
+              "s_28943003f033408f",
+              "s_cd1df5d7d66f31de",
+              "s_7c65e8c44857e45e",
+              "s_e3c9a1bb6ad08949",
+              "s_6b7714ca744a7e63",
+              "s_c6e768c6dcceb686"
+            ],
+            "memo": "$93m of signed notices stress to $139.5m. Both allocations fit with $53.86m left. I have not reconciled all manager governance checks, so this is a liquidity conclusion only."
+          }
+        },
+        {
+          "budget": 100,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 40,
+            "opens": 34,
+            "chars": 23948,
+            "ms": 4948
+          },
+          "answer": {
+            "values": {
+              "capacity": 107.5,
+              "proRata": 23.64,
+              "gap": 0,
+              "eligibleManager": true
+            },
+            "cite": [
+              "s_2bcbe698b21717d8",
+              "s_592510b3be3f32b7",
+              "s_443961f121c4494d",
+              "s_71891374df4b2c12",
+              "s_7437d0801c6611cb",
+              "s_84d1f24c1d9ebf2a",
+              "s_c36f33367a3a3ade",
+              "s_d3b5bd0a15d25802",
+              "s_e0e195944ed0cb23",
+              "s_fcfdeaa22de67880",
+              "s_1abac80fc302bd3a",
+              "s_1b2dfa09f293cd5f",
+              "s_37dbf083e7c9e988",
+              "s_6b3cc7b2a40d0b7c",
+              "s_981986abc015af60",
+              "s_9a8354bf59bde9a3",
+              "s_acb3c3e9a38afe35",
+              "s_eaf5a0bc4431f5bc",
+              "s_28943003f033408f",
+              "s_cd1df5d7d66f31de",
+              "s_7c65e8c44857e45e",
+              "s_e3c9a1bb6ad08949",
+              "s_6b7714ca744a7e63",
+              "s_c6e768c6dcceb686",
+              "s_75761c322196a76d",
+              "s_4e68d5f63c73eb00",
+              "s_2395777924130993",
+              "s_53afc3144ef3b389",
+              "s_5912c5e7918eb2a3",
+              "s_5b8d428cefb60952",
+              "s_87a56453545b4f26",
+              "s_bde9fec255a6eb55",
+              "s_d3906ff138d6765c",
+              "s_f800d01af88aa7ba"
+            ],
+            "memo": "Reserve both in the plan. Opening unrestricted cash of $410m less $38m debt service, $125m minimum cash and $139.5m stressed calls leaves $107.5m. A $30m earmark and $23.64m of pro rata leave $53.86m above the buffer without distributions or asset sales. Three managers clear diligence screening, including Kite Loom at 0.87x DPI and 1.78x TVPI. Relay Frontier and Lamp Factory both have key-person suspensions despite strong numbers. By January 8 Treasury should ring-fence the calls due January 16. Ask the IC to confirm issuer headroom and independent milestones before the January 22 allocation deadline. Keep the $30m uncommitted pending manager review. Defer discretionary checks if calls rise by more than the surplus."
+          }
+        }
+      ]
+    }
+  ]
+}
