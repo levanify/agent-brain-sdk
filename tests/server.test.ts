@@ -164,6 +164,11 @@ describe('an agent', () => {
     expect((await call('search', { query: 'Corvane account' })).text).toContain('by Mei <mei@acme.example>, to Nadia <nadia@acme.example>, copied to Arjun <arjun@acme.example>,');
     expect((await call('open', { id: /Corvane: added \((s_\w+)/.exec(fed)![1] })).text).toMatch(/From: Mei .*\nTo: Nadia .*\nCopied to: Arjun /);
     expect(fed).toContain('its date stays unknown');
+    // Nobody has switched organising on here, so nothing is promised.
+    expect(fed).not.toContain('in the background');
+    const noted = (await call('feed', { items: [{ key: 'note:loose', kind: 'note', title: 'Loose note', text: 'The Tidewater gate sticks.' }] })).text;
+    expect(noted).toContain('counts as written today');
+    expect(noted).not.toContain('stays unknown');
     expect((await call('search', { query: 'Tidewater code' })).text).toContain('Loose page (document, date unknown');
   });
   it('reads only what stands around a part, searches inside one document, and sees its parts under one heading', async () => {
