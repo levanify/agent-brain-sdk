@@ -164,7 +164,7 @@ Direct files are opt-in. The scope selects parents. All visible direct attachmen
 
 ## MCP consumers
 
-The readable text is preserved. In `structuredContent`, a ranked result has ordered source IDs, passage numbers and claim IDs. An inventory carries its page, total, pages, snapshot, missing warnings and per-original attachment IDs. An opened original has its version, previous and replacement IDs, parents and conversation IDs. Headers supplied by a feeder are untrusted JSON in a wrapped evidence field. Read the structured IDs instead of scanning arbitrary text for them. See [the consumer](../evals/portfolio/mcp.ts). Skill and entity pages keep their existing response shape.
+The readable text is preserved, and repeated as `text` in `structuredContent` for clients that show an agent only that. In `structuredContent`, a ranked result has ordered source IDs, passage numbers and claim IDs. An inventory carries its page, total, pages, snapshot, missing warnings and per-original attachment IDs. An opened original has its version, previous and replacement IDs, parents and conversation IDs. Headers supplied by a feeder are untrusted JSON in a wrapped evidence field. Read the structured IDs instead of scanning arbitrary text for them. See [the consumer](../evals/portfolio/mcp.ts). Skill and entity pages keep their existing response shape.
 
 ## Local OCR and spreadsheets
 
