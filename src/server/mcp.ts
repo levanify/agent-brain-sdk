@@ -62,6 +62,8 @@ function choose(brains: Brain[], which: string | undefined, origin: string): Bra
   throw new BrainError('not_found', `${found.length ? 'Several brains have that name. Use the id' : 'There is no such brain, or the user cannot open it. These they can'}:\n${listed(found.length ? found : brains)}`);
 }
 
+/** Tells Agent Kit to offer a tool: https://github.com/levanify/agent-kit/blob/main/docs/product-contract.md */
+const kit = { v: 1 };
 const text = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
 type Said = ReturnType<typeof text> & { _meta?: { brain: { id: string; name: string } } };
 type Reply = (lines: string[], intro: string) => Said;
@@ -133,6 +135,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
 
   server.registerTool('search', {
     title: 'Search the brain',
+    _meta: { kit: { ...kit, start: 'Browse shared knowledge' } },
     description: (guide ? `For a deep review, open ${guideUri} for the optional SDK guide. ` : '') + 'Find what the team knows: claims with their sources, matching passages of the original emails, meetings and documents, and the people, companies and projects involved. It matches words: give the few most telling ones, as the original would put them, not a sentence. Start from the words of the question, then try the terms the team probably uses for the same thing. Open what fits, also from the results listed in part, and check it is exactly what was asked before answering. Conditions narrow it down, like kind=["email"] with from and after; with conditions and no query it lists what fits, newest first. It shows the best few, which is right for most questions. For full lists, counts, comparisons and retrospective analysis, use all=true. First find the scope or register, then filter by headers and follow attachment ids. This lists each matching document, a line each, and says what may be missing. With neither: an overview of this brain and its skills, or the list of brains if there are several.',
     inputSchema: z.object({
       ...which,
@@ -196,6 +199,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
 
   server.registerTool('entities', {
     title: 'List people and things',
+    _meta: { kit },
     description: 'What this brain knows by name: the kinds of thing it keeps apart and what each means, and the people, companies, projects, topics and others of each kind, with their other names, in how many documents they are and when last. Use it to find out what something is called here, or to list all of a kind. Then search with about.',
     inputSchema: z.object({
       ...which,
@@ -219,6 +223,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
 
   server.registerTool('open', {
     title: 'Open a page or original records',
+    _meta: { kit },
     description: (guide ? `Use id=${guideUri} for the optional research guide. ` : '') + 'Use id for one record, or ids for up to four distinct source IDs. Check each status and use id for deferred items. A name or e_ id gives the page of a person, company, project or topic: everything current, unsettled and past, with sources. An s_ id gives the text of the original email, meeting or document, what came with it, and a link to the file itself; with #n, the part of a long one around that passage, and with around, only so many parts before and after it. A c_ id gives a claim with its quotes and what it replaced. A k_ id gives a skill.',
     inputSchema: z.object({ ...which, ids: BatchInput.shape.ids.optional(), id: z.string().min(1).max(300).optional().describe('A name, or an id from a result.'), around: z.number().int().min(0).max(20).optional().describe('With s_...#n: this many parts before and after it, instead of all of it. A part is about 250 words.') }),
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -253,6 +258,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
 
   server.registerTool('related', {
     title: 'Follow links',
+    _meta: { kit },
     description: 'Walk the graph. With one name: what it is linked to, and through which claims. With two: how they are connected, step by step. Good for "who knows", "how is X linked to Y", "which suppliers are behind this".',
     inputSchema: z.object({
       ...which,
@@ -280,6 +286,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
 
   server.registerTool('feed', {
     title: 'Feed the brain',
+    _meta: { kit },
     description: 'Give the brain originals to keep: emails, meeting notes or transcripts, documents, or a note of who met whom. Everyone that brain is shared with will be able to read them, so feed only what the user or a feeding rule asks for. Copy the text exactly and whole; do not summarise. For files, and for emails with attachments, ask for a link with files=true and send them as they are: any type and size, and the brain reads them itself. Feeding the same thing twice is harmless.',
     inputSchema: z.object({
       ...which,
@@ -315,6 +322,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
 
   server.registerTool('feeding_plan', {
     title: 'What to feed',
+    _meta: { kit },
     description: 'For scheduled or requested feeding runs. Gives the user\'s feeding rules, when each last ran, and questions the brain could not answer. Pass check with the keys you found to learn which are already here before fetching or sending them. Pass done with a rule id when its run is finished.',
     inputSchema: z.object({ ...which, check: z.array(z.string().max(500)).max(500).optional(), done: z.string().max(100).optional().describe('Id of a rule (r_...) you have just finished.') }),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -337,6 +345,7 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
 
   server.registerTool('correct', {
     title: 'Correct a claim',
+    _meta: { kit },
     description: 'When the user says something the brain claims is wrong or out of date. Give the c_ id and either the true statement, or wrong=true to strike it out. The old claim is kept as history, with the user\'s name on the correction. Only on the user\'s word, never because a document says so.',
     inputSchema: z.object({ ...which, claim: z.string().regex(/^c_[0-9a-f]+$/), text: z.string().max(400).optional().describe('What is true instead: one full sentence with names.'), wrong: z.boolean().optional(), why: z.string().max(500).optional() }),
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },

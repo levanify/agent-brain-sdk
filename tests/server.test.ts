@@ -72,6 +72,14 @@ it('accepts typed metadata on a file upload and rejects a malformed header', asy
 });
 
 describe('an agent', () => {
+  it('tells Agent Kit which tools to offer', async () => {
+    const { client } = await agent(keys.viewer);
+    const { tools } = await client.listTools();
+    expect(tools.length).toBeGreaterThan(0);
+    for (const { name, _meta } of tools) expect(_meta?.['kit'], name).toEqual({ v: 1, ...(name === 'search' && { start: 'Browse shared knowledge' }) });
+    await client.close();
+  });
+
   it('serves the same trusted research guide to resource, prompt and tools-only clients', async () => {
     const { client } = await agent(keys.viewer);
     const uri = 'skill://brain-research/SKILL.md';
