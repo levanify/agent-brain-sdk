@@ -18,3 +18,5 @@ evals/results/*-en-*
 
 # Test data that evals/pull.ts gets
 evals/data/
+
+evals/enterprise/brain.local.json

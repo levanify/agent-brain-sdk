@@ -1,0 +1,1817 @@
+{
+  "fingerprint": "7c35c28d79b0bda3a2a994a4bcb01786974d116d7bb032881f721fb32e1de8ff",
+  "arms": [
+    "rank",
+    "expand",
+    "defer"
+  ],
+  "budgets": [
+    3,
+    10,
+    30,
+    100
+  ],
+  "liveCalls": 483,
+  "stats": [
+    {
+      "policy": "rank",
+      "budget": 3,
+      "all": {
+        "n": 128,
+        "complete": 0,
+        "feasible": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 26.16,
+        "meanCalls": 3
+      },
+      "council": {
+        "n": 32,
+        "complete": 0,
+        "feasible": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 6.02,
+        "meanCalls": 3
+      },
+      "markets": {
+        "n": 96,
+        "complete": 0,
+        "feasible": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 32.88,
+        "meanCalls": 3
+      },
+      "byFamily": {
+        "origination": {
+          "n": 14,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 15.5,
+          "meanCalls": 3
+        },
+        "thesis": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 25,
+          "meanCalls": 3
+        },
+        "leadership": {
+          "n": 12,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 25.26,
+          "meanCalls": 3
+        },
+        "operations": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 25,
+          "meanCalls": 3
+        },
+        "follow-on": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 14.88,
+          "meanCalls": 3
+        },
+        "strategy": {
+          "n": 5,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 3.71,
+          "meanCalls": 3
+        },
+        "allocation": {
+          "n": 11,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 21.45,
+          "meanCalls": 3
+        },
+        "liquidity": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 39.41,
+          "meanCalls": 3
+        },
+        "public": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 42.22,
+          "meanCalls": 3
+        },
+        "funds": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 32.59,
+          "meanCalls": 3
+        },
+        "risk": {
+          "n": 9,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 32.1,
+          "meanCalls": 3
+        },
+        "relationships": {
+          "n": 13,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 33.4,
+          "meanCalls": 3
+        },
+        "co-invest": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 20,
+          "meanCalls": 3
+        }
+      }
+    },
+    {
+      "policy": "rank",
+      "budget": 10,
+      "all": {
+        "n": 128,
+        "complete": 18,
+        "feasible": 107,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 56.07,
+        "meanCalls": 10
+      },
+      "council": {
+        "n": 32,
+        "complete": 0,
+        "feasible": 11,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 27.1,
+        "meanCalls": 10
+      },
+      "markets": {
+        "n": 96,
+        "complete": 18,
+        "feasible": 96,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 65.73,
+        "meanCalls": 10
+      },
+      "byFamily": {
+        "origination": {
+          "n": 14,
+          "complete": 0,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 39.78,
+          "meanCalls": 10
+        },
+        "thesis": {
+          "n": 8,
+          "complete": 2,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 77.5,
+          "meanCalls": 10
+        },
+        "leadership": {
+          "n": 12,
+          "complete": 0,
+          "feasible": 11,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 54,
+          "meanCalls": 10
+        },
+        "operations": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 43.75,
+          "meanCalls": 10
+        },
+        "follow-on": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 53.86,
+          "meanCalls": 10
+        },
+        "strategy": {
+          "n": 5,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 18.75,
+          "meanCalls": 10
+        },
+        "allocation": {
+          "n": 11,
+          "complete": 0,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 61,
+          "meanCalls": 10
+        },
+        "liquidity": {
+          "n": 10,
+          "complete": 8,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 90.27,
+          "meanCalls": 10
+        },
+        "public": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 67.78,
+          "meanCalls": 10
+        },
+        "funds": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 68.12,
+          "meanCalls": 10
+        },
+        "risk": {
+          "n": 9,
+          "complete": 0,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 35.8,
+          "meanCalls": 10
+        },
+        "relationships": {
+          "n": 13,
+          "complete": 8,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 70.39,
+          "meanCalls": 10
+        },
+        "co-invest": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 25,
+          "meanCalls": 10
+        }
+      }
+    },
+    {
+      "policy": "rank",
+      "budget": 30,
+      "all": {
+        "n": 128,
+        "complete": 70,
+        "feasible": 123,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 82.67,
+        "meanCalls": 30
+      },
+      "council": {
+        "n": 32,
+        "complete": 5,
+        "feasible": 27,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 57.78,
+        "meanCalls": 30
+      },
+      "markets": {
+        "n": 96,
+        "complete": 65,
+        "feasible": 96,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 90.96,
+        "meanCalls": 30
+      },
+      "byFamily": {
+        "origination": {
+          "n": 14,
+          "complete": 8,
+          "feasible": 14,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 77.36,
+          "meanCalls": 30
+        },
+        "thesis": {
+          "n": 8,
+          "complete": 8,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 100,
+          "meanCalls": 30
+        },
+        "leadership": {
+          "n": 12,
+          "complete": 9,
+          "feasible": 12,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 89.38,
+          "meanCalls": 30
+        },
+        "operations": {
+          "n": 8,
+          "complete": 8,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 100,
+          "meanCalls": 30
+        },
+        "follow-on": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 74.45,
+          "meanCalls": 30
+        },
+        "strategy": {
+          "n": 5,
+          "complete": 0,
+          "feasible": 3,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 45.4,
+          "meanCalls": 30
+        },
+        "allocation": {
+          "n": 11,
+          "complete": 0,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 67.32,
+          "meanCalls": 30
+        },
+        "liquidity": {
+          "n": 10,
+          "complete": 9,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 96.8,
+          "meanCalls": 30
+        },
+        "public": {
+          "n": 10,
+          "complete": 9,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 97.78,
+          "meanCalls": 30
+        },
+        "funds": {
+          "n": 10,
+          "complete": 9,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 95.29,
+          "meanCalls": 30
+        },
+        "risk": {
+          "n": 9,
+          "complete": 2,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 74.07,
+          "meanCalls": 30
+        },
+        "relationships": {
+          "n": 13,
+          "complete": 8,
+          "feasible": 12,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 82.19,
+          "meanCalls": 30
+        },
+        "co-invest": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 60,
+          "meanCalls": 30
+        }
+      }
+    },
+    {
+      "policy": "rank",
+      "budget": 100,
+      "all": {
+        "n": 128,
+        "complete": 73,
+        "feasible": 128,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 84.92,
+        "meanCalls": 43.74
+      },
+      "council": {
+        "n": 32,
+        "complete": 6,
+        "feasible": 32,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 64.05,
+        "meanCalls": 43.63
+      },
+      "markets": {
+        "n": 96,
+        "complete": 67,
+        "feasible": 96,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 91.87,
+        "meanCalls": 43.78
+      },
+      "byFamily": {
+        "origination": {
+          "n": 14,
+          "complete": 8,
+          "feasible": 14,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 78.94,
+          "meanCalls": 40.5
+        },
+        "thesis": {
+          "n": 8,
+          "complete": 8,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 100,
+          "meanCalls": 42.75
+        },
+        "leadership": {
+          "n": 12,
+          "complete": 9,
+          "feasible": 12,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 95.62,
+          "meanCalls": 42.25
+        },
+        "operations": {
+          "n": 8,
+          "complete": 8,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 100,
+          "meanCalls": 44.38
+        },
+        "follow-on": {
+          "n": 10,
+          "complete": 1,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 77.3,
+          "meanCalls": 42.8
+        },
+        "strategy": {
+          "n": 5,
+          "complete": 0,
+          "feasible": 5,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 55.34,
+          "meanCalls": 43.6
+        },
+        "allocation": {
+          "n": 11,
+          "complete": 0,
+          "feasible": 11,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 67.86,
+          "meanCalls": 43.18
+        },
+        "liquidity": {
+          "n": 10,
+          "complete": 9,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 96.8,
+          "meanCalls": 47.1
+        },
+        "public": {
+          "n": 10,
+          "complete": 10,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 100,
+          "meanCalls": 46
+        },
+        "funds": {
+          "n": 10,
+          "complete": 9,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 95.29,
+          "meanCalls": 47
+        },
+        "risk": {
+          "n": 9,
+          "complete": 3,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 77.78,
+          "meanCalls": 42.44
+        },
+        "relationships": {
+          "n": 13,
+          "complete": 8,
+          "feasible": 13,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 83.07,
+          "meanCalls": 44
+        },
+        "co-invest": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 65,
+          "meanCalls": 44
+        }
+      }
+    },
+    {
+      "policy": "expand",
+      "budget": 3,
+      "all": {
+        "n": 128,
+        "complete": 0,
+        "feasible": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 26.16,
+        "meanCalls": 3
+      },
+      "council": {
+        "n": 32,
+        "complete": 0,
+        "feasible": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 6.02,
+        "meanCalls": 3
+      },
+      "markets": {
+        "n": 96,
+        "complete": 0,
+        "feasible": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 32.88,
+        "meanCalls": 3
+      },
+      "byFamily": {
+        "origination": {
+          "n": 14,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 15.5,
+          "meanCalls": 3
+        },
+        "thesis": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 25,
+          "meanCalls": 3
+        },
+        "leadership": {
+          "n": 12,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 25.26,
+          "meanCalls": 3
+        },
+        "operations": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 25,
+          "meanCalls": 3
+        },
+        "follow-on": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 14.88,
+          "meanCalls": 3
+        },
+        "strategy": {
+          "n": 5,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 3.71,
+          "meanCalls": 3
+        },
+        "allocation": {
+          "n": 11,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 21.45,
+          "meanCalls": 3
+        },
+        "liquidity": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 39.41,
+          "meanCalls": 3
+        },
+        "public": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 42.22,
+          "meanCalls": 3
+        },
+        "funds": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 32.59,
+          "meanCalls": 3
+        },
+        "risk": {
+          "n": 9,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 32.1,
+          "meanCalls": 3
+        },
+        "relationships": {
+          "n": 13,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 33.4,
+          "meanCalls": 3
+        },
+        "co-invest": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 20,
+          "meanCalls": 3
+        }
+      }
+    },
+    {
+      "policy": "expand",
+      "budget": 10,
+      "all": {
+        "n": 128,
+        "complete": 18,
+        "feasible": 107,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 56.07,
+        "meanCalls": 10
+      },
+      "council": {
+        "n": 32,
+        "complete": 0,
+        "feasible": 11,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 27.1,
+        "meanCalls": 10
+      },
+      "markets": {
+        "n": 96,
+        "complete": 18,
+        "feasible": 96,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 65.73,
+        "meanCalls": 10
+      },
+      "byFamily": {
+        "origination": {
+          "n": 14,
+          "complete": 0,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 39.78,
+          "meanCalls": 10
+        },
+        "thesis": {
+          "n": 8,
+          "complete": 2,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 77.5,
+          "meanCalls": 10
+        },
+        "leadership": {
+          "n": 12,
+          "complete": 0,
+          "feasible": 11,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 54,
+          "meanCalls": 10
+        },
+        "operations": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 43.75,
+          "meanCalls": 10
+        },
+        "follow-on": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 53.86,
+          "meanCalls": 10
+        },
+        "strategy": {
+          "n": 5,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 18.75,
+          "meanCalls": 10
+        },
+        "allocation": {
+          "n": 11,
+          "complete": 0,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 61,
+          "meanCalls": 10
+        },
+        "liquidity": {
+          "n": 10,
+          "complete": 8,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 90.27,
+          "meanCalls": 10
+        },
+        "public": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 67.78,
+          "meanCalls": 10
+        },
+        "funds": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 68.12,
+          "meanCalls": 10
+        },
+        "risk": {
+          "n": 9,
+          "complete": 0,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 35.8,
+          "meanCalls": 10
+        },
+        "relationships": {
+          "n": 13,
+          "complete": 8,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 70.39,
+          "meanCalls": 10
+        },
+        "co-invest": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 25,
+          "meanCalls": 10
+        }
+      }
+    },
+    {
+      "policy": "expand",
+      "budget": 30,
+      "all": {
+        "n": 128,
+        "complete": 39,
+        "feasible": 123,
+        "up": 1,
+        "down": 32,
+        "evidencePct": 73.65,
+        "meanCalls": 30
+      },
+      "council": {
+        "n": 32,
+        "complete": 1,
+        "feasible": 27,
+        "up": 0,
+        "down": 4,
+        "evidencePct": 42.93,
+        "meanCalls": 30
+      },
+      "markets": {
+        "n": 96,
+        "complete": 38,
+        "feasible": 96,
+        "up": 1,
+        "down": 28,
+        "evidencePct": 83.89,
+        "meanCalls": 30
+      },
+      "byFamily": {
+        "origination": {
+          "n": 14,
+          "complete": 0,
+          "feasible": 14,
+          "up": 0,
+          "down": 8,
+          "evidencePct": 61.62,
+          "meanCalls": 30
+        },
+        "thesis": {
+          "n": 8,
+          "complete": 5,
+          "feasible": 8,
+          "up": 0,
+          "down": 3,
+          "evidencePct": 87.5,
+          "meanCalls": 30
+        },
+        "leadership": {
+          "n": 12,
+          "complete": 8,
+          "feasible": 12,
+          "up": 0,
+          "down": 1,
+          "evidencePct": 84.35,
+          "meanCalls": 30
+        },
+        "operations": {
+          "n": 8,
+          "complete": 8,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 100,
+          "meanCalls": 30
+        },
+        "follow-on": {
+          "n": 10,
+          "complete": 1,
+          "feasible": 9,
+          "up": 1,
+          "down": 0,
+          "evidencePct": 74.56,
+          "meanCalls": 30
+        },
+        "strategy": {
+          "n": 5,
+          "complete": 0,
+          "feasible": 3,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 36.18,
+          "meanCalls": 30
+        },
+        "allocation": {
+          "n": 11,
+          "complete": 0,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 66.17,
+          "meanCalls": 30
+        },
+        "liquidity": {
+          "n": 10,
+          "complete": 9,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 95.2,
+          "meanCalls": 30
+        },
+        "public": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 10,
+          "up": 0,
+          "down": 9,
+          "evidencePct": 67.78,
+          "meanCalls": 30
+        },
+        "funds": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 10,
+          "up": 0,
+          "down": 9,
+          "evidencePct": 68.12,
+          "meanCalls": 30
+        },
+        "risk": {
+          "n": 9,
+          "complete": 0,
+          "feasible": 9,
+          "up": 0,
+          "down": 2,
+          "evidencePct": 69.14,
+          "meanCalls": 30
+        },
+        "relationships": {
+          "n": 13,
+          "complete": 8,
+          "feasible": 12,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 75.74,
+          "meanCalls": 30
+        },
+        "co-invest": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 60,
+          "meanCalls": 30
+        }
+      }
+    },
+    {
+      "policy": "expand",
+      "budget": 100,
+      "all": {
+        "n": 128,
+        "complete": 93,
+        "feasible": 128,
+        "up": 33,
+        "down": 13,
+        "evidencePct": 90.93,
+        "meanCalls": 100
+      },
+      "council": {
+        "n": 32,
+        "complete": 6,
+        "feasible": 32,
+        "up": 4,
+        "down": 4,
+        "evidencePct": 70.61,
+        "meanCalls": 100
+      },
+      "markets": {
+        "n": 96,
+        "complete": 87,
+        "feasible": 96,
+        "up": 29,
+        "down": 9,
+        "evidencePct": 97.71,
+        "meanCalls": 100
+      },
+      "byFamily": {
+        "origination": {
+          "n": 14,
+          "complete": 10,
+          "feasible": 14,
+          "up": 2,
+          "down": 0,
+          "evidencePct": 91.69,
+          "meanCalls": 100
+        },
+        "thesis": {
+          "n": 8,
+          "complete": 7,
+          "feasible": 8,
+          "up": 0,
+          "down": 1,
+          "evidencePct": 97.5,
+          "meanCalls": 100
+        },
+        "leadership": {
+          "n": 12,
+          "complete": 9,
+          "feasible": 12,
+          "up": 1,
+          "down": 1,
+          "evidencePct": 94.43,
+          "meanCalls": 100
+        },
+        "operations": {
+          "n": 8,
+          "complete": 8,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 100,
+          "meanCalls": 100
+        },
+        "follow-on": {
+          "n": 10,
+          "complete": 8,
+          "feasible": 10,
+          "up": 7,
+          "down": 0,
+          "evidencePct": 92.81,
+          "meanCalls": 100
+        },
+        "strategy": {
+          "n": 5,
+          "complete": 0,
+          "feasible": 5,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 59.33,
+          "meanCalls": 100
+        },
+        "allocation": {
+          "n": 11,
+          "complete": 8,
+          "feasible": 11,
+          "up": 8,
+          "down": 0,
+          "evidencePct": 89.78,
+          "meanCalls": 100
+        },
+        "liquidity": {
+          "n": 10,
+          "complete": 9,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 96.8,
+          "meanCalls": 100
+        },
+        "public": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 10,
+          "up": 0,
+          "down": 10,
+          "evidencePct": 67.78,
+          "meanCalls": 100
+        },
+        "funds": {
+          "n": 10,
+          "complete": 8,
+          "feasible": 10,
+          "up": 0,
+          "down": 1,
+          "evidencePct": 96.32,
+          "meanCalls": 100
+        },
+        "risk": {
+          "n": 9,
+          "complete": 9,
+          "feasible": 9,
+          "up": 6,
+          "down": 0,
+          "evidencePct": 100,
+          "meanCalls": 100
+        },
+        "relationships": {
+          "n": 13,
+          "complete": 9,
+          "feasible": 13,
+          "up": 1,
+          "down": 0,
+          "evidencePct": 86.27,
+          "meanCalls": 100
+        },
+        "co-invest": {
+          "n": 8,
+          "complete": 8,
+          "feasible": 8,
+          "up": 8,
+          "down": 0,
+          "evidencePct": 100,
+          "meanCalls": 100
+        }
+      }
+    },
+    {
+      "policy": "defer",
+      "budget": 3,
+      "all": {
+        "n": 128,
+        "complete": 0,
+        "feasible": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 26.16,
+        "meanCalls": 3
+      },
+      "council": {
+        "n": 32,
+        "complete": 0,
+        "feasible": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 6.02,
+        "meanCalls": 3
+      },
+      "markets": {
+        "n": 96,
+        "complete": 0,
+        "feasible": 0,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 32.88,
+        "meanCalls": 3
+      },
+      "byFamily": {
+        "origination": {
+          "n": 14,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 15.5,
+          "meanCalls": 3
+        },
+        "thesis": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 25,
+          "meanCalls": 3
+        },
+        "leadership": {
+          "n": 12,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 25.26,
+          "meanCalls": 3
+        },
+        "operations": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 25,
+          "meanCalls": 3
+        },
+        "follow-on": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 14.88,
+          "meanCalls": 3
+        },
+        "strategy": {
+          "n": 5,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 3.71,
+          "meanCalls": 3
+        },
+        "allocation": {
+          "n": 11,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 21.45,
+          "meanCalls": 3
+        },
+        "liquidity": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 39.41,
+          "meanCalls": 3
+        },
+        "public": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 42.22,
+          "meanCalls": 3
+        },
+        "funds": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 32.59,
+          "meanCalls": 3
+        },
+        "risk": {
+          "n": 9,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 32.1,
+          "meanCalls": 3
+        },
+        "relationships": {
+          "n": 13,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 33.4,
+          "meanCalls": 3
+        },
+        "co-invest": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 20,
+          "meanCalls": 3
+        }
+      }
+    },
+    {
+      "policy": "defer",
+      "budget": 10,
+      "all": {
+        "n": 128,
+        "complete": 18,
+        "feasible": 107,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 56.07,
+        "meanCalls": 10
+      },
+      "council": {
+        "n": 32,
+        "complete": 0,
+        "feasible": 11,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 27.1,
+        "meanCalls": 10
+      },
+      "markets": {
+        "n": 96,
+        "complete": 18,
+        "feasible": 96,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 65.73,
+        "meanCalls": 10
+      },
+      "byFamily": {
+        "origination": {
+          "n": 14,
+          "complete": 0,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 39.78,
+          "meanCalls": 10
+        },
+        "thesis": {
+          "n": 8,
+          "complete": 2,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 77.5,
+          "meanCalls": 10
+        },
+        "leadership": {
+          "n": 12,
+          "complete": 0,
+          "feasible": 11,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 54,
+          "meanCalls": 10
+        },
+        "operations": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 43.75,
+          "meanCalls": 10
+        },
+        "follow-on": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 53.86,
+          "meanCalls": 10
+        },
+        "strategy": {
+          "n": 5,
+          "complete": 0,
+          "feasible": 0,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 18.75,
+          "meanCalls": 10
+        },
+        "allocation": {
+          "n": 11,
+          "complete": 0,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 61,
+          "meanCalls": 10
+        },
+        "liquidity": {
+          "n": 10,
+          "complete": 8,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 90.27,
+          "meanCalls": 10
+        },
+        "public": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 67.78,
+          "meanCalls": 10
+        },
+        "funds": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 68.12,
+          "meanCalls": 10
+        },
+        "risk": {
+          "n": 9,
+          "complete": 0,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 35.8,
+          "meanCalls": 10
+        },
+        "relationships": {
+          "n": 13,
+          "complete": 8,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 70.39,
+          "meanCalls": 10
+        },
+        "co-invest": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 25,
+          "meanCalls": 10
+        }
+      }
+    },
+    {
+      "policy": "defer",
+      "budget": 30,
+      "all": {
+        "n": 128,
+        "complete": 70,
+        "feasible": 123,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 82.67,
+        "meanCalls": 30
+      },
+      "council": {
+        "n": 32,
+        "complete": 5,
+        "feasible": 27,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 57.78,
+        "meanCalls": 30
+      },
+      "markets": {
+        "n": 96,
+        "complete": 65,
+        "feasible": 96,
+        "up": 0,
+        "down": 0,
+        "evidencePct": 90.96,
+        "meanCalls": 30
+      },
+      "byFamily": {
+        "origination": {
+          "n": 14,
+          "complete": 8,
+          "feasible": 14,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 77.36,
+          "meanCalls": 30
+        },
+        "thesis": {
+          "n": 8,
+          "complete": 8,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 100,
+          "meanCalls": 30
+        },
+        "leadership": {
+          "n": 12,
+          "complete": 9,
+          "feasible": 12,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 89.38,
+          "meanCalls": 30
+        },
+        "operations": {
+          "n": 8,
+          "complete": 8,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 100,
+          "meanCalls": 30
+        },
+        "follow-on": {
+          "n": 10,
+          "complete": 0,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 74.45,
+          "meanCalls": 30
+        },
+        "strategy": {
+          "n": 5,
+          "complete": 0,
+          "feasible": 3,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 45.4,
+          "meanCalls": 30
+        },
+        "allocation": {
+          "n": 11,
+          "complete": 0,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 67.32,
+          "meanCalls": 30
+        },
+        "liquidity": {
+          "n": 10,
+          "complete": 9,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 96.8,
+          "meanCalls": 30
+        },
+        "public": {
+          "n": 10,
+          "complete": 9,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 97.78,
+          "meanCalls": 30
+        },
+        "funds": {
+          "n": 10,
+          "complete": 9,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 95.29,
+          "meanCalls": 30
+        },
+        "risk": {
+          "n": 9,
+          "complete": 2,
+          "feasible": 9,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 74.07,
+          "meanCalls": 30
+        },
+        "relationships": {
+          "n": 13,
+          "complete": 8,
+          "feasible": 12,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 82.19,
+          "meanCalls": 30
+        },
+        "co-invest": {
+          "n": 8,
+          "complete": 0,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 60,
+          "meanCalls": 30
+        }
+      }
+    },
+    {
+      "policy": "defer",
+      "budget": 100,
+      "all": {
+        "n": 128,
+        "complete": 105,
+        "feasible": 128,
+        "up": 32,
+        "down": 0,
+        "evidencePct": 93.25,
+        "meanCalls": 100
+      },
+      "council": {
+        "n": 32,
+        "complete": 9,
+        "feasible": 32,
+        "up": 3,
+        "down": 0,
+        "evidencePct": 73.02,
+        "meanCalls": 100
+      },
+      "markets": {
+        "n": 96,
+        "complete": 96,
+        "feasible": 96,
+        "up": 29,
+        "down": 0,
+        "evidencePct": 100,
+        "meanCalls": 100
+      },
+      "byFamily": {
+        "origination": {
+          "n": 14,
+          "complete": 9,
+          "feasible": 14,
+          "up": 1,
+          "down": 0,
+          "evidencePct": 85.81,
+          "meanCalls": 100
+        },
+        "thesis": {
+          "n": 8,
+          "complete": 8,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 100,
+          "meanCalls": 100
+        },
+        "leadership": {
+          "n": 12,
+          "complete": 10,
+          "feasible": 12,
+          "up": 1,
+          "down": 0,
+          "evidencePct": 98.32,
+          "meanCalls": 100
+        },
+        "operations": {
+          "n": 8,
+          "complete": 8,
+          "feasible": 8,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 100,
+          "meanCalls": 100
+        },
+        "follow-on": {
+          "n": 10,
+          "complete": 8,
+          "feasible": 10,
+          "up": 7,
+          "down": 0,
+          "evidencePct": 93.77,
+          "meanCalls": 100
+        },
+        "strategy": {
+          "n": 5,
+          "complete": 0,
+          "feasible": 5,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 58.68,
+          "meanCalls": 100
+        },
+        "allocation": {
+          "n": 11,
+          "complete": 8,
+          "feasible": 11,
+          "up": 8,
+          "down": 0,
+          "evidencePct": 89.52,
+          "meanCalls": 100
+        },
+        "liquidity": {
+          "n": 10,
+          "complete": 9,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 96.8,
+          "meanCalls": 100
+        },
+        "public": {
+          "n": 10,
+          "complete": 10,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 100,
+          "meanCalls": 100
+        },
+        "funds": {
+          "n": 10,
+          "complete": 9,
+          "feasible": 10,
+          "up": 0,
+          "down": 0,
+          "evidencePct": 95.29,
+          "meanCalls": 100
+        },
+        "risk": {
+          "n": 9,
+          "complete": 9,
+          "feasible": 9,
+          "up": 6,
+          "down": 0,
+          "evidencePct": 100,
+          "meanCalls": 100
+        },
+        "relationships": {
+          "n": 13,
+          "complete": 9,
+          "feasible": 13,
+          "up": 1,
+          "down": 0,
+          "evidencePct": 86.06,
+          "meanCalls": 100
+        },
+        "co-invest": {
+          "n": 8,
+          "complete": 8,
+          "feasible": 8,
+          "up": 8,
+          "down": 0,
+          "evidencePct": 100,
+          "meanCalls": 100
+        }
+      }
+    }
+  ]
+}

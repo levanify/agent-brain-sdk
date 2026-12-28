@@ -120,7 +120,9 @@ Open the **Agents** page here. It has the command for Claude Code, Codex and the
 
 ## Connect an agent
 
-The Agents page and `agent-brain connect` give the exact command for Claude Code, Codex, Antigravity and the Claude Agent SDK. With Agent Access the agent opens a page where you sign in and choose what it may do: read only, or feed as well, and for which organisation. With an owner key it gets a key of its own. The [plugin](plugin) adds two skills, `ask-brain` and `feed-brain`.
+The Agents page and `agent-brain connect` give the exact command for Claude Code, Codex, Antigravity and the Claude Agent SDK. With Agent Access the agent opens a page where you sign in and choose what it may do: read only, or feed as well, and for which organisation. With an owner key it gets a key of its own. The [plugin](plugin) adds `ask-brain`, `feed-brain` and [`brain-research`](plugin/skills/brain-research/SKILL.md). The MCP server also serves the research guide on demand through skills, resources, prompts and the existing open tool. See the [portable research guide and evaluation](evals/intelligence/README.md).
+
+For questions about what someone did next, [search by exact author, mailbox or speaker](docs/analysis.md#follow-a-person-into-later-records) and list the originals oldest first. Verify the dates against the messages. The [identity and chronology study](evals/intelligence/IDENTITY.md) measures how well this works and where it fails.
 
 An agent opens the brains its person can open, and says which one it means when there are several. It never does more than ask, feed and correct, even for an owner.
 
@@ -251,7 +253,15 @@ docker compose up -d
 
 Then sign in and create the first brain in the dashboard. It listens on 127.0.0.1 only. Put a proxy with TLS in front. Back up the `db` volume, and the `home` volume, which holds the original files unless they are in S3.
 
+## Reviewing an archive
+
+For questions across teams, use the [research workspace and batched open](docs/analysis.md#research-across-teams). The [evaluation report](evals/institution/RESEARCH.md) includes keyless comparisons and a decision-review protocol.
+
+See [email filters and portfolio analysis](docs/analysis.md) for exact mailboxes, To and CC, attachment lookup, custom fields, effective dates, paged inventories, local OCR and reusable analysis templates. The [review benchmark](evals/review/README.md) exercises the MCP tools without model keys.
+
 ## How well does it work
+
+See the [keyless MCP evaluation and synthetic fund reviews](evals/portfolio/README.md) and [the email, portfolio and retrieval results](docs/experiments.md#16-can-the-reader-account-for-every-record). For public data downloads and paired retrieval comparisons, see the [evaluation report](evals/scorecard/README.md). For portfolio reviews, decisions and cited long-form answers, see the [synthesis benchmark](evals/synthesis/README.md), [worked investment memo](evals/synthesis/example.md) and [design study](docs/brain-design-study.md).
 
 The same agent (Claude Sonnet) answered 20 questions about a made-up team: lookups, changes, renames, two people with one name, several-step questions, things nobody knows and a planted fake email. "Files" means it read the original files itself.
 

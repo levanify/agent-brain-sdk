@@ -19,7 +19,7 @@
  *
  * `dev` is for trying things out, `test` for the end: other deals, funds, companies and people.
  */
-import { appendFile, mkdir, readFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { Brain, createBrain, openDb, type FeedInput } from '../../src/index.js';
 import { ask, each, mark } from '../agent.js';
 import { bench, idsOf, openAs, serveTo } from '../bench.js';
@@ -143,7 +143,21 @@ const brainFor = (q: Question): string => ownerOf(q.story)?.name ?? FIRM;
 
 const [step, ...args] = process.argv.slice(2);
 await mkdir(runs, { recursive: true });
-if (step === 'plan') {
+if (step === 'fixtures') {
+  // Normalized retrieval inputs, keeping the four personal scopes separate.
+  const texts = await finished();
+  for (const [i, story] of ['shared', ...STAFF].entries()) {
+    const name = story === 'shared' ? FIRM : ownerOf(story)!.name;
+    const docs = story === 'shared' ? world.docs.filter(d => !ownerOf(d.story)) : mailbox(story);
+    const fixture = {
+      docs: docs.map((d) => ({ key: d.id, kind: d.kind, title: d.title, author: d.author, people: d.people, at: d.at, text: texts.get(d.id)! })),
+      questions: world.questions.filter((q) => brainFor(q) === name && q.type !== 'absent').map((q) => ({
+        id: q.id, kind: q.type, group: q.story, query: q.ask, gold: q.docs, part: partOf(q),
+      })),
+    };
+    await writeFile(new URL('fixture' + i + '.json', runs), JSON.stringify(fixture), { flag:'wx' });
+  }
+} else if (step === 'plan') {
   const count = (rows: string[]) => [...Map.groupBy(rows, (r) => r)].map(([k, v]) => `${k} ${v.length}`).join(', ');
   console.log(`${world.docs.length} documents: ${count(world.docs.map((d) => (d.story === 'noise' ? 'noise' : d.story === 'chatter' ? 'chatter' : d.text ? 'laid out' : 'written')))}`);
   for (const part of ['dev', 'test']) console.log(`${part}: ${questions(part).length} questions: ${count(questions(part).map((q) => q.type))}`);

@@ -198,10 +198,22 @@ export function passages(text: string, max = PASSAGE_CHARS): Passage[] {
       trail[h[1]!.length - 1] = oneLine(h[2]!, 120);
       heading = trail.filter(Boolean).join(' > ');
     }
+    // Keep a long table's column labels and units available with a hit in a later row.
+    // The header is context only. Never insert artificial rows into the original text.
+    const prior = heading;
+    if (block.length > max && block.includes('|')) {
+      const line = block.indexOf('\n');
+      const first = block.slice(0, line);
+      if (line > 0 && first.includes('|') && /^\s*\|?\s*:?-{3,}:?\s*\|/.test(block.slice(line + 1, line + 241))) {
+        flush();
+        heading = [prior, oneLine(first, 240)].filter(Boolean).join(' > ');
+      }
+    }
     for (const piece of pieces(block, max)) {
       if (held && held.length + piece.length + 2 > max) flush();
       held += (held ? '\n\n' : '') + piece;
     }
+    if (heading !== prior) { flush(); heading = prior; }
   }
   flush();
   return out;

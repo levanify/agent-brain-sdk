@@ -1,0 +1,10 @@
+2000 sources, 5000 entities, 20000 claims, filled in 100 s
+search, common words         median 1242 ms, slowest 1381 ms
+search, a name               median 1201 ms, slowest 1662 ms
+open a page                  median 165 ms, slowest 286 ms
+related, 2 steps             median 122 ms, slowest 287 ms
+path between two             median 130 ms, slowest 328 ms
+overview                     median 270 ms, slowest 450 ms
+map                          median 1571 ms, slowest 2297 ms
+list of entities             median 1962 ms, slowest 2940 ms
+review                       median 26 ms, slowest 49 ms

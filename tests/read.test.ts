@@ -1,3 +1,4 @@
+import { utils, write } from '@e965/xlsx';
 import { readFile } from 'node:fs/promises';
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
@@ -8,6 +9,15 @@ const corpus = (f: string) => readFile(new URL(`../evals/corpus/${f}`, import.me
 const bytes = (s: string) => strToU8(s);
 
 describe('reading files', () => {
+  it('shows a formula and its cell independently from its cached value', async () => {
+    const wb = utils.book_new();
+    const ws = utils.aoa_to_sheet([['Forecast', 'Actual', 'Miss'], [8, 3, 5]]);
+    ws.C2 = { v: 5, t: 'n', f: 'A2-B2' };
+    utils.book_append_sheet(wb, ws, 'Audit');
+    const result = await readFileAs('audit.xlsx', new Uint8Array(write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer));
+    expect(result.text).toContain('Miss: 5');
+    expect(result.text).toContain('C2 =A2-B2');
+  });
   it('reads an email, keyed by its message id', async () => {
     const m = await readFileAs('x/01-kestrel-intro.eml', await corpus('01-kestrel-intro.eml'));
     expect(m).toMatchObject({ kind: 'email', key: 'mail:k1@kestrel-robotics.example', title: 'Kestrel Robotics intro', author: 'Priya Nair <priya@kestrel-robotics.example>' });

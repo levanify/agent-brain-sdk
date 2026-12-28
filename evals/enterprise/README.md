@@ -85,6 +85,8 @@ Changes since then are tried on [three more benchmarks](../more/README.md) too.
 
 ## Run it again
 
+For a pinned download and conversion to JSONL, follow the [company-scale evaluation instructions](../scorecard/README.md#run-at-company-scale). The [paired answer comparison](../scorecard/README.md#compare-end-to-end-answers) also works on saved marks.
+
 Needs Docker, about 20 GB of disk and an hour or two of loading. Get the documents and questions from the benchmark's page, and split the documents into files of one JSON object a line (`doc_id`, `source_type`, `title`, `content`).
 
 ```bash
@@ -107,3 +109,18 @@ pnpm tsx evals/enterprise/judge.ts questions.jsonl dev evals/enterprise/runs/min
 ```
 
 Tune on `dev`. Score `test` once, or it stops meaning anything. Scores per question are in [results.json](results.json).
+
+## Small loader check
+
+If a disposable server cannot fit the entire index, [subset.py](subset.py) constructs a diagnostic from the first 4,000 records plus every reference document outside that prefix. The prefix in this release contains only Confluence pages. **Selection uses the answer key.** This tests loading and retrieval plumbing on an easier collection. It cannot measure company-wide search or be compared to published recall. Never mix this database with a full run.
+
+After running prepare.py, use a fresh disposable database and the container name above. Set D to the directory containing the export. Run this in a fresh checkout without an existing local benchmark state file.
+
+```bash
+python evals/enterprise/subset.py "$D"
+pnpm tsx evals/enterprise/load.ts init "$DB"
+pnpm tsx evals/enterprise/load.ts shard "$DB" "$D/pilot.jsonl"
+pnpm tsx evals/enterprise/load.ts shard "$DB" "$D/refs.jsonl"
+pnpm tsx evals/enterprise/load.ts finish "$DB"
+pnpm tsx evals/enterprise/recall.ts "$DB" "$D/questions.jsonl" dev
+```

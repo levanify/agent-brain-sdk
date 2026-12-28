@@ -1,0 +1,864 @@
+{
+  "description": "Evidence availability only. Means give each question equal weight. No model answers or quality scores.",
+  "runtime": {
+    "node": "v24.22.3",
+    "bun": "1.4.4"
+  },
+  "books": {
+    "Meridian Review dev": "f5dd0d722bd3f2d543be305773f40c1e723fa99d0c44eea4a573b74982543584",
+    "Economic and Regulatory Implications of the Silicon Valley Bank Collapse": "fe53c3adf0ad5a6907c2efc3caebdb5c30d3891ef38bbc1df04dc7ec6665afaf",
+    "A 30-minute phone conversation between a Salesforce sales representative and either a current, prospective, or former customer.": "7c7bae1e70ef7a531e6e71ed02f094ee96ba5219641b58ea07c68defd44dfde1"
+  },
+  "runs": {
+    "main-one": {
+      "name": "Meridian Review dev",
+      "mode": "one",
+      "titles": "original",
+      "revision": "e06f631991d2d5ddffcc58501a56f04bbeb5105c",
+      "evidenceCoverage": 48.42,
+      "availableWeight": 23.2,
+      "tasks": [
+        {
+          "id": "retrospective",
+          "sources": 9,
+          "evidenceCoverage": 23.67,
+          "availableWeight": 0,
+          "ready": []
+        },
+        {
+          "id": "redteam",
+          "sources": 11,
+          "evidenceCoverage": 13.19,
+          "availableWeight": 0,
+          "ready": []
+        },
+        {
+          "id": "next",
+          "sources": 8,
+          "evidenceCoverage": 55.9,
+          "availableWeight": 36,
+          "ready": [
+            "terms",
+            "choice"
+          ]
+        },
+        {
+          "id": "bias",
+          "sources": 21,
+          "evidenceCoverage": 68.92,
+          "availableWeight": 64,
+          "ready": [
+            "scope",
+            "unseen",
+            "follow"
+          ]
+        },
+        {
+          "id": "budget",
+          "sources": 25,
+          "evidenceCoverage": 80.43,
+          "availableWeight": 16,
+          "ready": [
+            "trial"
+          ]
+        }
+      ]
+    },
+    "main-plan": {
+      "name": "Meridian Review dev",
+      "mode": "plan",
+      "titles": "original",
+      "revision": "e06f631991d2d5ddffcc58501a56f04bbeb5105c",
+      "evidenceCoverage": 79.75,
+      "availableWeight": 31.6,
+      "tasks": [
+        {
+          "id": "retrospective",
+          "sources": 25,
+          "evidenceCoverage": 77,
+          "availableWeight": 12,
+          "ready": [
+            "scope"
+          ]
+        },
+        {
+          "id": "redteam",
+          "sources": 25,
+          "evidenceCoverage": 72.95,
+          "availableWeight": 12,
+          "ready": [
+            "scope"
+          ]
+        },
+        {
+          "id": "next",
+          "sources": 25,
+          "evidenceCoverage": 88.65,
+          "availableWeight": 54,
+          "ready": [
+            "terms",
+            "systems",
+            "choice"
+          ]
+        },
+        {
+          "id": "bias",
+          "sources": 25,
+          "evidenceCoverage": 79.42,
+          "availableWeight": 64,
+          "ready": [
+            "scope",
+            "unseen",
+            "follow"
+          ]
+        },
+        {
+          "id": "budget",
+          "sources": 25,
+          "evidenceCoverage": 80.73,
+          "availableWeight": 16,
+          "ready": [
+            "trial"
+          ]
+        }
+      ]
+    },
+    "main-blank": {
+      "name": "Meridian Review dev",
+      "mode": "plan",
+      "titles": "blank",
+      "revision": "e06f631991d2d5ddffcc58501a56f04bbeb5105c",
+      "evidenceCoverage": 66.59,
+      "availableWeight": 16.2,
+      "tasks": [
+        {
+          "id": "retrospective",
+          "sources": 25,
+          "evidenceCoverage": 64.75,
+          "availableWeight": 0,
+          "ready": []
+        },
+        {
+          "id": "redteam",
+          "sources": 25,
+          "evidenceCoverage": 57.1,
+          "availableWeight": 0,
+          "ready": []
+        },
+        {
+          "id": "next",
+          "sources": 25,
+          "evidenceCoverage": 83.15,
+          "availableWeight": 54,
+          "ready": [
+            "terms",
+            "systems",
+            "choice"
+          ]
+        },
+        {
+          "id": "bias",
+          "sources": 25,
+          "evidenceCoverage": 61.71,
+          "availableWeight": 27,
+          "ready": [
+            "follow"
+          ]
+        },
+        {
+          "id": "budget",
+          "sources": 25,
+          "evidenceCoverage": 66.23,
+          "availableWeight": 0,
+          "ready": []
+        }
+      ]
+    },
+    "claude-one": {
+      "name": "Meridian Review dev",
+      "mode": "one",
+      "titles": "original",
+      "revision": "c2ef8fbf8c8271e245043a65468e643e38ffc795",
+      "evidenceCoverage": 47.57,
+      "availableWeight": 23.2,
+      "tasks": [
+        {
+          "id": "retrospective",
+          "sources": 5,
+          "evidenceCoverage": 19.42,
+          "availableWeight": 0,
+          "ready": []
+        },
+        {
+          "id": "redteam",
+          "sources": 11,
+          "evidenceCoverage": 13.19,
+          "availableWeight": 0,
+          "ready": []
+        },
+        {
+          "id": "next",
+          "sources": 8,
+          "evidenceCoverage": 55.9,
+          "availableWeight": 36,
+          "ready": [
+            "terms",
+            "choice"
+          ]
+        },
+        {
+          "id": "bias",
+          "sources": 21,
+          "evidenceCoverage": 68.92,
+          "availableWeight": 64,
+          "ready": [
+            "scope",
+            "unseen",
+            "follow"
+          ]
+        },
+        {
+          "id": "budget",
+          "sources": 25,
+          "evidenceCoverage": 80.43,
+          "availableWeight": 16,
+          "ready": [
+            "trial"
+          ]
+        }
+      ]
+    },
+    "claude-plan": {
+      "name": "Meridian Review dev",
+      "mode": "plan",
+      "titles": "original",
+      "revision": "c2ef8fbf8c8271e245043a65468e643e38ffc795",
+      "evidenceCoverage": 79.75,
+      "availableWeight": 31.6,
+      "tasks": [
+        {
+          "id": "retrospective",
+          "sources": 25,
+          "evidenceCoverage": 77,
+          "availableWeight": 12,
+          "ready": [
+            "scope"
+          ]
+        },
+        {
+          "id": "redteam",
+          "sources": 25,
+          "evidenceCoverage": 72.95,
+          "availableWeight": 12,
+          "ready": [
+            "scope"
+          ]
+        },
+        {
+          "id": "next",
+          "sources": 25,
+          "evidenceCoverage": 88.65,
+          "availableWeight": 54,
+          "ready": [
+            "terms",
+            "systems",
+            "choice"
+          ]
+        },
+        {
+          "id": "bias",
+          "sources": 25,
+          "evidenceCoverage": 79.42,
+          "availableWeight": 64,
+          "ready": [
+            "scope",
+            "unseen",
+            "follow"
+          ]
+        },
+        {
+          "id": "budget",
+          "sources": 25,
+          "evidenceCoverage": 80.73,
+          "availableWeight": 16,
+          "ready": [
+            "trial"
+          ]
+        }
+      ]
+    },
+    "claude-scan": {
+      "name": "Meridian Review dev",
+      "mode": "scan",
+      "titles": "original",
+      "revision": "c2ef8fbf8c8271e245043a65468e643e38ffc795",
+      "evidenceCoverage": 100,
+      "availableWeight": 100,
+      "tasks": [
+        {
+          "id": "retrospective",
+          "sources": 55,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "scope",
+            "basis",
+            "ranking",
+            "challenge",
+            "sensitivity",
+            "quality",
+            "policy"
+          ]
+        },
+        {
+          "id": "redteam",
+          "sources": 55,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "scope",
+            "ranking",
+            "challenge",
+            "quality",
+            "identification",
+            "response"
+          ]
+        },
+        {
+          "id": "next",
+          "sources": 55,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "terms",
+            "renewal",
+            "systems",
+            "challenge",
+            "choice",
+            "limits"
+          ]
+        },
+        {
+          "id": "bias",
+          "sources": 55,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "scope",
+            "basis",
+            "challenge",
+            "quality",
+            "unseen",
+            "follow"
+          ]
+        },
+        {
+          "id": "budget",
+          "sources": 55,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "ranking",
+            "sensitivity",
+            "challenge",
+            "policy",
+            "priority",
+            "trial"
+          ]
+        }
+      ]
+    },
+    "svb": {
+      "name": "Economic and Regulatory Implications of the Silicon Valley Bank Collapse",
+      "mode": "one",
+      "titles": "original",
+      "revision": "e06f631991d2d5ddffcc58501a56f04bbeb5105c",
+      "evidenceCoverage": 93.97,
+      "availableWeight": 93.97,
+      "tasks": [
+        {
+          "id": "Q01",
+          "sources": 25,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05",
+            "I06"
+          ]
+        },
+        {
+          "id": "Q02",
+          "sources": 25,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05"
+          ]
+        },
+        {
+          "id": "Q03",
+          "sources": 25,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05",
+            "I06",
+            "I07",
+            "I08",
+            "I09"
+          ]
+        },
+        {
+          "id": "Q04",
+          "sources": 25,
+          "evidenceCoverage": 70,
+          "availableWeight": 70,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05",
+            "I06",
+            "I07"
+          ]
+        },
+        {
+          "id": "Q05",
+          "sources": 25,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05",
+            "I06",
+            "I07",
+            "I08"
+          ]
+        },
+        {
+          "id": "Q06",
+          "sources": 25,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05",
+            "I06",
+            "I07"
+          ]
+        },
+        {
+          "id": "Q07",
+          "sources": 25,
+          "evidenceCoverage": 85.71,
+          "availableWeight": 85.71,
+          "ready": [
+            "I01",
+            "I02",
+            "I04",
+            "I05",
+            "I06",
+            "I07"
+          ]
+        },
+        {
+          "id": "Q08",
+          "sources": 25,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05",
+            "I06",
+            "I07",
+            "I08",
+            "I09",
+            "I10"
+          ]
+        },
+        {
+          "id": "Q09",
+          "sources": 25,
+          "evidenceCoverage": 90,
+          "availableWeight": 90,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05",
+            "I07",
+            "I08",
+            "I09",
+            "I10"
+          ]
+        }
+      ]
+    },
+    "gbrain-one": {
+      "name": "Meridian Review dev",
+      "mode": "one",
+      "titles": "original",
+      "revision": "492d67b3fe30bd93819cab5095d8e7994e5d0c18",
+      "evidenceCoverage": 49.82,
+      "availableWeight": 20,
+      "tasks": [
+        {
+          "id": "retrospective",
+          "sources": 17,
+          "evidenceCoverage": 60.24,
+          "availableWeight": 0,
+          "ready": []
+        },
+        {
+          "id": "redteam",
+          "sources": 5,
+          "evidenceCoverage": 11.86,
+          "availableWeight": 0,
+          "ready": []
+        },
+        {
+          "id": "next",
+          "sources": 25,
+          "evidenceCoverage": 67,
+          "availableWeight": 36,
+          "ready": [
+            "terms",
+            "choice"
+          ]
+        },
+        {
+          "id": "bias",
+          "sources": 21,
+          "evidenceCoverage": 68.92,
+          "availableWeight": 64,
+          "ready": [
+            "scope",
+            "unseen",
+            "follow"
+          ]
+        },
+        {
+          "id": "budget",
+          "sources": 25,
+          "evidenceCoverage": 41.07,
+          "availableWeight": 0,
+          "ready": []
+        }
+      ]
+    },
+    "gbrain-plan": {
+      "name": "Meridian Review dev",
+      "mode": "plan",
+      "titles": "original",
+      "revision": "492d67b3fe30bd93819cab5095d8e7994e5d0c18",
+      "evidenceCoverage": 79.79,
+      "availableWeight": 28,
+      "tasks": [
+        {
+          "id": "retrospective",
+          "sources": 25,
+          "evidenceCoverage": 75.33,
+          "availableWeight": 12,
+          "ready": [
+            "scope"
+          ]
+        },
+        {
+          "id": "redteam",
+          "sources": 25,
+          "evidenceCoverage": 77.81,
+          "availableWeight": 12,
+          "ready": [
+            "scope"
+          ]
+        },
+        {
+          "id": "next",
+          "sources": 25,
+          "evidenceCoverage": 83.7,
+          "availableWeight": 36,
+          "ready": [
+            "terms",
+            "choice"
+          ]
+        },
+        {
+          "id": "bias",
+          "sources": 25,
+          "evidenceCoverage": 79.42,
+          "availableWeight": 64,
+          "ready": [
+            "scope",
+            "unseen",
+            "follow"
+          ]
+        },
+        {
+          "id": "budget",
+          "sources": 25,
+          "evidenceCoverage": 82.7,
+          "availableWeight": 16,
+          "ready": [
+            "trial"
+          ]
+        }
+      ]
+    },
+    "main-blank-one": {
+      "name": "Meridian Review dev",
+      "mode": "one",
+      "titles": "blank",
+      "revision": "e06f631991d2d5ddffcc58501a56f04bbeb5105c",
+      "evidenceCoverage": 53.04,
+      "availableWeight": 23.2,
+      "tasks": [
+        {
+          "id": "retrospective",
+          "sources": 15,
+          "evidenceCoverage": 46.77,
+          "availableWeight": 0,
+          "ready": []
+        },
+        {
+          "id": "redteam",
+          "sources": 11,
+          "evidenceCoverage": 13.19,
+          "availableWeight": 0,
+          "ready": []
+        },
+        {
+          "id": "next",
+          "sources": 23,
+          "evidenceCoverage": 55.9,
+          "availableWeight": 36,
+          "ready": [
+            "terms",
+            "choice"
+          ]
+        },
+        {
+          "id": "bias",
+          "sources": 20,
+          "evidenceCoverage": 68.92,
+          "availableWeight": 64,
+          "ready": [
+            "scope",
+            "unseen",
+            "follow"
+          ]
+        },
+        {
+          "id": "budget",
+          "sources": 25,
+          "evidenceCoverage": 80.43,
+          "availableWeight": 16,
+          "ready": [
+            "trial"
+          ]
+        }
+      ]
+    },
+    "sales": {
+      "name": "A 30-minute phone conversation between a Salesforce sales representative and either a current, prospective, or former customer.",
+      "mode": "one",
+      "titles": "original",
+      "revision": "e06f631991d2d5ddffcc58501a56f04bbeb5105c",
+      "evidenceCoverage": 93.33,
+      "availableWeight": 93.33,
+      "tasks": [
+        {
+          "id": "Q01",
+          "sources": 25,
+          "evidenceCoverage": 83.33,
+          "availableWeight": 83.33,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I05",
+            "I06"
+          ]
+        },
+        {
+          "id": "Q02",
+          "sources": 25,
+          "evidenceCoverage": 50,
+          "availableWeight": 50,
+          "ready": [
+            "I01",
+            "I02",
+            "I05"
+          ]
+        },
+        {
+          "id": "Q03",
+          "sources": 25,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05",
+            "I06"
+          ]
+        },
+        {
+          "id": "Q04",
+          "sources": 25,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05",
+            "I06"
+          ]
+        },
+        {
+          "id": "Q05",
+          "sources": 25,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05",
+            "I06"
+          ]
+        },
+        {
+          "id": "Q06",
+          "sources": 25,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05"
+          ]
+        },
+        {
+          "id": "Q07",
+          "sources": 25,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05",
+            "I06"
+          ]
+        },
+        {
+          "id": "Q08",
+          "sources": 25,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05",
+            "I06"
+          ]
+        },
+        {
+          "id": "Q09",
+          "sources": 25,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05",
+            "I06"
+          ]
+        },
+        {
+          "id": "Q10",
+          "sources": 25,
+          "evidenceCoverage": 100,
+          "availableWeight": 100,
+          "ready": [
+            "I01",
+            "I02",
+            "I03",
+            "I04",
+            "I05",
+            "I06"
+          ]
+        }
+      ]
+    }
+  },
+  "anchors": {
+    "project": {
+      "deals": 12,
+      "targets": 36,
+      "callsPerDeal": 1,
+      "hits3": 24,
+      "hits10": 24,
+      "completeAt10": 0
+    },
+    "register": {
+      "deals": 12,
+      "targets": 36,
+      "callsPerDeal": 1,
+      "hits3": 12,
+      "hits10": 36,
+      "completeAt10": 12
+    },
+    "separate": {
+      "deals": 12,
+      "targets": 36,
+      "callsPerDeal": 2,
+      "hits3": 24,
+      "hits10": 36,
+      "completeAt10": 12
+    },
+    "records": {
+      "deals": 12,
+      "targets": 36,
+      "callsPerDeal": 3,
+      "hits3": 24,
+      "hits10": 36,
+      "completeAt10": 12
+    }
+  }
+}

@@ -7,6 +7,7 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { localOcr } from '../../src/core/ocr.js';
 import { docParser } from '@agent-doc-parser/client';
 import { settings } from '../../src/config.js';
 import { createBrain } from '../../src/core/access.js';
@@ -14,14 +15,15 @@ import { Brain } from '../../src/core/brain.js';
 import { openDb } from '../../src/core/db.js';
 import { filesFrom } from '../../src/core/files.js';
 import type { FileResult } from '../../src/types.js';
+import { benchmarkDatabase } from '../database.js';
 import { bench } from '../bench.js';
 
 const [folder = fileURLToPath(new URL('../data/messy', import.meta.url))] = process.argv.slice(2);
-const { parser } = settings();
+const { parser, localOcr: language } = settings();
 const kept = await mkdtemp(join(tmpdir(), 'messy-'));
-const db = await openDb('memory:');
+const db = await openDb(await benchmarkDatabase());
 const caller = await createBrain(db, bench, { name: 'Messy', domains: ['acme.example'] });
-const brain = new Brain(db, { organiser: null, embedder: null, files: filesFrom(kept), ...(parser && { parser: docParser(parser) }) }, caller);
+const brain = new Brain(db, { organiser: null, embedder: null, files: filesFrom(kept), parser: language ? localOcr(language) : parser && docParser(parser) }, caller);
 const show = (r: FileResult, depth = 1): string => `${'  '.repeat(depth)}${r.status} "${r.title}"${r.unread ? `, not read: ${r.unread}` : ''}${(r.inside ?? []).map((x) => `\n${show(x, depth + 1)}`).join('')}`;
 for (const name of (await readdir(folder)).sort()) {
   const t = Date.now();

@@ -136,6 +136,15 @@ for (const [kind, all] of Object.entries(CASES)) for (const [step, m] of all.ent
 // As in a mailbox: every case spread out over the weeks, among all the others.
 mails.sort((a, b) => a.step - b.step);
 
+// Export source-level retrieval fixtures without invoking an organiser. Keep labels separate from messages.
+if (process.argv[2] === 'fixtures') {
+  if (!process.env.OUT) throw new Error('Specify OUT for the People fixture');
+  const docs = mails.map((m, j) => ({ key: 'mail:' + j, kind: 'email', title: m.title, author: m.from,
+    to: [m.to ?? 'Team <team@acme.example>'], text: m.text, at: new Date(Date.UTC(2026, 0, 5 + j, 9)), external: m.outside ?? false }));
+  await writeFile(process.env.OUT, JSON.stringify({ docs, mentions }), { flag: 'wx', mode: 0o600 });
+  process.exit(0);
+}
+
 const spec = process.argv[2] ?? 'claude/claude-haiku-5-5';
 const runs = Number(process.argv[3] ?? 1);
 const percent = (a: number, b: number) => (b ? `${(100 * a / b).toFixed(1)}%` : 'none');

@@ -1,0 +1,100 @@
+[
+  {
+    "budget": 3,
+    "values": {
+      "fields": 0,
+      "coverage": 0,
+      "complete": 0,
+      "citationRecall": 0,
+      "citationPrecision": 0,
+      "exact": 0,
+      "supported": 0,
+      "answered": 0
+    },
+    "failure": "no-answer",
+    "wrong": [
+      "accepted",
+      "fulfilled",
+      "cancelled",
+      "overdue",
+      "earliest"
+    ],
+    "invalid": [],
+    "unsupportedNull": false,
+    "cost": {
+      "calls": 3,
+      "opens": 0,
+      "chars": 2444,
+      "ms": 216
+    }
+  },
+  {
+    "budget": 10,
+    "values": {
+      "fields": 1,
+      "coverage": 0.68,
+      "complete": 0,
+      "citationRecall": 0.68,
+      "citationPrecision": 1,
+      "exact": 1,
+      "supported": 0,
+      "answered": 1
+    },
+    "failure": "missing-evidence",
+    "wrong": [],
+    "invalid": [],
+    "unsupportedNull": false,
+    "cost": {
+      "calls": 10,
+      "opens": 18,
+      "chars": 28053,
+      "ms": 769
+    }
+  },
+  {
+    "budget": 30,
+    "values": {
+      "fields": 1,
+      "coverage": 1,
+      "complete": 1,
+      "citationRecall": 1,
+      "citationPrecision": 1,
+      "exact": 1,
+      "supported": 1,
+      "answered": 1
+    },
+    "failure": "pass",
+    "wrong": [],
+    "invalid": [],
+    "unsupportedNull": false,
+    "cost": {
+      "calls": 15,
+      "opens": 34,
+      "chars": 42095,
+      "ms": 1008
+    }
+  },
+  {
+    "budget": 100,
+    "values": {
+      "fields": 1,
+      "coverage": 1,
+      "complete": 1,
+      "citationRecall": 1,
+      "citationPrecision": 1,
+      "exact": 1,
+      "supported": 1,
+      "answered": 1
+    },
+    "failure": "pass",
+    "wrong": [],
+    "invalid": [],
+    "unsupportedNull": false,
+    "cost": {
+      "calls": 15,
+      "opens": 34,
+      "chars": 42095,
+      "ms": 1008
+    }
+  }
+]

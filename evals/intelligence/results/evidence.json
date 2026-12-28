@@ -1,0 +1,280 @@
+{
+  "version": 1,
+  "suite": "north-sound",
+  "split": "dev",
+  "protocol": "review-mcp-v2",
+  "variant": "lighthouse",
+  "fingerprint": "1049bd3074c17ad8fc3b44d6f20c3ec0853c6caa34f481846ea2a69a85f6dbc5",
+  "rows": [
+    {
+      "id": "f8ef067eca5f80e2d3321a047b7e9250f81666657a8f57bf3feba23969d1b8c2",
+      "kind": "closed",
+      "group": "a85e9db4851f7cd3efb8db7bf69a07cfb97bc528b72785a9cff7bdfef7e2279d",
+      "size": 4,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "c92330c9bf2c32812f9d1e1e999dcc86f25a222c953042ca7155cd130b11e826",
+      "kind": "passed",
+      "group": "a85e9db4851f7cd3efb8db7bf69a07cfb97bc528b72785a9cff7bdfef7e2279d",
+      "size": 2,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "867dbd5fe52c66667e81bfb4bc9c1fda6b4ef43fd6cdf041a0ef02cd6e5a601f",
+      "kind": "closed",
+      "group": "a85e9db4851f7cd3efb8db7bf69a07cfb97bc528b72785a9cff7bdfef7e2279d",
+      "size": 4,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "3126811238298b6666b1712d11eb6b2b27620e1be4c735a36a9b8af95a229b6b",
+      "kind": "closed",
+      "group": "da6e2f539726fabd1f8cd7c9469a22b36769137975b28abc65fe2dc29e659b77",
+      "size": 5,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "f0840b4058705671232d451be6716bff0e748137ee4c6dd4f86373659c21a40a",
+      "kind": "passed",
+      "group": "da6e2f539726fabd1f8cd7c9469a22b36769137975b28abc65fe2dc29e659b77",
+      "size": 2,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "83c3a20fd7d1fce8e7119c8b7f3ace1e758291db48c62935de564b039edf7630",
+      "kind": "closed",
+      "group": "da6e2f539726fabd1f8cd7c9469a22b36769137975b28abc65fe2dc29e659b77",
+      "size": 4,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "44c6466e6907a0b4b98cd65857742514f3f2dd39215e178f34ef53ad838362ce",
+      "kind": "closed",
+      "group": "46e67c525617663b392a53c0e94ba79e62db62a851fb175ae87756d4e73c9718",
+      "size": 4,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "a4962c0f39d629ac5e2f0a833839e7c8ecd9b0fec081d8974d9fdb63623706f7",
+      "kind": "passed",
+      "group": "46e67c525617663b392a53c0e94ba79e62db62a851fb175ae87756d4e73c9718",
+      "size": 2,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "2c7e3c26ac54e09c88416f4f8b3774c3b7dbcd07724af0736d768f0a808447be",
+      "kind": "closed",
+      "group": "46e67c525617663b392a53c0e94ba79e62db62a851fb175ae87756d4e73c9718",
+      "size": 4,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "697be743c212482884147925b4e8818537f0342f81b3be513964f7e3b3aa0d1a",
+      "kind": "closed",
+      "group": "152e69cf3c8e76c8d8b0aed924ddd1708e4c68624611af33d52c2c2814dd5df9",
+      "size": 4,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "cf9a34cd9bf34faf7ee2b3cbf06f63a7a43c88dbcc83c8c86d9c5447ae77fb9b",
+      "kind": "passed",
+      "group": "152e69cf3c8e76c8d8b0aed924ddd1708e4c68624611af33d52c2c2814dd5df9",
+      "size": 2,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "7b78c3bc8a6861415a19a7bcb4b8574272be820adacb99dab7f161dbcaee9c7f",
+      "kind": "closed",
+      "group": "152e69cf3c8e76c8d8b0aed924ddd1708e4c68624611af33d52c2c2814dd5df9",
+      "size": 4,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "454033207ef42ef334fdcd98839a29f8e8e405e2230a276f85019610368c3f79",
+      "kind": "closed",
+      "group": "023e33504ab909cf87a6f4e4e545090e40bdc0a2153e5b68b19f7fad2b737904",
+      "size": 4,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "3b347e3b22f21545a9a74696d6ebf96e62281b9cf2631134721adf072626c33d",
+      "kind": "passed",
+      "group": "023e33504ab909cf87a6f4e4e545090e40bdc0a2153e5b68b19f7fad2b737904",
+      "size": 2,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "52e4546325dccf3bdcd2ce5bc5ac7eeaf901d8bd285262a29eda9562f655c342",
+      "kind": "closed",
+      "group": "023e33504ab909cf87a6f4e4e545090e40bdc0a2153e5b68b19f7fad2b737904",
+      "size": 4,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "d95d7660c08c13933c4b293f22318bc7c4d0ae60d0f6bc551af8a0a5ce16e733",
+      "kind": "passed",
+      "group": "73a2af8864fc500fa49048bf3003776c19938f360e56bd03663866fb3087884a",
+      "size": 2,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "1af7f4b723c406b0f93a7202fbb89a70fafd2bcf6db4b796ca0d75ad7b7c8a8d",
+      "kind": "closed",
+      "group": "73a2af8864fc500fa49048bf3003776c19938f360e56bd03663866fb3087884a",
+      "size": 4,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "012ef0c0b85a987d42c7b2a28e3b5203013b6d13af246aec862d8e8b22cc0236",
+      "kind": "closed",
+      "group": "73a2af8864fc500fa49048bf3003776c19938f360e56bd03663866fb3087884a",
+      "size": 4,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "cd4a9e83bcb62c0c17946fbff056c41738044e470a8f02ee6e45709e84709c9c",
+      "kind": "passed",
+      "group": "1bea20e1df19b12013976de2b5e0e3d1fb4ba088b59fe53642c324298b21ffd9",
+      "size": 2,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "1dc3d1c917a62f49b3b02edd4d414ed801033644d81e7657f3671a9ab5e3e777",
+      "kind": "closed",
+      "group": "1bea20e1df19b12013976de2b5e0e3d1fb4ba088b59fe53642c324298b21ffd9",
+      "size": 5,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "2e35df9f51f659f1564bb2edfd587ad5d205889123bd8b44c836496d192de440",
+      "kind": "disputed",
+      "group": "1bea20e1df19b12013976de2b5e0e3d1fb4ba088b59fe53642c324298b21ffd9",
+      "size": 5,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "ff26d3982cb983eb116c170c3f3da5e116bf4e17fa8552ec83eeb6dd39c9c075",
+      "kind": "closed",
+      "group": "b1ab1e892617f210425f658cf1d361b5489028c8771b56d845fe1c62c1fbc8b0",
+      "size": 4,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "6b55018263cde6323855afbb8dab951290f0a3ff19ce6cac13a2eb3cdb35cb43",
+      "kind": "passed",
+      "group": "b1ab1e892617f210425f658cf1d361b5489028c8771b56d845fe1c62c1fbc8b0",
+      "size": 2,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "f651cd41557013b2f71484ccc4755597991796eb82acbc557043555e12e8faba",
+      "kind": "closed",
+      "group": "b1ab1e892617f210425f658cf1d361b5489028c8771b56d845fe1c62c1fbc8b0",
+      "size": 4,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "13576511855daf249875f1f56acb060c1ca27ec27d9b7148a5f100cb91b528f2",
+      "kind": "passed",
+      "group": "d398b29d3dbbb9bf201d4c7e1c19ff9d43c15fd45a0cec46fbe9885ec3f6e97f",
+      "size": 2,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "25d7a92a33d11b36a216128473009de2989f6924c30a34cd5ed733ec8a85d9f5",
+      "kind": "closed",
+      "group": "d398b29d3dbbb9bf201d4c7e1c19ff9d43c15fd45a0cec46fbe9885ec3f6e97f",
+      "size": 4,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "939892ea1e8e6ac94a84b36c98205162dfd9395fd99a9b015f4bd9d47f410b82",
+      "kind": "closed",
+      "group": "d398b29d3dbbb9bf201d4c7e1c19ff9d43c15fd45a0cec46fbe9885ec3f6e97f",
+      "size": 4,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "a19cab6d41df97ddec8ce451cbe1b533a2f3d5cf024b34c9760eecd95f039ae0",
+      "kind": "open",
+      "group": "6557739a67283a8de383fc5c0997fbec7c5721a46f28f3235fc9607598d9016b",
+      "size": 3,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "7fc55900d4c4206a767b80e29b10dfac5d09c7abceba8800f13a5141a113c0d5",
+      "kind": "passed",
+      "group": "6557739a67283a8de383fc5c0997fbec7c5721a46f28f3235fc9607598d9016b",
+      "size": 2,
+      "values": {
+        "available": 1
+      }
+    },
+    {
+      "id": "aabeafbdad03f5a1c0f51718832b72493040c51c5824c9a492ea7bffe35e633c",
+      "kind": "open",
+      "group": "6557739a67283a8de383fc5c0997fbec7c5721a46f28f3235fc9607598d9016b",
+      "size": 3,
+      "values": {
+        "available": 1
+      }
+    }
+  ]
+}

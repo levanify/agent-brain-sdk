@@ -67,12 +67,33 @@ export type SourceKind = z.infer<typeof SourceKind>;
 export const MAX_SOURCE_CHARS = 100_000_000;
 /** Lists out of real mail hold empty entries. One of those is no reason to refuse the mail. */
 const Lines = (max: number) => z.array(z.string().trim().max(max)).max(5000).default([]).transform((all) => all.filter(Boolean));
+/** Supplied by the feeder, never a way to set trust. Keep dates in UTC for exact filtering. */
+const dateValue = z.union([z.iso.date(), z.iso.datetime({ offset: true })]).refine(v => Number.isFinite(Date.parse(v)), 'Invalid instant');
+const metadataKey = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$/).refine(k => !['constructor', 'prototype'].includes(k));
+export const SourceMetadata = z.record(metadataKey, z.union([Line(500), z.number(), z.boolean()]))
+  .superRefine((values, ctx) => {
+    if (Object.keys(values).length > 32) ctx.addIssue({ code: 'custom', message: 'At most 32 fields' });
+    for (const [key, value] of Object.entries(values)) {
+      if (typeof value === 'string' && value.includes('\0')) ctx.addIssue({ code: 'custom', path: [key], message: 'NUL in metadata' });
+      const schema = key === 'effectiveAt' || key === 'effectiveUntil' ? dateValue
+        : key === 'status' ? z.enum(['draft', 'proposed', 'approved', 'final', 'withdrawn'])
+        : ['proposedBy', 'reviewedBy', 'approvedBy'].includes(key) ? Line(300) : null;
+      if (schema && !schema.safeParse(value).success)
+        ctx.addIssue({ code: 'custom', path: [key], message: 'Invalid ' + key });
+    }
+  }).transform(values => Object.fromEntries(Object.keys(values).sort().map(key => [key,
+    key === 'effectiveAt' || key === 'effectiveUntil' ? new Date(String(values[key])).toISOString() : values[key]!,
+  ])) as Record<string, string | number | boolean>);
+export type SourceMetadata = z.output<typeof SourceMetadata>;
+
 export const FeedInput = z.object({
   /**
    * A stable name for the original: a message id, a file's URL, a meeting id. Feeding the same key
-   * again with the same text does nothing; with new text it is a new version of the same thing.
+   * again with the same text and metadata does nothing. Changing either creates a new version.
    */
   key: Line(500),
+  metadata: SourceMetadata.refine(m => !m.effectiveUntil || (m.effectiveAt && m.effectiveAt < m.effectiveUntil),
+    'effectiveUntil must follow effectiveAt').optional(),
   kind: SourceKind.default('document'),
   title: Line(300),
   text: Line(MAX_SOURCE_CHARS),
@@ -151,7 +172,23 @@ export interface LeftOut { key: string; title: string; author: string | null; at
  * "added": nothing shows it, so it is not known.
  */
 export type DatedBy = 'given' | 'text' | 'name' | 'file' | 'mail' | 'added';
+/** One bounded set of complete originals. Never accepts names, passages, or actions. */
+export const BatchInput = z.object({
+  ids: z.array(z.string().regex(/^s_[a-f0-9]{16}$/)).min(1).max(4)
+    .refine(ids => new Set(ids).size === ids.length, 'Duplicate source ID'),
+}).strict();
+export type BatchInput = z.input<typeof BatchInput>;
+export type BatchItem =
+  | { id: string; status: 'deferred' | 'unavailable' }
+  | { id: string; status: 'read' | 'unread' | 'partial' | 'superseded'; version: number; at: string | null;
+      trust: TrustName; sourceKind: SourceKind; previousId: SourceId | null; replacedBy: SourceId | null;
+      attachments: SourceId[]; parents: SourceId[]; evidence: string };
+export type Batch = { kind: 'batch'; chars: number; items: BatchItem[] };
+
 export interface Source {
+  metadata: SourceMetadata;
+  thread: string | null;
+  previousId?: SourceId | null;
   id: SourceId; key: string; kind: SourceKind; title: string; author: string | null; people: string[]; to: string[]; cc: string[];
   /** When it was written or held. Null if nothing shows that: the day it was fed is `fedAt`. */
   at: string | null; datedBy: DatedBy; url: string | null; trust: TrustName; why: string; version: number;
@@ -160,6 +197,8 @@ export interface Source {
   fedBy: string | null; fedByName: string | null; fedAt: string; organised: boolean;
   /** The original file. Null for what was fed as text. */
   file: { name: string; type: string; size: number } | null;
+  /** Partial text or a parser warning. Verify against the file. */
+  readWarning: string | null;
   /** Why no text could be taken from the file. */
   unread: string | null;
   /** Not in the brain yet: a file still to be read, or a mail a filter still has to look at. */
@@ -242,11 +281,26 @@ export interface Rule { id: Id<'rule'>; name: string; instructions: string; sche
 const OneOrMore = (max: number, most: number) => z.union([Line(max), z.array(Line(max)).min(1).max(most)]).transform((v) => [v].flat());
 /** What to look in. All given conditions must hold. They hold for originals, and for claims through the originals they rest on. */
 const SearchScope = z.object({
+  /** Match every supplied scalar exactly, including its type. */
+  metadata: SourceMetadata,
+  /** Explicit validity interval on a current original. Distinct from when it was written. */
+  effectiveOn: dateValue,
   kind: z.array(SourceKind).min(1),
   /** Types or names of files: "pdf", "xlsx", "budget*". */
   file: z.array(Line(200)).min(1).max(50),
+  /** Exact author, mailbox or chat/meeting speaker labels. Any supplied label may match. */
+  by: OneOrMore(200, 10),
   /** Who wrote it: a name or an address. */
   from: Line(200),
+  /** Case-insensitive literal substring of an email subject, never the body. */
+  subject: Line(300),
+  /** Emails in the same conversation as this source, including the source. */
+  threadOf: Line(100),
+  /** A direct addressee or a copied recipient. An email address matches a whole mailbox. */
+  to: Line(200),
+  cc: Line(200),
+  /** Parent originals carrying a matching direct attachment, e.g. ["xlsx", "budget*"]. */
+  attachment: z.array(Line(200)).min(1).max(50),
   /** Anyone on it: who wrote it, got it, was copied or attended. */
   person: Line(200),
   /** Written on this day or later, and before this day. */
@@ -278,16 +332,26 @@ export type SearchInput = z.input<typeof SearchInput>;
 /** Everything that fits, page by page. */
 export const EveryInput = z.object({
   ...SearchScope.shape,
+  /** Chronological order of dated originals. Undated records sort last. */
+  order: z.enum(['newest', 'oldest']).default('newest'),
+  metadataOnly: z.boolean().default(false),
+  /** Return the first page's token on subsequent pages to reject a changed population. */
+  snapshot: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   /** A document fits if it holds all of these words, anywhere in it. Between other ways to say it stands OR: `noise OR too loud`. */
   query: z.string().trim().max(500).default(''),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(200).default(40),
-}).refine((q) => q.query || SCOPE.some((k) => q[k] !== undefined), { message: 'Give words to look for, or a condition.', path: ['query'] });
+}).refine((q) => q.metadataOnly || q.query || SCOPE.some((k) => q[k] !== undefined), { message: 'Give words to look for, or a condition.', path: ['query'] });
 export type EveryInput = z.input<typeof EveryInput>;
 export interface Everything {
   total: number; page: number; pages: number;
-  /** The latest first. */
-  sources: SearchResult['more'];
+  snapshot: string;
+  order: 'newest' | 'oldest';
+  /** The snippet is empty for metadata-only requests. */
+  sources: (SearchResult['more'][number] & {
+    readWarning: string | null; metadata: SourceMetadata; thread: string | null; version: number; key: string;
+    to: string[]; cc: string[]; attachments: { id: SourceId; name: string }[]; unread: boolean;
+  })[];
   /** How many more hold some of the words and not all. */
   partly: number;
   /** Each word of the query, and how many of the documents looked at hold it: which one shuts the others out. */

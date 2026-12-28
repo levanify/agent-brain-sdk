@@ -262,6 +262,11 @@ A fact is data. A skill is an instruction, so turning mail into skills gives the
 
 A draft needs at least three sources from inside the team, two people, seven days and three steps, with every step quoted from two sources. Links, addresses and commands are refused. Then an owner approves, in the dashboard or command line, never through an agent. If a source it rests on is replaced or erased, the skill is suspended.
 
+The SDK also ships one fixed, read-only [research skill](../plugin/skills/brain-research/SKILL.md).
+Its content comes from the installed package. It is independent of team proposals and can be used across clients.
+The packaged guide reserves the URI `skill://brain-research/SKILL.md`. A team skill with the same name remains
+available by its own ID after owner approval. The agent decides how much investigation is warranted.
+
 Approved skills are served through the MCP Skills extension and by `search` and `open`, because Codex and ChatGPT do not load the extension yet.
 
 ### Vocabulary by proposal

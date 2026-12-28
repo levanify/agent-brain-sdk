@@ -1,0 +1,853 @@
+{
+  "cost": {
+    "docs": 715,
+    "questions": 154,
+    "inventoryCalls": 15,
+    "inventoryMs": 7721,
+    "searchCalls": 305,
+    "opens": 123,
+    "topic": "02",
+    "followed": 41,
+    "extraCalls": 274,
+    "extraMs": 91999,
+    "extraChars": 1034836
+  },
+  "cues": {
+    "cost": {
+      "setup": 15,
+      "opens": 92,
+      "chars": 486226,
+      "ms": 25658
+    },
+    "exactPair": 8,
+    "recovered": 5,
+    "lost": 0
+  },
+  "indirect": {
+    "n": 40,
+    "measurable": 40,
+    "guarded": 3,
+    "first": 2,
+    "targeted": 13,
+    "anchor": 23,
+    "later": 13,
+    "exactPair": 3
+  },
+  "first": {
+    "suite": "ever",
+    "split": "test",
+    "fingerprint": "53030bc2c7f1e99686bc642b0ceae5f53aa2b3a3589df7a7e8608d4f4d519272",
+    "protocol": "group-day-mcp-v1",
+    "before": "guarded",
+    "after": "first",
+    "primary": "recall25",
+    "protect": [
+      "any10",
+      "recall10",
+      "all10",
+      "all25"
+    ],
+    "verdict": "regression",
+    "drops": [
+      "F_TP/recall25"
+    ],
+    "overall": {
+      "count": 154,
+      "measures": {
+        "all10": {
+          "n": 154,
+          "groups": 154,
+          "before": 14.94,
+          "after": 14.94,
+          "delta": 0,
+          "low": 0,
+          "high": 0,
+          "up": 0,
+          "down": 0
+        },
+        "all25": {
+          "n": 154,
+          "groups": 154,
+          "before": 35.06,
+          "after": 35.06,
+          "delta": 0,
+          "low": 0,
+          "high": 0,
+          "up": 0,
+          "down": 0
+        },
+        "any10": {
+          "n": 154,
+          "groups": 154,
+          "before": 96.1,
+          "after": 96.1,
+          "delta": 0,
+          "low": 0,
+          "high": 0,
+          "up": 0,
+          "down": 0
+        },
+        "recall10": {
+          "n": 154,
+          "groups": 154,
+          "before": 50.32,
+          "after": 50.32,
+          "delta": 0,
+          "low": 0,
+          "high": 0,
+          "up": 0,
+          "down": 0
+        },
+        "recall25": {
+          "n": 154,
+          "groups": 154,
+          "before": 69.3,
+          "after": 69.75,
+          "delta": 0.45,
+          "low": -0.1,
+          "high": 1.13,
+          "up": 6,
+          "down": 3
+        }
+      }
+    },
+    "slices": {
+      "F_SH": {
+        "count": 44,
+        "measures": {
+          "all10": {
+            "n": 44,
+            "groups": 44,
+            "before": 25,
+            "after": 25,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "all25": {
+            "n": 44,
+            "groups": 44,
+            "before": 61.36,
+            "after": 61.36,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "any10": {
+            "n": 44,
+            "groups": 44,
+            "before": 95.45,
+            "after": 95.45,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall10": {
+            "n": 44,
+            "groups": 44,
+            "before": 57.46,
+            "after": 57.46,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall25": {
+            "n": 44,
+            "groups": 44,
+            "before": 82.85,
+            "after": 82.85,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          }
+        }
+      },
+      "F_MH": {
+        "count": 50,
+        "measures": {
+          "all10": {
+            "n": 50,
+            "groups": 50,
+            "before": 0,
+            "after": 0,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "all25": {
+            "n": 50,
+            "groups": 50,
+            "before": 0,
+            "after": 0,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "any10": {
+            "n": 50,
+            "groups": 50,
+            "before": 92,
+            "after": 92,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall10": {
+            "n": 50,
+            "groups": 50,
+            "before": 27.95,
+            "after": 27.95,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall25": {
+            "n": 50,
+            "groups": 50,
+            "before": 41.45,
+            "after": 43.03,
+            "delta": 1.59,
+            "low": -0.03,
+            "high": 3.53,
+            "up": 6,
+            "down": 2
+          }
+        }
+      },
+      "F_TP": {
+        "count": 60,
+        "measures": {
+          "all10": {
+            "n": 60,
+            "groups": 60,
+            "before": 20,
+            "after": 20,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "all25": {
+            "n": 60,
+            "groups": 60,
+            "before": 45,
+            "after": 45,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "any10": {
+            "n": 60,
+            "groups": 60,
+            "before": 100,
+            "after": 100,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall10": {
+            "n": 60,
+            "groups": 60,
+            "before": 63.74,
+            "after": 63.74,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall25": {
+            "n": 60,
+            "groups": 60,
+            "before": 82.57,
+            "after": 82.4,
+            "delta": -0.17,
+            "low": -0.5,
+            "high": 0,
+            "up": 0,
+            "down": 1
+          }
+        }
+      }
+    },
+    "losses": {
+      "recall25": [
+        "bcf223d780f11512530fc895661708d770b9705c43d12d379a70fcc70b4f2126",
+        "ed332225c62e107065a2ac42376771d70cb5be06b83f1430e70d7ffc6bc52329",
+        "51d1ada64592ddece05cd0adf5b18e6642d1d7ca1af3513666b5a101d3b20c33"
+      ],
+      "any10": [],
+      "recall10": [],
+      "all10": [],
+      "all25": []
+    }
+  },
+  "broad": {
+    "suite": "ever",
+    "split": "test",
+    "fingerprint": "53030bc2c7f1e99686bc642b0ceae5f53aa2b3a3589df7a7e8608d4f4d519272",
+    "protocol": "group-day-mcp-v1",
+    "before": "guarded",
+    "after": "trace",
+    "primary": "recall25",
+    "protect": [
+      "any10",
+      "recall10",
+      "all10",
+      "all25"
+    ],
+    "verdict": "regression",
+    "drops": [
+      "F_TP/recall25"
+    ],
+    "overall": {
+      "count": 154,
+      "measures": {
+        "all10": {
+          "n": 154,
+          "groups": 154,
+          "before": 14.94,
+          "after": 14.94,
+          "delta": 0,
+          "low": 0,
+          "high": 0,
+          "up": 0,
+          "down": 0
+        },
+        "all25": {
+          "n": 154,
+          "groups": 154,
+          "before": 35.06,
+          "after": 39.61,
+          "delta": 4.55,
+          "low": 1.95,
+          "high": 8.44,
+          "up": 7,
+          "down": 0
+        },
+        "any10": {
+          "n": 154,
+          "groups": 154,
+          "before": 96.1,
+          "after": 96.1,
+          "delta": 0,
+          "low": 0,
+          "high": 0,
+          "up": 0,
+          "down": 0
+        },
+        "recall10": {
+          "n": 154,
+          "groups": 154,
+          "before": 50.32,
+          "after": 50.32,
+          "delta": 0,
+          "low": 0,
+          "high": 0,
+          "up": 0,
+          "down": 0
+        },
+        "recall25": {
+          "n": 154,
+          "groups": 154,
+          "before": 69.3,
+          "after": 73,
+          "delta": 3.71,
+          "low": 1.77,
+          "high": 5.9,
+          "up": 17,
+          "down": 5
+        }
+      }
+    },
+    "slices": {
+      "F_SH": {
+        "count": 44,
+        "measures": {
+          "all10": {
+            "n": 44,
+            "groups": 44,
+            "before": 25,
+            "after": 25,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "all25": {
+            "n": 44,
+            "groups": 44,
+            "before": 61.36,
+            "after": 61.36,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "any10": {
+            "n": 44,
+            "groups": 44,
+            "before": 95.45,
+            "after": 95.45,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall10": {
+            "n": 44,
+            "groups": 44,
+            "before": 57.46,
+            "after": 57.46,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall25": {
+            "n": 44,
+            "groups": 44,
+            "before": 82.85,
+            "after": 82.85,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          }
+        }
+      },
+      "F_MH": {
+        "count": 50,
+        "measures": {
+          "all10": {
+            "n": 50,
+            "groups": 50,
+            "before": 0,
+            "after": 0,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "all25": {
+            "n": 50,
+            "groups": 50,
+            "before": 0,
+            "after": 14,
+            "delta": 14,
+            "low": 6,
+            "high": 24,
+            "up": 7,
+            "down": 0
+          },
+          "any10": {
+            "n": 50,
+            "groups": 50,
+            "before": 92,
+            "after": 92,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall10": {
+            "n": 50,
+            "groups": 50,
+            "before": 27.95,
+            "after": 27.95,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall25": {
+            "n": 50,
+            "groups": 50,
+            "before": 41.45,
+            "after": 53.26,
+            "delta": 11.82,
+            "low": 6.39,
+            "high": 17.51,
+            "up": 17,
+            "down": 4
+          }
+        }
+      },
+      "F_TP": {
+        "count": 60,
+        "measures": {
+          "all10": {
+            "n": 60,
+            "groups": 60,
+            "before": 20,
+            "after": 20,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "all25": {
+            "n": 60,
+            "groups": 60,
+            "before": 45,
+            "after": 45,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "any10": {
+            "n": 60,
+            "groups": 60,
+            "before": 100,
+            "after": 100,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall10": {
+            "n": 60,
+            "groups": 60,
+            "before": 63.74,
+            "after": 63.74,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall25": {
+            "n": 60,
+            "groups": 60,
+            "before": 82.57,
+            "after": 82.24,
+            "delta": -0.33,
+            "low": -1,
+            "high": 0,
+            "up": 0,
+            "down": 1
+          }
+        }
+      }
+    },
+    "losses": {
+      "recall25": [
+        "bcf223d780f11512530fc895661708d770b9705c43d12d379a70fcc70b4f2126",
+        "f167f230ed3d910bca1dd427853ed8daa53d93481efdc57466ceb0cd581c4533",
+        "ed332225c62e107065a2ac42376771d70cb5be06b83f1430e70d7ffc6bc52329",
+        "ee945cea5f301da16a83307fa4db61e6edf7410ffa99de6998a1d95786e94a5e",
+        "51d1ada64592ddece05cd0adf5b18e6642d1d7ca1af3513666b5a101d3b20c33"
+      ],
+      "any10": [],
+      "recall10": [],
+      "all10": [],
+      "all25": []
+    }
+  },
+  "targeted": {
+    "suite": "ever",
+    "split": "test",
+    "fingerprint": "53030bc2c7f1e99686bc642b0ceae5f53aa2b3a3589df7a7e8608d4f4d519272",
+    "protocol": "group-day-mcp-v1",
+    "before": "guarded",
+    "after": "targeted",
+    "primary": "recall25",
+    "protect": [
+      "any10",
+      "recall10",
+      "all10",
+      "all25"
+    ],
+    "verdict": "confirmation-gain",
+    "drops": [],
+    "overall": {
+      "count": 154,
+      "measures": {
+        "all10": {
+          "n": 154,
+          "groups": 154,
+          "before": 14.94,
+          "after": 14.94,
+          "delta": 0,
+          "low": 0,
+          "high": 0,
+          "up": 0,
+          "down": 0
+        },
+        "all25": {
+          "n": 154,
+          "groups": 154,
+          "before": 35.06,
+          "after": 39.61,
+          "delta": 4.55,
+          "low": 1.95,
+          "high": 8.44,
+          "up": 7,
+          "down": 0
+        },
+        "any10": {
+          "n": 154,
+          "groups": 154,
+          "before": 96.1,
+          "after": 96.1,
+          "delta": 0,
+          "low": 0,
+          "high": 0,
+          "up": 0,
+          "down": 0
+        },
+        "recall10": {
+          "n": 154,
+          "groups": 154,
+          "before": 50.32,
+          "after": 50.32,
+          "delta": 0,
+          "low": 0,
+          "high": 0,
+          "up": 0,
+          "down": 0
+        },
+        "recall25": {
+          "n": 154,
+          "groups": 154,
+          "before": 69.3,
+          "after": 73.13,
+          "delta": 3.84,
+          "low": 1.98,
+          "high": 6.01,
+          "up": 17,
+          "down": 4
+        }
+      }
+    },
+    "slices": {
+      "F_SH": {
+        "count": 44,
+        "measures": {
+          "all10": {
+            "n": 44,
+            "groups": 44,
+            "before": 25,
+            "after": 25,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "all25": {
+            "n": 44,
+            "groups": 44,
+            "before": 61.36,
+            "after": 61.36,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "any10": {
+            "n": 44,
+            "groups": 44,
+            "before": 95.45,
+            "after": 95.45,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall10": {
+            "n": 44,
+            "groups": 44,
+            "before": 57.46,
+            "after": 57.46,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall25": {
+            "n": 44,
+            "groups": 44,
+            "before": 82.85,
+            "after": 82.85,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          }
+        }
+      },
+      "F_MH": {
+        "count": 50,
+        "measures": {
+          "all10": {
+            "n": 50,
+            "groups": 50,
+            "before": 0,
+            "after": 0,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "all25": {
+            "n": 50,
+            "groups": 50,
+            "before": 0,
+            "after": 14,
+            "delta": 14,
+            "low": 6,
+            "high": 24,
+            "up": 7,
+            "down": 0
+          },
+          "any10": {
+            "n": 50,
+            "groups": 50,
+            "before": 92,
+            "after": 92,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall10": {
+            "n": 50,
+            "groups": 50,
+            "before": 27.95,
+            "after": 27.95,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall25": {
+            "n": 50,
+            "groups": 50,
+            "before": 41.45,
+            "after": 53.26,
+            "delta": 11.82,
+            "low": 6.39,
+            "high": 17.51,
+            "up": 17,
+            "down": 4
+          }
+        }
+      },
+      "F_TP": {
+        "count": 60,
+        "measures": {
+          "all10": {
+            "n": 60,
+            "groups": 60,
+            "before": 20,
+            "after": 20,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "all25": {
+            "n": 60,
+            "groups": 60,
+            "before": 45,
+            "after": 45,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "any10": {
+            "n": 60,
+            "groups": 60,
+            "before": 100,
+            "after": 100,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall10": {
+            "n": 60,
+            "groups": 60,
+            "before": 63.74,
+            "after": 63.74,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          },
+          "recall25": {
+            "n": 60,
+            "groups": 60,
+            "before": 82.57,
+            "after": 82.57,
+            "delta": 0,
+            "low": 0,
+            "high": 0,
+            "up": 0,
+            "down": 0
+          }
+        }
+      }
+    },
+    "losses": {
+      "recall25": [
+        "bcf223d780f11512530fc895661708d770b9705c43d12d379a70fcc70b4f2126",
+        "f167f230ed3d910bca1dd427853ed8daa53d93481efdc57466ceb0cd581c4533",
+        "ed332225c62e107065a2ac42376771d70cb5be06b83f1430e70d7ffc6bc52329",
+        "ee945cea5f301da16a83307fa4db61e6edf7410ffa99de6998a1d95786e94a5e"
+      ],
+      "any10": [],
+      "recall10": [],
+      "all10": [],
+      "all25": []
+    }
+  }
+}

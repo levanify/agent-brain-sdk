@@ -1,0 +1,114 @@
+{
+  "links": {
+    "questions": 96,
+    "graded": 84,
+    "direct": 54,
+    "expanded": 84,
+    "lost": 0,
+    "calls": 240
+  },
+  "replay": {
+    "cases": 30,
+    "available": 30,
+    "calls": 20,
+    "opens": 18,
+    "ms": 4664,
+    "chars": 20478,
+    "exact": 180,
+    "fields": 180,
+    "cited": 30,
+    "supported": 30,
+    "calculations": {
+      "settled": true,
+      "shortfall": true,
+      "capitalLoss": true,
+      "priorShortfall": true,
+      "leaders": true,
+      "excludingLargest": true,
+      "bestForecast": true
+    },
+    "errors": [],
+    "memo": "ungraded"
+  },
+  "mail": {
+    "messages": 21,
+    "matched": 3,
+    "falsePositives": 0,
+    "missing": 0,
+    "cashUSDmillions": 24
+  },
+  "registers": [
+    {
+      "split": "dev",
+      "reviewed": 55,
+      "reused": 55,
+      "cases": 12
+    },
+    {
+      "split": "test",
+      "reviewed": 55,
+      "reused": 55,
+      "cases": 12
+    }
+  ],
+  "anchors": {
+    "project": 0,
+    "register": 12,
+    "separate": 12,
+    "records": 12
+  },
+  "overlapPercent": {
+    "links": [
+      {
+        "base3": 8.52,
+        "phrase3": 8.52,
+        "base10": 42.54,
+        "phrase10": 42.54
+      },
+      {
+        "base3": 8.52,
+        "phrase3": 8.52,
+        "base10": 42.54,
+        "phrase10": 44.92
+      },
+      {
+        "base3": 8.52,
+        "phrase3": 8.52,
+        "base10": 37.78,
+        "phrase10": 37.78
+      }
+    ],
+    "every": [
+      {
+        "base3": 57.2,
+        "phrase3": 57.8,
+        "base10": 79.93,
+        "phrase10": 80.28
+      },
+      {
+        "base3": 48.66,
+        "phrase3": 49.27,
+        "base10": 79.67,
+        "phrase10": 80.02
+      },
+      {
+        "base3": 58.01,
+        "phrase3": 58.62,
+        "base10": 79.93,
+        "phrase10": 80.28
+      }
+    ]
+  },
+  "speedUnderConcurrentLoad": [
+    "2000 sources, 5000 entities, 20000 claims, filled in 615 s",
+    "search, common words         median 3097 ms, slowest 7899 ms",
+    "search, a name               median 4137 ms, slowest 6430 ms",
+    "open a page                  median 439 ms, slowest 1273 ms",
+    "related, 2 steps             median 299 ms, slowest 570 ms",
+    "path between two             median 745 ms, slowest 2020 ms",
+    "overview                     median 378 ms, slowest 1181 ms",
+    "map                          median 4486 ms, slowest 34119 ms",
+    "list of entities             median 9549 ms, slowest 13043 ms",
+    "review                       median 58 ms, slowest 86 ms"
+  ]
+}

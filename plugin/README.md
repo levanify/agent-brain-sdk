@@ -1,8 +1,10 @@
 # Agent Brain plugin
 
-Two skills for any agent: `ask-brain` answers questions from your team's shared brains with sources, and
-`feed-brain` gathers what your feeding rules ask for and gives it to a brain. You need a running
-agent-brain server.
+`ask-brain` answers questions with sources. `feed-brain` gathers what your feeding rules ask for.
+[`brain-research`](skills/brain-research/SKILL.md) helps investigate timelines and compare cases.
+A connected client can also use the `brain-research` MCP prompt or call `open` with
+`id="skill://brain-research/SKILL.md"`. Choose a brain on multi-brain connections.
+You need a running agent-brain server.
 
 - Claude Code: set `AGENT_BRAIN_URL` before starting it. The plugin connects, and you sign in with `/mcp`.
 - Codex: `codex mcp add brain --url $AGENT_BRAIN_URL/mcp`

@@ -13,7 +13,7 @@ import { changes, claimTime, loadClaims } from './claims.js';
 import { written } from './dates.js';
 import type { BrainSql } from './db.js';
 import { PART } from './feed.js';
-import { describe, groups, mentioned, namesAgree, spelling, type Known } from './entities.js';
+import { describe, groups, mailOf, mentioned, namesAgree, spelling, type Known } from './entities.js';
 import { lookup, toEntities } from './graph.js';
 import { naming, otherNames } from './labels.js';
 import { clip, estimateTokens, oneLine, snippet, wordNumber, wordPrefix, words } from './text.js';
@@ -108,7 +108,12 @@ export async function search(sql: BrainSql, given: Query, vector: number[] | nul
   };
   // Every document gets its place first. What is long, and second parts, have room of their own, or two long papers would push out the one that answers.
   let spare = q.budget * SPARE;
-  const firsts = pick(q.within ? passages : passages.filter((h, i) => passages.findIndex((o) => o.source === h.source) === i), full + MORE);
+  const distinct = new Set<SourceId>();
+  const firsts = pick(q.within ? passages : passages.filter(h => {
+    if (distinct.has(h.source)) return false;
+    distinct.add(h.source);
+    return true;
+  }), full + MORE);
   const among = new Set(passages.filter((h) => firsts.includes(h.id)).map((h) => h.source));
   const further = q.within ? [] : passages.filter((h) => among.has(h.source) && !firsts.includes(h.id)).slice(0, full).map((h) => h.id);
   const seconds: Section[] = [];
@@ -144,6 +149,11 @@ export interface Scope { claims: Set<ClaimId> | null; sources: Set<SourceId> | n
 /** Patterns for everything someone goes by, as it was typed, as it is known, and as an address spells it. */
 async function spellings(sql: BrainSql, who: string | undefined): Promise<string[] | null> {
   if (who === undefined) return null;
+  const address = mailOf(who);
+  if (address) {
+    const literal = address.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+    return [`(^[[:space:]]*|<[[:space:]]*)${literal}[[:space:]]*>?[[:space:]]*$`];
+  }
   const names = [who, ...(await lookup(sql, who)).flatMap((e) => [e.name, ...e.names, ...e.mails])].map((n) => n.trim().toLowerCase()).filter((n) => n.length > 1);
   return [...new Set([...names.map((n) => n.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')), ...names.flatMap((n) => spelling(n) ?? [])])];
 }
@@ -156,6 +166,43 @@ async function contact(sql: BrainSql, q: Query): Promise<SearchResult['contact']
     `select count(*)::int as sources, max(${written('s')}) as last from sources s where s.brain_id = $1 and s.replaced_by is null and not s.to_screen and exists (select 1 from unnest(s.people) p where lower(p) ~ any($2::text[]))`, [sql.brainId, await spellings(sql, name)])).rows[0]!;
   return r.sources ? { name, sources: r.sources, last: r.last?.toISOString() ?? null } : null;
 }
+/** One predicate for ranked search and paged inventories. Keep date bounds separate
+ * so the inventory can also count matching sources without a written date. */
+export async function sourceScope(sql: BrainSql, q: SearchScope) {
+  const address = q.from && mailOf(q.from);
+  const from = address ? null : await spellings(sql, q.from);
+  const person = await spellings(sql, q.person);
+  const [to, cc] = [await spellings(sql, q.to), await spellings(sql, q.cc)];
+  const patterns = (files: string[] | undefined) => files?.map((f) => { const p = f.toLowerCase().replace(/[\\%_]/g, '\\$&').replaceAll('*', '%'); return /[.*]/.test(f) ? (f.startsWith('.') ? `%${p}` : p) : `%.${p}`; }) ?? null;
+  return {
+    from: `from sources s where s.brain_id = $1 and s.replaced_by is null and not s.to_screen
+        and ($2::text[] is null or s.kind = any($2)) and ($3::text[] is null or lower(s.file_name) like any($3))
+        ${q.by ? 'and s.id in (select sources_by($18::text[]))' : ''}
+        and ($17::text is null or s.sender_mailbox = $17)
+        and ($4::text[] is null or lower(s.author) ~ any($4))
+        and ($5::text[] is null or exists (select 1 from unnest(s.people) p where lower(p) ~ any($5)))
+        and ($10::text[] is null or exists (select 1 from unnest(s.sent_to) t where lower(t) ~ any($10)))
+        and ($11::text[] is null or exists (select 1 from unnest(s.copied_to) c where lower(c) ~ any($11)))
+        and ($12::text[] is null or exists (
+          select 1 from attachments a join sources child on child.brain_id = a.brain_id and child.id = a.child_id
+          where a.brain_id = s.brain_id and a.parent_id = s.id and child.replaced_by is null and not child.to_screen
+            and lower(a.name) like any($12)))
+        and ($13::text is null or (s.kind = 'email' and strpos(lower(s.title), lower($13)) > 0))
+        and ($14::text is null or (s.kind = 'email' and (s.id = $14 or s.thread = (
+          select t.thread from sources t where t.brain_id = $1 and t.id = $14 and t.kind = 'email'
+            and t.replaced_by is null and not t.to_screen))))
+        and ($15::jsonb is null or s.metadata @> $15)
+        and ($16::timestamptz is null or (
+          (s.metadata->>'effectiveAt')::timestamptz <= $16
+          and ((s.metadata->>'effectiveUntil') is null or (s.metadata->>'effectiveUntil')::timestamptz > $16)))
+        and (not $8 or s.trust > ${TRUST.external})
+        and ($9::text[] is null or s.id = any($9) or s.thread = any(array(select thread from sources where brain_id = $1 and id = any($9) and thread is not null))
+          or s.id in (with recursive inside as (select unnest($9::text[]) as id union select a.child_id from attachments a join inside i on a.brain_id = $1 and a.parent_id = i.id) select id from inside))`,
+    dates: `and ($6::timestamptz is null or ${written('s')} >= $6) and ($7::timestamptz is null or ${written('s')} < $7)`,
+    args: [sql.brainId, q.kind ?? null, patterns(q.file), from, person, q.after ?? null, q.before ?? null, q.internal ?? false, q.within?.map((id) => id.replace(/#\d+$/, '')) ?? null, to, cc, patterns(q.attachment), q.subject ?? null, q.threadOf ?? null, q.metadata ? JSON.stringify(q.metadata) : null, q.effectiveOn ?? null, address ?? null, ...(q.by ? [q.by.map(n => n.toLowerCase())] : [])],
+  };
+}
+
 /** A name in `about` that this brain does not know shuts nothing out, unless `strict`: the papers may well use another. */
 export async function scopeOf(sql: BrainSql, q: SearchScope, strict = false): Promise<Scope> {
   if (!SCOPE.some((k) => q[k] !== undefined)) return { claims: null, sources: null, maybe: [], unknown: [] };
@@ -163,20 +210,11 @@ export async function scopeOf(sql: BrainSql, q: SearchScope, strict = false): Pr
   let sources: Set<SourceId> | null = null;
   const limited = SCOPE.some((k) => k !== 'about' && k !== 'relation' && q[k] !== undefined);
   if (limited) {
-    const [from, person] = [await spellings(sql, q.from), await spellings(sql, q.person)];
-    const files = q.file?.map((f) => { const p = f.toLowerCase().replace(/[\\%_]/g, '\\$&').replaceAll('*', '%'); return /[.*]/.test(f) ? (f.startsWith('.') ? `%${p}` : p) : `%.${p}`; }) ?? null;
-    sources = new Set((await sql.query<{ id: SourceId }>(
-      `select s.id from sources s where s.brain_id = $1 and s.replaced_by is null and not s.to_screen
-          and ($2::text[] is null or s.kind = any($2)) and ($3::text[] is null or lower(s.file_name) like any($3))
-          and ($4::text[] is null or lower(s.author) ~ any($4))
-          and ($5::text[] is null or exists (select 1 from unnest(s.people) p where lower(p) ~ any($5)))
-          and ($6::timestamptz is null or ${written('s')} >= $6) and ($7::timestamptz is null or ${written('s')} < $7) and (not $8 or s.trust > ${TRUST.external})
-          and ($9::text[] is null or s.id = any($9) or s.thread = any(array(select thread from sources where brain_id = $1 and id = any($9) and thread is not null))
-            or s.id in (with recursive inside as (select unnest($9::text[]) as id union select a.child_id from attachments a join inside i on a.brain_id = $1 and a.parent_id = i.id) select id from inside))`,
-      [sql.brainId, q.kind ?? null, files, from, person, q.after ?? null, q.before ?? null, q.internal ?? false, q.within?.map((id) => id.replace(/#\d+$/, '')) ?? null])).rows.map((r) => r.id));
+    const { from, dates, args } = await sourceScope(sql, q);
+    sources = new Set((await sql.query<{ id: SourceId }>(`select s.id ${from} ${dates}`, args)).rows.map(r => r.id));
   }
   const evidence = async (column: 'claim_id' | 'source_id', of: 'claim_id' | 'source_id', ids: string[]) => (await sql.query<{ id: string }>(`select distinct ${column} as id from evidence where brain_id = $1 and ${of} = any($2::text[])`, [sql.brainId, ids])).rows.map((r) => r.id);
-  if (q.about === undefined && q.relation === undefined) return { sources, claims: new Set(await evidence('claim_id', 'source_id', [...sources!]) as ClaimId[]), maybe: [], unknown: [] };
+  if (q.about === undefined && q.relation === undefined) return { sources, claims: strict ? null : new Set(await evidence('claim_id', 'source_id', [...sources!]) as ClaimId[]), maybe: [], unknown: [] };
   const { members } = await groups(sql);
   const maybe: EntityId[] = [];
   const unknown: string[] = [];

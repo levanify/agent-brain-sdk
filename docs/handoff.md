@@ -1,5 +1,35 @@
 # Start here to continue the work
 
+## Local continuation on brain/scoped-analysis
+
+The local branch extends c2ef8fb. See [the multi-asset casebook](../evals/institution/README.md)
+and [ten-year benchmark](../evals/decade/REPORT.md). Guide 1.4 describes coverage across teams and permissions.
+The existing MCP open tool accepts up to four original IDs. The SDK has an optional caller-side
+[research workspace](analysis.md#research-across-teams). No database migration is required.
+Read the [controlled comparison](../evals/institution/RESEARCH.md) and use the
+[reader bridge](../evals/decade/README.md) for keyless sessions. The firmwide reader is tuned to
+the development directory. Next, vary the archive layout and test alternate valid evidence.
+Collect [independent decision reviews](../evals/institution/REVIEW.md) before drawing conclusions
+about memo quality. Check the cost of keyword search at a million messages separately.
+
+See the [identity and chronology study](../evals/intelligence/IDENTITY.md) for the retrieval changes.
+Search supports exact author and speaker labels, and inventories can run oldest first.
+The new index builds on startup. Budget for the write lock and check the [usage guide](analysis.md#follow-a-person-into-later-records).
+Keep automatic joins and event classification out of the server. Research guidance lives in the packaged skill.
+
+Earlier work added the portable brain-research guide, a ten-year
+retrospective and paired regression checks. See [the v2 report](../evals/intelligence/REPORT.md) for the
+EverMemBench diagnosis and [the reproduction guide](../evals/intelligence/README.md) for running a separate reader.
+There is no automatic search loop in the server. Keep the general ranker unchanged. Read [the implementation and evaluation report](../evals/review/REPORT.md)
+and [the SDK guide](analysis.md) for the current behavior. The earlier branch notes below describe the
+starting point. Database startup adds metadata, read warnings, version lookup and an indexed sender mailbox.
+Plan the sender column rewrite before deploying to a large database. OCR and linked searches are opt-in.
+The agent skill and MCP instructions now distinguish lookups, linked evidence and population reviews.
+Run `pnpm typecheck && pnpm lint && pnpm test && pnpm build`. See [the keyless protocols](../evals/review/README.md)
+to generate a new case and repeat development comparisons. Keep the generator and key away from an independent reader.
+
+## Earlier handoff
+
 For the next agent or person. State on 26 December 2026.
 
 | Read | For |

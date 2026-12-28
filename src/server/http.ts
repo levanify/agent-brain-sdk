@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { createBrain, listBrains, openBrain, openLink, type Who } from '../core/access.js';
 import { Brain, type Models } from '../core/brain.js';
 import type { Db } from '../core/db.js';
-import { BrainError, BrainInput, Decision, EveryInput, FeedInput, LookInput, PolicyInput, RuleInput, SearchInput, Switches, TermInput } from '../types.js';
+import { BatchInput, BrainError, BrainInput, Decision, EveryInput, FeedInput, LookInput, PolicyInput, RuleInput, SearchInput, Switches, TermInput } from '../types.js';
 import type { Payer } from '../core/usage.js';
 import { VERSION } from '../version.js';
 import { mcpServer } from './mcp.js';
@@ -86,7 +86,15 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
   /** A file as it is: the server reads it. `?name=` carries its name, `?external=true` lowers its trust. */
   async function takeFile(brain: Brain, c: Context) {
     const q = z.object({ name: z.string().min(1).max(500), key: z.string().max(500).optional(), attachedTo: z.string().max(500).optional(), external: z.enum(['true', 'false']).optional(), why: z.string().max(500).optional() }).parse(c.req.query());
-    return brain.feedFile(q.name, new Uint8Array(await c.req.arrayBuffer()), { ...q, external: q.external === 'true' });
+    const raw = c.req.header('X-Brain-Metadata');
+    let metadata: FeedInput['metadata'];
+    if (raw !== undefined) {
+      let parsed: unknown;
+      try { parsed = JSON.parse(raw); }
+      catch { throw new BrainError('invalid', 'X-Brain-Metadata must be a JSON object.'); }
+      metadata = FeedInput.shape.metadata.parse(parsed);
+    }
+    return brain.feedFile(q.name, new Uint8Array(await c.req.arrayBuffer()), { ...q, metadata, external: q.external === 'true' });
   }
 
   // -- who asks: a person in the dashboard, or an agent with its token
@@ -148,6 +156,7 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
   one.get('/overview', async (c) => c.json(await c.var.brain.overview()));
   one.post('/search', async (c) => c.json(await c.var.brain.search(await body(c, SearchInput))));
   one.post('/every', async (c) => c.json(await c.var.brain.every(await body(c, EveryInput))));
+  one.post('/open', async (c) => c.json(await c.var.brain.openMany(await body(c, BatchInput))));
   one.get('/open/:id', async (c) => c.json(await c.var.brain.open(c.req.param('id'))));
   one.get('/related', async (c) => { const q = z.object({ from: z.string().min(1), to: z.string().optional(), hops: z.coerce.number().int().min(1).max(3).optional() }).parse(c.req.query()); return c.json(await c.var.brain.related(q.from, q)); });
   one.get('/entities', async (c) => c.json(await c.var.brain.directory(z.object({ type: z.string().optional(), words: z.string().max(200).optional(), limit: z.coerce.number().int().min(1).max(1000).optional(), offset: z.coerce.number().int().min(0).optional() }).parse(c.req.query()))));

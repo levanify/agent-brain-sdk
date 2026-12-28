@@ -297,11 +297,17 @@ describe('several calls at once', () => {
   const LANTERN = { ref: 'E1', name: 'Lantern', type: 'project' };
   const budget = (amount: string) => answer([LANTERN], [{ ref: 'C1', subject: 'E1', text: `The Lantern budget is ${amount}.`, quote: `budget is ${amount}` }]);
   /** Answers by what it is shown, since calls that run together come in any order. */
-  const model = (compare: (prompt: string) => unknown, fail: (prompt: string) => boolean = () => false) => {
+  const model = (compare: (prompt: string) => unknown, fail: (prompt: string) => boolean = () => false, overlap = 0) => {
+    // Hold the first batch until all expected calls have started. Scheduling jitter on
+    // a busy database can easily exceed the mock's usual 20 ms processing time.
+    const ready = Promise.withResolvers<void>();
     const m = { name: 'by-content', running: 0, most: 0, asked: [] as string[], async complete({ system, user }: { system: string; user: string }) {
       m.asked.push(user);
       m.most = Math.max(m.most, ++m.running);
-      await new Promise((r) => { setTimeout(r, 20); });
+      if (overlap) {
+        if (m.running === overlap) ready.resolve();
+        await ready.promise;
+      } else await new Promise((r) => { setTimeout(r, 20); });
       m.running--;
       if (user.startsWith('# Older claims')) return { json: compare(user), inputTokens: 1, outputTokens: 1 };
       if (fail(user)) throw new Error('The model is busy.');
@@ -319,7 +325,7 @@ describe('several calls at once', () => {
   const all = (prompt: string) => ({ links: [...prompt.matchAll(/^O(\d+)\./gm)].map((o) => ({ new: 'C1', old: `O${o[1]}`, how: 'replaces' })) });
 
   it('still notice that one replaces another', async () => {
-    const m = model(all);
+    const m = model(all, undefined, 3);
     const brain = await fed(m, 3);
     await brain.tend({ skills: false });
     expect(m.most).toBe(3);

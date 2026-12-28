@@ -5,7 +5,8 @@
  * Each method does three things and no more: check the role, call the module that knows how, and note
  * who did it. Roles are checked here and nowhere else.
  */
-import { BrainError, BrainInput, Decision, EveryInput, LookInput, RANK, Role, RuleInput, SCOPE, SearchInput, Switches, TermInput, TRUST, type Attached, type Claim, type ClaimId, type Entity, type EntityId, type EntityRef, type Everything, type FeedInput, type FeedResult, type FileResult, type Gap, type Id, type Look, type Outline, type Policy, type PolicyInput, type ReviewItem, type Rule, type SearchResult, type Skill, type SkillId, type Source, type SourceId, type Term } from '../types.js';
+import { openBatch } from './batch.js';
+import { type BatchInput, type Batch, BrainError, BrainInput, Decision, EveryInput, LookInput, RANK, Role, RuleInput, SCOPE, SearchInput, Switches, TermInput, TRUST, type Attached, type Claim, type ClaimId, type Entity, type EntityId, type EntityRef, type Everything, type FeedInput, type FeedResult, type FileResult, type Gap, type Id, type Look, type Outline, type Policy, type PolicyInput, type ReviewItem, type Rule, type SearchResult, type Skill, type SkillId, type Source, type SourceId, type Term } from '../types.js';
 import { AccessError, type Principal, type Share } from '@agent-access/client';
 import { isId, type Kind } from '../ids.js';
 import { deleteBrain, linkFor, share, sharesOf, switchesOf, turn, unshare, type Caller, type Member } from './access.js';
@@ -119,6 +120,8 @@ export class Brain {
       return openEntity(sql, id);
     });
   }
+
+  openMany(input: BatchInput): Promise<Batch> { return openBatch(input, id => this.open(id)); }
 
   related(from: string, options: { to?: string | undefined; hops?: number | undefined } = {}): Promise<{ from: Entity[]; to: Entity[]; links: Link[] }> {
     return this.in(async (sql) => {

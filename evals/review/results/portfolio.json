@@ -1,0 +1,304 @@
+{
+  "fingerprint": "068e1d8640a5fb98451d866b6efc81a0041f3fea0bb64c8cff9d255f6515d070",
+  "counts": {
+    "email": 50000,
+    "document": 4900,
+    "meeting": 100
+  },
+  "attachments": 4900,
+  "loadMs": 205924,
+  "reports": [
+    {
+      "fund": "Larkspur",
+      "mode": "one",
+      "split": "dev",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6
+    },
+    {
+      "fund": "Larkspur",
+      "mode": "scoped",
+      "split": "dev",
+      "available": 8,
+      "reader": "Codex (replay)",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "calls": 6
+    },
+    {
+      "fund": "Valewood",
+      "mode": "one",
+      "split": "dev",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6
+    },
+    {
+      "fund": "Valewood",
+      "mode": "scoped",
+      "split": "dev",
+      "available": 8,
+      "reader": "Codex (replay)",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "calls": 6
+    },
+    {
+      "fund": "Daybreak",
+      "mode": "one",
+      "split": "dev",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6
+    },
+    {
+      "fund": "Daybreak",
+      "mode": "scoped",
+      "split": "dev",
+      "available": 8,
+      "reader": "Codex (replay)",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "calls": 6
+    },
+    {
+      "fund": "Marshgate",
+      "mode": "one",
+      "split": "dev",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6
+    },
+    {
+      "fund": "Marshgate",
+      "mode": "scoped",
+      "split": "dev",
+      "available": 8,
+      "reader": "Codex (replay)",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "calls": 6
+    },
+    {
+      "fund": "Kelson",
+      "mode": "one",
+      "split": "dev",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6
+    },
+    {
+      "fund": "Kelson",
+      "mode": "scoped",
+      "split": "dev",
+      "available": 8,
+      "reader": "Codex (replay)",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "calls": 6
+    },
+    {
+      "fund": "Southwick",
+      "mode": "one",
+      "split": "test",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6
+    },
+    {
+      "fund": "Southwick",
+      "mode": "scoped",
+      "split": "test",
+      "available": 8,
+      "reader": "Codex (replay)",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "calls": 6
+    },
+    {
+      "fund": "Highfen",
+      "mode": "one",
+      "split": "test",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6
+    },
+    {
+      "fund": "Highfen",
+      "mode": "scoped",
+      "split": "test",
+      "available": 8,
+      "reader": "Codex (replay)",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "calls": 6
+    },
+    {
+      "fund": "Bracken",
+      "mode": "one",
+      "split": "test",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6
+    },
+    {
+      "fund": "Bracken",
+      "mode": "scoped",
+      "split": "test",
+      "available": 8,
+      "reader": "Codex (replay)",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "calls": 6
+    },
+    {
+      "fund": "Quarry",
+      "mode": "one",
+      "split": "test",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6
+    },
+    {
+      "fund": "Quarry",
+      "mode": "scoped",
+      "split": "test",
+      "available": 8,
+      "reader": "Codex (replay)",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "calls": 6
+    },
+    {
+      "fund": "Ternhill",
+      "mode": "one",
+      "split": "test",
+      "available": 0,
+      "privacyLeak": false,
+      "calls": 6
+    },
+    {
+      "fund": "Ternhill",
+      "mode": "scoped",
+      "split": "test",
+      "available": 8,
+      "reader": "Codex (replay)",
+      "privacyLeak": false,
+      "grounded": 8,
+      "exact": 24,
+      "fields": 24,
+      "invalid": 0,
+      "missed": [],
+      "calls": 6
+    }
+  ],
+  "discovery": [
+    {
+      "fund": "Larkspur",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Valewood",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Daybreak",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Marshgate",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Kelson",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Southwick",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Highfen",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Bracken",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Quarry",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    },
+    {
+      "fund": "Ternhill",
+      "calls": 6,
+      "files": 4,
+      "available": 8,
+      "identicalOpens": true
+    }
+  ]
+}

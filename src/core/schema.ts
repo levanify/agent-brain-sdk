@@ -379,6 +379,42 @@ update brains b set facts = exists (select 1 from claims c where c.brain_id = b.
 -- So that upkeep sees at once what has no embedding, or one of another model.
 drop index passages_unembedded;
 create index passages_by_embedder on passages (brain_id, embedding_model);
+`, `
+alter table sources add column metadata jsonb not null default '{}';
+create index sources_by_metadata on sources using gin (metadata jsonb_path_ops)
+  where replaced_by is null and not to_screen;
+`, `
+alter table sources add column read_warning text;
+`, `
+-- Frequent lookups on a previous version or by exact sender should not walk every email.
+create index sources_by_successor on sources (brain_id, replaced_by) where replaced_by is not null;
+`, `
+-- RLS prevents the planner from moving a regex predicate ahead of the access check.
+-- Store the normalized mailbox so the scoped equality test can use a B-tree.
+alter table sources add column sender_mailbox text generated always as
+  (substring(lower(author) from '(?:^|<)[[:space:]]*([^<>[:space:]]+@[^<>[:space:]]+)[[:space:]]*>?[[:space:]]*$')) stored;
+create index sources_by_mailbox on sources (brain_id, sender_mailbox)
+  where replaced_by is null and not to_screen;
+`, `
+-- Literal attribution on an original. Do not infer aliases or add names to the entity graph.
+create function brain_voices(k text, writer text, mailbox text, body text) returns text[]
+language sql immutable cost 500 as $$
+  select array_remove(array[lower(trim(writer)), mailbox], null) ||
+    case when k in ('chat', 'meeting') then array(
+      select distinct lower(trim(m[1])) from regexp_matches(body,
+        '(?n)^(?:\\[[0-9][^]\\n]*\\][[:blank:]]+)?([^:<>\\n]+):[[:blank:]]+', 'g') m where length(m[1]) <= 200
+    ) else '{}'::text[] end
+$$;
+create index sources_by_voice on sources using gin (brain_voices(kind, author, sender_mailbox, text))
+  where replaced_by is null and not to_screen;
+-- As for sources_matching, let the planner use the index under RLS. Restrict both here and in sourceScope.
+create function sources_by(names text[]) returns setof text
+language sql stable security definer set search_path from current as $$
+  select s.id from sources s where s.${mine} and s.replaced_by is null and not s.to_screen
+    and brain_voices(s.kind, s.author, s.sender_mailbox, s.text) && names
+$$;
+revoke all on function sources_by(text[]) from public;
+grant execute on function sources_by(text[]) to agent_brain_app;
 `];
 
 /** Where every brain starts. Small on purpose: what does not fit is proposed, with examples, not invented. */

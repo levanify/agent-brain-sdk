@@ -21,6 +21,7 @@ afterAll(async () => { await db.close(); await rm(folder, { recursive: true, for
 /** Reads "picture" files as the text in them, unless it is told to be down. */
 class Parser implements DocParser {
   down = false;
+  missing: string | null = null;
   seen: string[] = [];
   reads(name: string) { return /\.(?:pdf|png|jpg|docx)$/i.test(name); }
   async parse(name: string, bytes: Uint8Array) {
@@ -28,7 +29,7 @@ class Parser implements DocParser {
     this.seen.push(name);
     const text = new TextDecoder().decode(bytes.subarray(24));
     if (text.includes('BROKEN')) throw new DocParserError('unreadable', 'It is damaged.');
-    return { text: text.replace(/[^\x20-\x7e\n]/g, ''), pages: null, missing: null };
+    return { text: text.replace(/[^\x20-\x7e\n]/g, ''), pages: null, missing: this.missing };
   }
   async ready() { return !this.down; }
 }
@@ -204,6 +205,14 @@ describe('an archive that is here already', () => {
 });
 
 describe('files a parser has to read', () => {
+  it('keeps usable text and tells a reader which pages the parser skipped', async () => {
+    parser.missing = 'Page 2 could not be read';
+    const scan = await brain.feedFile('incomplete.png', png('Evidence about Cobalt'));
+    await brain.tend();
+    expect((await opened(scan.id!)).source).toMatchObject({ readWarning: parser.missing, unread: null });
+    expect((await brain.search({ query: 'Cobalt' })).passages[0]?.sourceId).toBe(scan.id);
+    expect((await brain.every({ metadataOnly: true })).missing.join(' ')).toMatch(/partial/i);
+  });
   it('wait while it is down, hold up nothing else, and are read when it is back', async () => {
     parser.down = true;
     const scan = await brain.feedFile('scan.png', png('Permit number PX-7731'));

@@ -216,7 +216,7 @@ async function save(sql: BrainSql, source: Row, terms: Vocabulary, found: Found)
   for (const s of found.same.slice(0, 10)) {
     const [a, b] = [nameKey(s.a), nameKey(s.b)];
     if (!a || !b || a === b || !quotes(source.text, s.quote, 5) || !` ${nameKey(s.quote)} `.includes(` ${a} `) || !` ${nameKey(s.quote)} `.includes(` ${b} `)) continue;
-    const ids = await Promise.all([a, b].map((k) => known(sql, k)));
+    const ids = [await known(sql, a), await known(sql, b)];
     if (ids[0]!.length === 1 && ids[1]!.length === 1) await suggestMerge(sql, ids[0]![0]!, ids[1]![0]!, `"${oneLine(s.quote, 250)}" (${oneLine(source.title, 100)}, ${day(at ?? source.at)})`);
   }
   if (found.newTopic) await proposeTopic(sql, found.newTopic, terms);

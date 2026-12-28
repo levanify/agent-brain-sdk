@@ -1,0 +1,1113 @@
+{
+  "availability": {
+    "hay0": {
+      "fingerprint": "a55f8d821292490f621511bd5f860296a67761b7069ae9455cd91a6ad02d0eda",
+      "tasks": 10,
+      "coverage": 93.0,
+      "supported": 93.0,
+      "available": 54,
+      "insights": 58
+    },
+    "hay1": {
+      "fingerprint": "0e8eb0d467ab242102c100248f7f4e0e1e2226cd6313858e4755ce0dd6d4752c",
+      "tasks": 9,
+      "coverage": 98.89,
+      "supported": 98.89,
+      "available": 64,
+      "insights": 65
+    },
+    "hay2": {
+      "fingerprint": "9bede375f5b438c08c8e0f5f752dadf449d060f5a1244b17a79e5b5c0419e2bc",
+      "tasks": 10,
+      "coverage": 85.33,
+      "supported": 85.33,
+      "available": 48,
+      "insights": 56
+    },
+    "hay3": {
+      "fingerprint": "fe53c3adf0ad5a6907c2efc3caebdb5c30d3891ef38bbc1df04dc7ec6665afaf",
+      "tasks": 9,
+      "coverage": 93.97,
+      "supported": 93.97,
+      "available": 67,
+      "insights": 72
+    },
+    "hay4": {
+      "fingerprint": "e423f92dabbce0797e1f94baf5e575e1127df4dafe7da483783aad0d6ca5045e",
+      "tasks": 10,
+      "coverage": 92.33,
+      "supported": 92.33,
+      "available": 53,
+      "insights": 57
+    },
+    "hay5": {
+      "fingerprint": "81c4de7d3c0af66e6a9811146dc850786b54faf300b0aab72b89b7a9e0b3c847",
+      "tasks": 9,
+      "coverage": 98.77,
+      "supported": 98.77,
+      "available": 78,
+      "insights": 79
+    },
+    "hay6": {
+      "fingerprint": "7c7bae1e70ef7a531e6e71ed02f094ee96ba5219641b58ea07c68defd44dfde1",
+      "tasks": 10,
+      "coverage": 93.33,
+      "supported": 93.33,
+      "available": 55,
+      "insights": 59
+    },
+    "hay7": {
+      "fingerprint": "fc693afe6b041b5ec208c8725981df7fd2d1558d9d5d83be47665245d2cfed70",
+      "tasks": 8,
+      "coverage": 94.38,
+      "supported": 94.38,
+      "available": 63,
+      "insights": 66
+    },
+    "hay8": {
+      "fingerprint": "471b08310ca4d1833ee56e2e656e5bb525e3879b165c2b8afd760cd1f529151e",
+      "tasks": 10,
+      "coverage": 83.33,
+      "supported": 83.33,
+      "available": 46,
+      "insights": 55
+    },
+    "hay9": {
+      "fingerprint": "72ab4af831e6d0b0e53bc5c336e64013d81445ab764f50827dd727062d32fc4c",
+      "tasks": 7,
+      "coverage": 100,
+      "supported": 100,
+      "available": 54,
+      "insights": 54
+    },
+    "one": {
+      "fingerprint": "f5dd0d722bd3f2d543be305773f40c1e723fa99d0c44eea4a573b74982543584",
+      "tasks": 5,
+      "coverage": 47.57,
+      "supported": 23.2
+    },
+    "plan": {
+      "fingerprint": "f5dd0d722bd3f2d543be305773f40c1e723fa99d0c44eea4a573b74982543584",
+      "tasks": 5,
+      "coverage": 79.4,
+      "supported": 31.6
+    },
+    "scan": {
+      "fingerprint": "f5dd0d722bd3f2d543be305773f40c1e723fa99d0c44eea4a573b74982543584",
+      "tasks": 5,
+      "coverage": 100,
+      "supported": 100
+    },
+    "full": {
+      "fingerprint": "f5dd0d722bd3f2d543be305773f40c1e723fa99d0c44eea4a573b74982543584",
+      "tasks": 5,
+      "coverage": 100,
+      "supported": 100
+    }
+  },
+  "scorecards": {
+    "harbour-pgscope": {
+      "n": 20,
+      "withGold": 18,
+      "recall5": 0.9537,
+      "recall10": 0.9722,
+      "recall25": 1,
+      "all10": 0.9444,
+      "all25": 1,
+      "rr10": 0.8426,
+      "ndcg10": 0.8665,
+      "weakPresent": 0.3333,
+      "weakAbsent": 0.5,
+      "matchesOriginalInputs": false,
+      "fingerprint": "cbcce0d5705acc80d1fc10afb8f8dbf488eac2f6dd026d32beb57aac70dd9030",
+      "documents": 20
+    },
+    "handoffs-pgscope": {
+      "n": 96,
+      "withGold": 84,
+      "recall5": 0.6845,
+      "recall10": 0.8254,
+      "recall25": 0.9246,
+      "all10": 0.6429,
+      "all25": 0.7738,
+      "rr10": 0.6429,
+      "ndcg10": 0.6252,
+      "weakPresent": 0.5714,
+      "weakAbsent": 1,
+      "matchesOriginalInputs": true,
+      "fingerprint": "bac09f124bf182fae32c4eedb1bdcbd3c2536604d7ad05cf1d292093104eda2c",
+      "documents": 84
+    },
+    "ever-pgscope": {
+      "n": 153,
+      "withGold": 153,
+      "recall5": 0.4103,
+      "recall10": 0.5407,
+      "recall25": 0.6815,
+      "all10": 0.1634,
+      "all25": 0.268,
+      "rr10": 0.8601,
+      "ndcg10": 0.5955,
+      "weakPresent": 0.1111,
+      "matchesOriginalInputs": true,
+      "fingerprint": "9456556a6d4d28cff835bb1cb7b8e7ed91ee325c5b7020ccb3a7b45653586d7e",
+      "documents": 723
+    },
+    "multi-scope": {
+      "n": 160,
+      "withGold": 120,
+      "recall5": 0.7715,
+      "recall10": 0.8688,
+      "recall25": 0.9444,
+      "all10": 0.6667,
+      "all25": 0.85,
+      "rr10": 0.8788,
+      "ndcg10": 0.7862,
+      "weakPresent": 0.3667,
+      "weakAbsent": 0.95,
+      "matchesOriginalInputs": true,
+      "fingerprint": "e70cfeb9df6b33d4aa4286e01454eb949388a079fc24999dad70e8809d6f09b1",
+      "documents": 609
+    },
+    "scifact-scope": {
+      "n": 120,
+      "withGold": 120,
+      "recall5": 0.7486,
+      "recall10": 0.8111,
+      "recall25": 0.8736,
+      "all10": 0.7833,
+      "all25": 0.8583,
+      "rr10": 0.6858,
+      "ndcg10": 0.7008,
+      "weakPresent": 0.0833,
+      "matchesOriginalInputs": true,
+      "fingerprint": "730f594ad59615199b4626737f6e7d28452013758fd79e4531145d9778ad4f20",
+      "documents": 5183
+    }
+  },
+  "reconciliation": [
+    {
+      "split": "dev",
+      "register": "D001",
+      "reviewed": 55,
+      "reused": 55,
+      "rows": [
+        {
+          "key": "Alder",
+          "plan": 20,
+          "cash": 6,
+          "exception": true,
+          "exposure": "contract renewal before close",
+          "shortfall": 14,
+          "loss": 4,
+          "citations": [
+            "D004",
+            "D005",
+            "D003"
+          ]
+        },
+        {
+          "key": "Beacon",
+          "plan": 17,
+          "cash": 9,
+          "exception": true,
+          "exposure": "contract renewal before close",
+          "shortfall": 8,
+          "loss": 1,
+          "citations": [
+            "D007",
+            "D008",
+            "D006"
+          ]
+        },
+        {
+          "key": "Cirrus",
+          "plan": 16,
+          "cash": 21,
+          "exception": true,
+          "exposure": "contract renewal before close",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D010",
+            "D011",
+            "D009"
+          ]
+        },
+        {
+          "key": "Drift",
+          "plan": 14,
+          "cash": 15,
+          "exception": false,
+          "exposure": "contract renewal before close",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D013",
+            "D014",
+            "D012"
+          ]
+        },
+        {
+          "key": "Ember",
+          "plan": 18,
+          "cash": 12,
+          "exception": true,
+          "exposure": "a successful migration rehearsal",
+          "shortfall": 6,
+          "loss": 0,
+          "citations": [
+            "D016",
+            "D017",
+            "D015"
+          ]
+        },
+        {
+          "key": "Finch",
+          "plan": 16,
+          "cash": 11,
+          "exception": true,
+          "exposure": "a successful migration rehearsal",
+          "shortfall": 5,
+          "loss": 0,
+          "citations": [
+            "D019",
+            "D020",
+            "D018"
+          ]
+        },
+        {
+          "key": "Grove",
+          "plan": 19,
+          "cash": 5,
+          "exception": false,
+          "exposure": "a successful migration rehearsal",
+          "shortfall": 14,
+          "loss": 5,
+          "citations": [
+            "D022",
+            "D023",
+            "D021"
+          ]
+        },
+        {
+          "key": "Haven",
+          "plan": 17,
+          "cash": 19,
+          "exception": false,
+          "exposure": "a successful migration rehearsal",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D025",
+            "D026",
+            "D024"
+          ]
+        },
+        {
+          "key": "Iris",
+          "plan": 15,
+          "cash": 12,
+          "exception": true,
+          "exposure": "a currency hedge at close",
+          "shortfall": 3,
+          "loss": 0,
+          "citations": [
+            "D028",
+            "D029",
+            "D027"
+          ]
+        },
+        {
+          "key": "Juniper",
+          "plan": 17,
+          "cash": 18,
+          "exception": true,
+          "exposure": "a currency hedge at close",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D031",
+            "D032",
+            "D030"
+          ]
+        },
+        {
+          "key": "Kite",
+          "plan": 14,
+          "cash": 13,
+          "exception": false,
+          "exposure": "a currency hedge at close",
+          "shortfall": 1,
+          "loss": 0,
+          "citations": [
+            "D034",
+            "D035",
+            "D033"
+          ]
+        },
+        {
+          "key": "Larch",
+          "plan": 16,
+          "cash": 20,
+          "exception": false,
+          "exposure": "a currency hedge at close",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D037",
+            "D038",
+            "D036"
+          ]
+        }
+      ],
+      "totals": [
+        199,
+        161,
+        51,
+        10
+      ],
+      "ranking": [
+        {
+          "control": "contract renewal before close",
+          "shortfall": 22,
+          "misses": 2,
+          "cases": 3
+        },
+        {
+          "control": "a successful migration rehearsal",
+          "shortfall": 11,
+          "misses": 2,
+          "cases": 2
+        },
+        {
+          "control": "a currency hedge at close",
+          "shortfall": 3,
+          "misses": 1,
+          "cases": 2
+        }
+      ],
+      "omit": "Alder",
+      "sensitivity": [
+        {
+          "control": "a successful migration rehearsal",
+          "shortfall": 11,
+          "misses": 2,
+          "cases": 2
+        },
+        {
+          "control": "contract renewal before close",
+          "shortfall": 8,
+          "misses": 1,
+          "cases": 2
+        },
+        {
+          "control": "a currency hedge at close",
+          "shortfall": 3,
+          "misses": 1,
+          "cases": 2
+        }
+      ]
+    },
+    {
+      "split": "test",
+      "register": "D001",
+      "reviewed": 55,
+      "reused": 55,
+      "rows": [
+        {
+          "key": "Mesa",
+          "plan": 20,
+          "cash": 13,
+          "exception": true,
+          "exposure": "contract renewal before close",
+          "shortfall": 7,
+          "loss": 0,
+          "citations": [
+            "D004",
+            "D005",
+            "D003"
+          ]
+        },
+        {
+          "key": "North",
+          "plan": 17,
+          "cash": 13,
+          "exception": true,
+          "exposure": "contract renewal before close",
+          "shortfall": 4,
+          "loss": 0,
+          "citations": [
+            "D007",
+            "D008",
+            "D006"
+          ]
+        },
+        {
+          "key": "Oriel",
+          "plan": 16,
+          "cash": 17,
+          "exception": true,
+          "exposure": "contract renewal before close",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D010",
+            "D011",
+            "D009"
+          ]
+        },
+        {
+          "key": "Pearl",
+          "plan": 14,
+          "cash": 16,
+          "exception": false,
+          "exposure": "contract renewal before close",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D013",
+            "D014",
+            "D012"
+          ]
+        },
+        {
+          "key": "Quill",
+          "plan": 18,
+          "cash": 9,
+          "exception": true,
+          "exposure": "a successful migration rehearsal",
+          "shortfall": 9,
+          "loss": 1,
+          "citations": [
+            "D016",
+            "D017",
+            "D015"
+          ]
+        },
+        {
+          "key": "Reed",
+          "plan": 16,
+          "cash": 5,
+          "exception": true,
+          "exposure": "a successful migration rehearsal",
+          "shortfall": 11,
+          "loss": 5,
+          "citations": [
+            "D019",
+            "D020",
+            "D018"
+          ]
+        },
+        {
+          "key": "Sage",
+          "plan": 19,
+          "cash": 7,
+          "exception": false,
+          "exposure": "a successful migration rehearsal",
+          "shortfall": 12,
+          "loss": 3,
+          "citations": [
+            "D022",
+            "D023",
+            "D021"
+          ]
+        },
+        {
+          "key": "Tarn",
+          "plan": 17,
+          "cash": 20,
+          "exception": false,
+          "exposure": "a successful migration rehearsal",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D025",
+            "D026",
+            "D024"
+          ]
+        },
+        {
+          "key": "Umber",
+          "plan": 15,
+          "cash": 10,
+          "exception": true,
+          "exposure": "a currency hedge at close",
+          "shortfall": 5,
+          "loss": 0,
+          "citations": [
+            "D028",
+            "D029",
+            "D027"
+          ]
+        },
+        {
+          "key": "Vale",
+          "plan": 17,
+          "cash": 18,
+          "exception": true,
+          "exposure": "a currency hedge at close",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D031",
+            "D032",
+            "D030"
+          ]
+        },
+        {
+          "key": "Willow",
+          "plan": 14,
+          "cash": 13,
+          "exception": false,
+          "exposure": "a currency hedge at close",
+          "shortfall": 1,
+          "loss": 0,
+          "citations": [
+            "D034",
+            "D035",
+            "D033"
+          ]
+        },
+        {
+          "key": "Zinnia",
+          "plan": 16,
+          "cash": 20,
+          "exception": false,
+          "exposure": "a currency hedge at close",
+          "shortfall": 0,
+          "loss": 0,
+          "citations": [
+            "D037",
+            "D038",
+            "D036"
+          ]
+        }
+      ],
+      "totals": [
+        199,
+        161,
+        49,
+        9
+      ],
+      "ranking": [
+        {
+          "control": "a successful migration rehearsal",
+          "shortfall": 20,
+          "misses": 2,
+          "cases": 2
+        },
+        {
+          "control": "contract renewal before close",
+          "shortfall": 11,
+          "misses": 2,
+          "cases": 3
+        },
+        {
+          "control": "a currency hedge at close",
+          "shortfall": 5,
+          "misses": 1,
+          "cases": 2
+        }
+      ],
+      "omit": "Reed",
+      "sensitivity": [
+        {
+          "control": "contract renewal before close",
+          "shortfall": 11,
+          "misses": 2,
+          "cases": 3
+        },
+        {
+          "control": "a successful migration rehearsal",
+          "shortfall": 9,
+          "misses": 1,
+          "cases": 1
+        },
+        {
+          "control": "a currency hedge at close",
+          "shortfall": 5,
+          "misses": 1,
+          "cases": 2
+        }
+      ]
+    }
+  ],
+  "mail": {
+    "messages": 21,
+    "matched": 3,
+    "falsePositives": 0,
+    "missing": 0,
+    "cashUSDmillions": 24
+  },
+  "aliases": [
+    {
+      "project": "Alder",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Alder",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Alder",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Alder",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Beacon",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Beacon",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Beacon",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Beacon",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Cirrus",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Cirrus",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Cirrus",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Cirrus",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Drift",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Drift",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Drift",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Drift",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Ember",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Ember",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Ember",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Ember",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Finch",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Finch",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Finch",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Finch",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Grove",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Grove",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Grove",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Grove",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Haven",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Haven",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Haven",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Haven",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Iris",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Iris",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Iris",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Iris",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Juniper",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Juniper",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Juniper",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Juniper",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Kite",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Kite",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Kite",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Kite",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Larch",
+      "mode": "project",
+      "searches": 1,
+      "hits3": 2,
+      "hits10": 2,
+      "complete": false
+    },
+    {
+      "project": "Larch",
+      "mode": "register",
+      "searches": 1,
+      "hits3": 1,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Larch",
+      "mode": "separate",
+      "searches": 2,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    },
+    {
+      "project": "Larch",
+      "mode": "records",
+      "searches": 3,
+      "hits3": 2,
+      "hits10": 3,
+      "complete": true
+    }
+  ],
+  "firm": {
+    "documents": 3778,
+    "dev": {
+      "evidenceQuestions": 145,
+      "recallPassages": 0.649,
+      "recallAny": 0.778,
+      "lookup": 0.882,
+      "insight": 0.468
+    },
+    "test": {
+      "evidenceQuestions": 151,
+      "recallPassages": 0.626,
+      "recallAny": 0.745,
+      "lookup": 0.826,
+      "insight": 0.503
+    }
+  },
+  "wix": {
+    "documents": 6221,
+    "expertwritten": {
+      "n": 200,
+      "recall10": 0.668,
+      "recall25": 0.775
+    },
+    "simulated": {
+      "n": 200,
+      "recall10": 0.57,
+      "recall25": 0.784
+    }
+  },
+  "enterpriseLoaderCheckOnly": {
+    "corpus": 511957,
+    "loaded": 4552,
+    "selectedUsingAnswerKey": true,
+    "split": "dev",
+    "evidenceQuestions": 141,
+    "recall10": 0.879,
+    "recall25": 0.957
+  },
+  "messy": {
+    "files": 46,
+    "parser": false,
+    "found": 30,
+    "markers": 35,
+    "missing": [
+      "ZEBRA08",
+      "ZEBRA09",
+      "ZEBRA10",
+      "ZEBRA11",
+      "ZEBRA29"
+    ]
+  },
+  "speed": {
+    "claims": 20000,
+    "entities": 5000,
+    "sources": 2000,
+    "underConcurrentLoad": true,
+    "pglite": {
+      "medianMs": {
+        "search, common words": 9304,
+        "search, a name": 6789,
+        "open a page": 475,
+        "related, 2 steps": 260,
+        "path between two": 959,
+        "overview": 1226,
+        "map": 9351,
+        "list of entities": 24693,
+        "review": 262
+      }
+    },
+    "postgres": {
+      "medianMs": {
+        "search, common words": 3668,
+        "search, a name": 2283,
+        "open a page": 600,
+        "related, 2 steps": 372,
+        "path between two": 974,
+        "overview": 1506,
+        "map": 7587,
+        "list of entities": 2585,
+        "review": 175
+      }
+    }
+  }
+}

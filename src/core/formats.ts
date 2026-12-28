@@ -197,7 +197,7 @@ export async function workbook(bytes: Uint8Array): Promise<string> {
   const { read, utils } = await import('@e965/xlsx');
   const text = textOf(bytes);
   const comma = text !== null && !/^\s*</.test(text);
-  const book = comma ? read(text, { type: 'string', raw: true }) : read(bytes, { cellDates: true, cellFormula: false, cellHTML: false, dense: true });
+  const book = comma ? read(text, { type: 'string', raw: true }) : read(bytes, { cellDates: true, cellFormula: true, cellHTML: false, dense: true });
   return book.SheetNames.map((name, i) => {
     const sheet = book.Sheets[name];
     if (!sheet?.['!ref']) return '';
@@ -210,7 +210,15 @@ export async function workbook(bytes: Uint8Array): Promise<string> {
       // A number keeps its sign, as in "S$1,200" or "25%". One the program shows as "####" or in short is given in full.
       return typeof c === 'number' ? (as && /[^\d.,\s-]/.test(as) && !/#|E[+-]/.test(as) ? as.trim() : Number(c.toPrecision(15))) : typeof c === 'boolean' ? (c ? 'yes' : 'no') : c;
     }));
-    const body = rows(table);
+    // SheetJS never evaluates formulae. Keep coordinates so cached values can be checked.
+    const formulas: string[] = [];
+    if (!comma) {
+      const dense = sheet['!data'] as ({ f?: string } | undefined)[][] | undefined;
+      dense?.forEach((row, r) => row?.forEach((cell, c) => {
+        if (cell?.f) formulas.push(utils.encode_cell({ r, c }) + ' =' + oneLine(cell.f));
+      }));
+    }
+    const body = [rows(table), formulas.length ? 'Formulas (values are cached)\n' + formulas.join('\n') : ''].filter(Boolean).join('\n\n');
     const hidden = book.Workbook?.Sheets?.[i]?.Hidden ? ' (hidden)' : '';
     return !body ? '' : comma ? body : `# Sheet: ${name}${hidden}\n\n${body}`;
   }).filter(Boolean).join('\n\n');

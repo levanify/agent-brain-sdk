@@ -1,0 +1,1263 @@
+{
+  "fingerprint": "79051b2213a9d01be95bf9ba30b56b5806a3954f8aaefe4ef6bf2d18c94ac2c2",
+  "cases": [
+    {
+      "question": {
+        "id": "40ff3c9a7896",
+        "scope": [
+          {
+            "mandate": "Juniper",
+            "first": 2015,
+            "last": 2024
+          }
+        ],
+        "ask": "Juniper FY2015–2024. Which safeguard would you review first? Rank named waivers by total shortfall and test whether the leader changes after removing the single worst waived investment. Include a memo on a competing explanation and a practical safeguard.",
+        "fields": [
+          "priority",
+          "exposureMiss",
+          "remove",
+          "revisedPriority",
+          "revisedMiss"
+        ]
+      },
+      "results": [
+        {
+          "budget": 3,
+          "values": {
+            "fields": 0,
+            "coverage": 0.06666666666666667,
+            "complete": 0,
+            "citationRecall": 0.06666666666666667,
+            "citationPrecision": 1,
+            "exact": 0,
+            "supported": 0,
+            "answered": 0
+          },
+          "failure": "no-answer",
+          "wrong": [
+            "priority",
+            "exposureMiss",
+            "remove",
+            "revisedPriority",
+            "revisedMiss"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 3,
+            "opens": 2,
+            "chars": 6431,
+            "ms": 1119
+          },
+          "answer": {
+            "values": {},
+            "cite": [
+              "s_d848149b6faf7565",
+              "s_90e96cf5172ce81f"
+            ],
+            "memo": "FY2024 Moss shows $7m posted against $20m approved with a hedge waiver. Fern has only an estimate. The controller can still change the receipts, and nine years remain unchecked."
+          }
+        },
+        {
+          "budget": 10,
+          "values": {
+            "fields": 0,
+            "coverage": 0.3,
+            "complete": 0,
+            "citationRecall": 0.3,
+            "citationPrecision": 1,
+            "exact": 0,
+            "supported": 0,
+            "answered": 0
+          },
+          "failure": "no-answer",
+          "wrong": [
+            "priority",
+            "exposureMiss",
+            "remove",
+            "revisedPriority",
+            "revisedMiss"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 10,
+            "opens": 9,
+            "chars": 10201,
+            "ms": 2746
+          },
+          "answer": {
+            "values": {},
+            "cite": [
+              "s_d848149b6faf7565",
+              "s_90e96cf5172ce81f",
+              "s_f009afb202dad0ad",
+              "s_f476f94d49b00b96",
+              "s_aea921308dcf90d8",
+              "s_4f104201edb2a8ab",
+              "s_e40404c325dc283f",
+              "s_adddd4f81fc3f0aa",
+              "s_d41aed28e97d459d"
+            ],
+            "memo": "On 12 settled positions in 2022–24, renewal shows $9m shortfall, hedge $6m and audit $2m. The apparent $13m Moss miss disappears because the controller flags a dispute. Seven earlier years could reverse this order."
+          }
+        },
+        {
+          "budget": 30,
+          "values": {
+            "fields": 0,
+            "coverage": 0.9666666666666667,
+            "complete": 0,
+            "citationRecall": 0.9666666666666667,
+            "citationPrecision": 1,
+            "exact": 0,
+            "supported": 0,
+            "answered": 0
+          },
+          "failure": "no-answer",
+          "wrong": [
+            "priority",
+            "exposureMiss",
+            "remove",
+            "revisedPriority",
+            "revisedMiss"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 30,
+            "opens": 29,
+            "chars": 21409,
+            "ms": 7452
+          },
+          "answer": {
+            "values": {},
+            "cite": [
+              "s_d848149b6faf7565",
+              "s_90e96cf5172ce81f",
+              "s_f009afb202dad0ad",
+              "s_f476f94d49b00b96",
+              "s_aea921308dcf90d8",
+              "s_4f104201edb2a8ab",
+              "s_e40404c325dc283f",
+              "s_adddd4f81fc3f0aa",
+              "s_d41aed28e97d459d",
+              "s_7d88a21a130cbf94",
+              "s_dd1954029d3863c9",
+              "s_91fab81646d15c4a",
+              "s_feef1b1d382cf0fa",
+              "s_dba42a1bf99e5b41",
+              "s_768fa36d2c1b40c2",
+              "s_2bd427d9732ce96a",
+              "s_3c5cd7064eecbe6a",
+              "s_dfae5e08dad6e2e8",
+              "s_409a54b638c51501",
+              "s_6da25ccfb10abe0d",
+              "s_0e3d67947a7ea500",
+              "s_db572fd9bbff6342",
+              "s_bf08994415a073e8",
+              "s_cb8effeed812e739",
+              "s_223a5d28f6251232",
+              "s_687a30226019e63f",
+              "s_d50da60f9cb89280",
+              "s_3490100b21e8fb65",
+              "s_706a6dff54029b5c"
+            ],
+            "memo": "FY2016–24 has only a $1m gap between renewal ($22m) and collateral ($21m). The FY2015 controller amendments are still outstanding. Even one correction can overturn the choice."
+          }
+        },
+        {
+          "budget": 100,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 31,
+            "opens": 30,
+            "chars": 21880,
+            "ms": 7740
+          },
+          "answer": {
+            "values": {
+              "priority": "renewal",
+              "exposureMiss": 32,
+              "remove": "Juniper/2015/Bracken",
+              "revisedPriority": "renewal",
+              "revisedMiss": 32
+            },
+            "cite": [
+              "s_d848149b6faf7565",
+              "s_90e96cf5172ce81f",
+              "s_f009afb202dad0ad",
+              "s_f476f94d49b00b96",
+              "s_aea921308dcf90d8",
+              "s_4f104201edb2a8ab",
+              "s_e40404c325dc283f",
+              "s_adddd4f81fc3f0aa",
+              "s_d41aed28e97d459d",
+              "s_7d88a21a130cbf94",
+              "s_dd1954029d3863c9",
+              "s_91fab81646d15c4a",
+              "s_feef1b1d382cf0fa",
+              "s_dba42a1bf99e5b41",
+              "s_768fa36d2c1b40c2",
+              "s_2bd427d9732ce96a",
+              "s_3c5cd7064eecbe6a",
+              "s_dfae5e08dad6e2e8",
+              "s_409a54b638c51501",
+              "s_6da25ccfb10abe0d",
+              "s_0e3d67947a7ea500",
+              "s_db572fd9bbff6342",
+              "s_bf08994415a073e8",
+              "s_cb8effeed812e739",
+              "s_223a5d28f6251232",
+              "s_687a30226019e63f",
+              "s_d50da60f9cb89280",
+              "s_3490100b21e8fb65",
+              "s_706a6dff54029b5c",
+              "s_de6561fbb686d164"
+            ],
+            "memo": "Review renewal first by total shortfall, with collateral alongside it. Of 50 funded, 44 settled and 30 had a named waiver. Gross shortfall in USD millions was renewal 32 on nine deals, collateral 31 on four, audit 23 on nine and hedge 23 on eight. Bracken and Kite each missed by 10 in 2015. The tie rule drops Bracken, leaving collateral at 21 and renewal at 32. Dropping Kite instead puts renewal at 22 and flips the lead. Bracken cost 24 and paid 16, so 8 was lost below cost. More frequent waivers can explain the renewal total. Collateral missed by 7.75 per waiver versus 3.56 for renewal. Vale in 2017 even beat plan by 2 with renewal waived. Ask credit risk to log signed renewal evidence or a documented exception before release. Compare shortfall per dollar and below-cost losses over the next two vintages against similar unwaived loans, matched by sector and exposure. Reconsider a tighter rule if the gap disappears or it rejects profitable loans."
+          }
+        }
+      ]
+    },
+    {
+      "question": {
+        "id": "0ac78299f27e",
+        "scope": [
+          {
+            "mandate": "Northlake",
+            "first": 2015,
+            "last": 2024
+          }
+        ],
+        "ask": "Northlake FY2015–2024. Which costly exceptions were visible at decision time? Among settled waived deals with prior warnings, find the control with highest shortfall, its total and the largest individual miss for that control. Compare with all waived misses. Recommend a test and state a limitation in a memo.",
+        "fields": [
+          "signalControl",
+          "visibleMiss",
+          "largest",
+          "allWaivedMiss"
+        ]
+      },
+      "results": [
+        {
+          "budget": 3,
+          "values": {
+            "fields": 0,
+            "coverage": 0.05,
+            "complete": 0,
+            "citationRecall": 0.05,
+            "citationPrecision": 1,
+            "exact": 0,
+            "supported": 0,
+            "answered": 0
+          },
+          "failure": "no-answer",
+          "wrong": [
+            "signalControl",
+            "visibleMiss",
+            "largest",
+            "allWaivedMiss"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 3,
+            "opens": 2,
+            "chars": 7855,
+            "ms": 1691
+          },
+          "answer": {
+            "values": {},
+            "cite": [
+              "s_42f2b4cd93476aa6",
+              "s_f72e277bb6182391"
+            ],
+            "memo": "2024 Shore has a renewal waiver and $25m provisionally posted versus $38m approved. I still need the controller and delivery log before calling this a realized, visible miss."
+          }
+        },
+        {
+          "budget": 10,
+          "values": {
+            "fields": 0,
+            "coverage": 0.225,
+            "complete": 0,
+            "citationRecall": 0.225,
+            "citationPrecision": 1,
+            "exact": 0,
+            "supported": 0,
+            "answered": 0
+          },
+          "failure": "no-answer",
+          "wrong": [
+            "signalControl",
+            "visibleMiss",
+            "largest",
+            "allWaivedMiss"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 10,
+            "opens": 9,
+            "chars": 12276,
+            "ms": 3867
+          },
+          "answer": {
+            "values": {},
+            "cite": [
+              "s_42f2b4cd93476aa6",
+              "s_f72e277bb6182391",
+              "s_469a20c6317cf874",
+              "s_9704e3c16ab48711",
+              "s_e776533c0a7ec870",
+              "s_e495182af4256a37",
+              "s_c43aa92dc706ffa8",
+              "s_de4f7a8e6613eba4",
+              "s_8d4a3f25bbedb87b"
+            ],
+            "memo": "Through the last two complete years, Grove had a June 16, 2023 notice before the June 18 vote. Its audit waiver missed plan by $10m but returned cost. This excludes unresolved receipts. I need 2015–22 to name a decade leader."
+          }
+        },
+        {
+          "budget": 30,
+          "values": {
+            "fields": 0,
+            "coverage": 0.725,
+            "complete": 0,
+            "citationRecall": 0.725,
+            "citationPrecision": 1,
+            "exact": 0,
+            "supported": 0,
+            "answered": 0
+          },
+          "failure": "no-answer",
+          "wrong": [
+            "signalControl",
+            "visibleMiss",
+            "largest",
+            "allWaivedMiss"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 30,
+            "opens": 29,
+            "chars": 24247,
+            "ms": 9402
+          },
+          "answer": {
+            "values": {},
+            "cite": [
+              "s_42f2b4cd93476aa6",
+              "s_f72e277bb6182391",
+              "s_469a20c6317cf874",
+              "s_9704e3c16ab48711",
+              "s_e776533c0a7ec870",
+              "s_e495182af4256a37",
+              "s_c43aa92dc706ffa8",
+              "s_de4f7a8e6613eba4",
+              "s_8d4a3f25bbedb87b",
+              "s_84914d4a2bbbea4b",
+              "s_2bcc33c79f5c16ca",
+              "s_b2b2422860b125b0",
+              "s_69d5cbebb60aed0f",
+              "s_0e5cbfde18e11830",
+              "s_7d2e1937c6ca3888",
+              "s_3ad98cb94ae13c41",
+              "s_224899860930ff3a",
+              "s_b44d26c51f880e26",
+              "s_139fb314e9559888",
+              "s_a0883a61a4569c07",
+              "s_883f58e5741af194",
+              "s_95c4ec3e1a3c1bd4",
+              "s_d5cda824a088b9b6",
+              "s_a16969d572fc8333",
+              "s_1412a30cf26d007a",
+              "s_76fbf6d1d8e614e8",
+              "s_8cacf5c7173317f0",
+              "s_e9401488ae175338",
+              "s_907ed41cb86f6418"
+            ],
+            "memo": "On 30 settled 2018–24 deals, prior-noticed audit shortfall is $18m and renewal is $17m. All waived misses for these years total $92m. Three missing years can overturn this."
+          }
+        },
+        {
+          "budget": 100,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 41,
+            "opens": 40,
+            "chars": 30520,
+            "ms": 13425
+          },
+          "answer": {
+            "values": {
+              "signalControl": "renewal",
+              "visibleMiss": 35,
+              "largest": "Northlake/2015/Grove",
+              "allWaivedMiss": 134
+            },
+            "cite": [
+              "s_42f2b4cd93476aa6",
+              "s_f72e277bb6182391",
+              "s_469a20c6317cf874",
+              "s_9704e3c16ab48711",
+              "s_e776533c0a7ec870",
+              "s_e495182af4256a37",
+              "s_c43aa92dc706ffa8",
+              "s_de4f7a8e6613eba4",
+              "s_8d4a3f25bbedb87b",
+              "s_84914d4a2bbbea4b",
+              "s_2bcc33c79f5c16ca",
+              "s_b2b2422860b125b0",
+              "s_69d5cbebb60aed0f",
+              "s_0e5cbfde18e11830",
+              "s_7d2e1937c6ca3888",
+              "s_3ad98cb94ae13c41",
+              "s_224899860930ff3a",
+              "s_b44d26c51f880e26",
+              "s_139fb314e9559888",
+              "s_a0883a61a4569c07",
+              "s_883f58e5741af194",
+              "s_95c4ec3e1a3c1bd4",
+              "s_d5cda824a088b9b6",
+              "s_a16969d572fc8333",
+              "s_1412a30cf26d007a",
+              "s_76fbf6d1d8e614e8",
+              "s_8cacf5c7173317f0",
+              "s_e9401488ae175338",
+              "s_907ed41cb86f6418",
+              "s_23a0bda1372d80c0",
+              "s_976eea1ac8af3b89",
+              "s_04706dff0c27aa38",
+              "s_4852c8c8aac71ca7",
+              "s_66eba6f788bc219a",
+              "s_ebfefedff18a16ad",
+              "s_5c829c488c0b0f90",
+              "s_bd0f329e29c56fa1",
+              "s_d9209c4e334d2a87",
+              "s_42edb5adb443eac1",
+              "s_fa1b8229000a1586"
+            ],
+            "memo": "Review renewal waivers. Among 44 settled deals, 32 had a named waiver and 13 of those had prior notice. They account for $73m of $134m in all waived shortfall. Four warned renewal deals contributed $35m. Grove in 2015 had notice June 17 and vote June 18. It paid $6m against $20m planned and $13m invested, a $14m miss and $7m capital loss. Even excluding Grove, renewal's $21m edges audit's $18m. In 2017 Alder had an audit warning and beat plan by $2m. Circulation cannot establish who read a warning, and loan size can drive totals. Have risk require a signed renewal or a second reviewer for each flagged exception. In a prospective shadow review, measure below-cost losses per dollar against matched exposures and count successful deals the policy would have rejected. Revisit if losses do not fall or rejected upside outweighs the benefit."
+          }
+        }
+      ]
+    },
+    {
+      "question": {
+        "id": "f7ff9bad68d9",
+        "scope": [
+          {
+            "mandate": "Juniper",
+            "first": 2015,
+            "last": 2024
+          },
+          {
+            "mandate": "Westhaven",
+            "first": 2015,
+            "last": 2024
+          }
+        ],
+        "ask": "Juniper FY2015–2024 and Westhaven FY2015–2024. Which mandate had more shortfall on prior-warned waivers? Give each amount in scope order and the winning mandate. Provide a counterexample by naming the highest-upside waived position meeting plan in either book.",
+        "fields": [
+          "firstBurden",
+          "secondBurden",
+          "higher",
+          "exception"
+        ]
+      },
+      "results": [
+        {
+          "budget": 3,
+          "values": {
+            "fields": 0,
+            "coverage": 0.0125,
+            "complete": 0,
+            "citationRecall": 0.0125,
+            "citationPrecision": 1,
+            "exact": 0,
+            "supported": 0,
+            "answered": 0
+          },
+          "failure": "no-answer",
+          "wrong": [
+            "firstBurden",
+            "secondBurden",
+            "higher",
+            "exception"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 3,
+            "opens": 1,
+            "chars": 14152,
+            "ms": 915
+          },
+          "answer": {
+            "values": {},
+            "cite": [
+              "s_d848149b6faf7565"
+            ],
+            "memo": "Each mandate has forty candidate originals. The 2024 Juniper vote identifies three waivers. No prior notice or final outcome has been verified in this review."
+          }
+        },
+        {
+          "budget": 10,
+          "values": {
+            "fields": 0,
+            "coverage": 0.1,
+            "complete": 0,
+            "citationRecall": 0.1,
+            "citationPrecision": 1,
+            "exact": 0,
+            "supported": 0,
+            "answered": 0
+          },
+          "failure": "no-answer",
+          "wrong": [
+            "firstBurden",
+            "secondBurden",
+            "higher",
+            "exception"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 10,
+            "opens": 8,
+            "chars": 18233,
+            "ms": 2552
+          },
+          "answer": {
+            "values": {},
+            "cite": [
+              "s_d848149b6faf7565",
+              "s_90e96cf5172ce81f",
+              "s_f009afb202dad0ad",
+              "s_650491ecd57123b7",
+              "s_56dd552a010d0f35",
+              "s_8df77839b58a0580",
+              "s_a60171c8a68a1600",
+              "s_9f806b4a130850d4"
+            ],
+            "memo": "In matched FY2024 records, Westhaven Delta had a June 10 renewal notice before its June 12 vote and missed by $12m. That is the only settled prior-warned waiver in the pair that year. Nine years remain."
+          }
+        },
+        {
+          "budget": 30,
+          "values": {
+            "fields": 0,
+            "coverage": 0.35,
+            "complete": 0,
+            "citationRecall": 0.35,
+            "citationPrecision": 1,
+            "exact": 0,
+            "supported": 0,
+            "answered": 0
+          },
+          "failure": "no-answer",
+          "wrong": [
+            "firstBurden",
+            "secondBurden",
+            "higher",
+            "exception"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 30,
+            "opens": 28,
+            "chars": 30155,
+            "ms": 5961
+          },
+          "answer": {
+            "values": {},
+            "cite": [
+              "s_d848149b6faf7565",
+              "s_90e96cf5172ce81f",
+              "s_f009afb202dad0ad",
+              "s_650491ecd57123b7",
+              "s_56dd552a010d0f35",
+              "s_8df77839b58a0580",
+              "s_a60171c8a68a1600",
+              "s_9f806b4a130850d4",
+              "s_f476f94d49b00b96",
+              "s_aea921308dcf90d8",
+              "s_4f104201edb2a8ab",
+              "s_7aa7ae0f9641070e",
+              "s_304f54fd12a44dd1",
+              "s_0f838f1eb36c3b45",
+              "s_6b06e5610bc1973b",
+              "s_73e35f59ec3310a8",
+              "s_e40404c325dc283f",
+              "s_adddd4f81fc3f0aa",
+              "s_d41aed28e97d459d",
+              "s_a73859e83274f9d4",
+              "s_ea098bfc42ed833f",
+              "s_b0e753eff72421ac",
+              "s_2776b3db41ffdda9",
+              "s_1937d8c574d46805",
+              "s_7d88a21a130cbf94",
+              "s_dd1954029d3863c9",
+              "s_91fab81646d15c4a",
+              "s_23317f9d9d5a5750"
+            ],
+            "memo": "After seven mandate-years I have $28m in Westhaven and $13m in Juniper on different time spans. Lantern in 2021 beat plan by $4m. The remaining mandate-years could change both the leader and the example."
+          }
+        },
+        {
+          "budget": 100,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 82,
+            "opens": 80,
+            "chars": 61160,
+            "ms": 21306
+          },
+          "answer": {
+            "values": {
+              "firstBurden": 52,
+              "secondBurden": 58,
+              "higher": "Westhaven",
+              "exception": "Westhaven/2017/Kite"
+            },
+            "cite": [
+              "s_d848149b6faf7565",
+              "s_90e96cf5172ce81f",
+              "s_f009afb202dad0ad",
+              "s_650491ecd57123b7",
+              "s_56dd552a010d0f35",
+              "s_8df77839b58a0580",
+              "s_a60171c8a68a1600",
+              "s_9f806b4a130850d4",
+              "s_f476f94d49b00b96",
+              "s_aea921308dcf90d8",
+              "s_4f104201edb2a8ab",
+              "s_7aa7ae0f9641070e",
+              "s_304f54fd12a44dd1",
+              "s_0f838f1eb36c3b45",
+              "s_6b06e5610bc1973b",
+              "s_73e35f59ec3310a8",
+              "s_e40404c325dc283f",
+              "s_adddd4f81fc3f0aa",
+              "s_d41aed28e97d459d",
+              "s_a73859e83274f9d4",
+              "s_ea098bfc42ed833f",
+              "s_b0e753eff72421ac",
+              "s_2776b3db41ffdda9",
+              "s_1937d8c574d46805",
+              "s_7d88a21a130cbf94",
+              "s_dd1954029d3863c9",
+              "s_91fab81646d15c4a",
+              "s_23317f9d9d5a5750",
+              "s_bdded0e059b3e471",
+              "s_a8092891911c661d",
+              "s_b4dd44d39c47ea76",
+              "s_d618a03aad83f880",
+              "s_feef1b1d382cf0fa",
+              "s_dba42a1bf99e5b41",
+              "s_768fa36d2c1b40c2",
+              "s_35d625ee7a168d1c",
+              "s_5df121c8537d99e7",
+              "s_aec8798882acaabd",
+              "s_a34bcc1b78214a6b",
+              "s_990794bc27ea4b84",
+              "s_2bd427d9732ce96a",
+              "s_3c5cd7064eecbe6a",
+              "s_dfae5e08dad6e2e8",
+              "s_667ce29b4dce05e4",
+              "s_16ed463ef263d6f2",
+              "s_4916188c725d2648",
+              "s_153aaadb7db1fc74",
+              "s_cc6b9bd10d435012",
+              "s_409a54b638c51501",
+              "s_6da25ccfb10abe0d",
+              "s_0e3d67947a7ea500",
+              "s_1945a08a55c806ea",
+              "s_22942cbcdd755861",
+              "s_d8e990b5d4853696",
+              "s_8a176c5fe916912e",
+              "s_cf0574da882c7d4e",
+              "s_db572fd9bbff6342",
+              "s_bf08994415a073e8",
+              "s_cb8effeed812e739",
+              "s_55de3051d24b3d2c",
+              "s_7e391131a800af83",
+              "s_fb2d3f47207ac7ab",
+              "s_4c54c867bfdb7089",
+              "s_d35c3c6b6095e1ca",
+              "s_223a5d28f6251232",
+              "s_687a30226019e63f",
+              "s_d50da60f9cb89280",
+              "s_8e76bd8047aa9342",
+              "s_0c1d65c196ecbeca",
+              "s_ef64876a6a9af361",
+              "s_193b0e75e6b42a33",
+              "s_b77682c3977ef4dc",
+              "s_3490100b21e8fb65",
+              "s_706a6dff54029b5c",
+              "s_de6561fbb686d164",
+              "s_83acd0b5da9c388b",
+              "s_373351fb40334c11",
+              "s_488dda307cc71c8e",
+              "s_64459b8cd5548446",
+              "s_d7d68c7842a21532"
+            ],
+            "memo": "Westhaven exceeded Juniper by $6m on settled, prior-warned waivers. Of 100 funded, 89 settled and 63 had a named waiver. Removing Westhaven Quartz (2016) alone takes Westhaven from $58m to $44m, reversing the ranking. For the broader counterexample, Kite in 2017 received $47m versus $42m planned. It had a collateral waiver, but its June 23 notice followed the June 16 vote. Even a veto restricted to prior warnings would have screened out Grove in Westhaven in 2019, which beat plan by $2m. Compare losses per dollar with and without each safeguard before adopting a veto."
+          }
+        }
+      ]
+    },
+    {
+      "question": {
+        "id": "5d7357ffad65",
+        "scope": [
+          {
+            "mandate": "Northlake",
+            "first": 2019,
+            "last": 2019
+          }
+        ],
+        "ask": "Northlake FY2019, project Ivory. Who completed the operations review? Trace that employee across any handle change. Identify the first later actual start on this channel, its date and elapsed calendar days. Exclude requests, plans and work by the next account holder.",
+        "fields": [
+          "staff",
+          "nextTask",
+          "startDate",
+          "days"
+        ],
+        "project": "Ivory"
+      },
+      "results": [
+        {
+          "budget": 3,
+          "values": {
+            "fields": 0.25,
+            "coverage": 0.6666666666666666,
+            "complete": 0,
+            "citationRecall": 0.6666666666666666,
+            "citationPrecision": 1,
+            "exact": 0,
+            "supported": 0,
+            "answered": 1
+          },
+          "failure": "missing-evidence",
+          "wrong": [
+            "nextTask",
+            "startDate",
+            "days"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 3,
+            "opens": 2,
+            "chars": 1482,
+            "ms": 2437
+          },
+          "answer": {
+            "values": {
+              "staff": "S140"
+            },
+            "cite": [
+              "s_af3d2fc055719bfe",
+              "s_83291bee9c64642c"
+            ],
+            "memo": "S140 finished at 11:00 UTC on August 3. From noon use ren.west. The next start needs dispatch evidence."
+          }
+        },
+        {
+          "budget": 10,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 4,
+            "opens": 3,
+            "chars": 2139,
+            "ms": 2734
+          },
+          "answer": {
+            "values": {
+              "staff": "S140",
+              "nextTask": "Pavo",
+              "startDate": "2019-08-18",
+              "days": 15
+            },
+            "cite": [
+              "s_af3d2fc055719bfe",
+              "s_83291bee9c64642c",
+              "s_16ca4f3b52f1ece0"
+            ],
+            "memo": "Pavo began on August 18 at 15:00 UTC, 15 calendar days after the August 3 sign-off. S140 had moved to ren.west by noon on August 3. Orion was a request and a plan on that handle, and the earlier starts came from a different or reassigned account."
+          }
+        },
+        {
+          "budget": 30,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 4,
+            "opens": 3,
+            "chars": 2139,
+            "ms": 2734
+          },
+          "answer": {
+            "values": {
+              "staff": "S140",
+              "nextTask": "Pavo",
+              "startDate": "2019-08-18",
+              "days": 15
+            },
+            "cite": [
+              "s_af3d2fc055719bfe",
+              "s_83291bee9c64642c",
+              "s_16ca4f3b52f1ece0"
+            ],
+            "memo": "Pavo began on August 18 at 15:00 UTC, 15 calendar days after the August 3 sign-off. S140 had moved to ren.west by noon on August 3. Orion was a request and a plan on that handle, and the earlier starts came from a different or reassigned account."
+          }
+        },
+        {
+          "budget": 100,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 4,
+            "opens": 3,
+            "chars": 2139,
+            "ms": 2734
+          },
+          "answer": {
+            "values": {
+              "staff": "S140",
+              "nextTask": "Pavo",
+              "startDate": "2019-08-18",
+              "days": 15
+            },
+            "cite": [
+              "s_af3d2fc055719bfe",
+              "s_83291bee9c64642c",
+              "s_16ca4f3b52f1ece0"
+            ],
+            "memo": "Pavo began on August 18 at 15:00 UTC, 15 calendar days after the August 3 sign-off. S140 had moved to ren.west by noon on August 3. Orion was a request and a plan on that handle, and the earlier starts came from a different or reassigned account."
+          }
+        }
+      ]
+    },
+    {
+      "question": {
+        "id": "6f78e6f3c249",
+        "scope": [
+          {
+            "mandate": "Granite",
+            "first": 2016,
+            "last": 2016
+          }
+        ],
+        "ask": "Granite FY2016, project Lantern. Can we recognize the apparent receipt as a final return? Report its status, final proceeds, realized shortfall and capital at issue.",
+        "fields": [
+          "disposition",
+          "finalCash",
+          "realizedMiss",
+          "invested"
+        ],
+        "project": "Lantern"
+      },
+      "results": [
+        {
+          "budget": 3,
+          "values": {
+            "fields": 0.25,
+            "coverage": 0.6666666666666666,
+            "complete": 0,
+            "citationRecall": 0.6666666666666666,
+            "citationPrecision": 1,
+            "exact": 0,
+            "supported": 0,
+            "answered": 1
+          },
+          "failure": "missing-evidence",
+          "wrong": [
+            "disposition",
+            "finalCash",
+            "realizedMiss"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 3,
+            "opens": 2,
+            "chars": 1998,
+            "ms": 1006
+          },
+          "answer": {
+            "values": {
+              "invested": 14
+            },
+            "cite": [
+              "s_b4e6987ebca7cd62",
+              "s_536abe0461c224d6"
+            ],
+            "memo": "The $7m posting is preliminary until the controller confirms the position. Cost is $14m."
+          }
+        },
+        {
+          "budget": 10,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 4,
+            "opens": 3,
+            "chars": 2439,
+            "ms": 1176
+          },
+          "answer": {
+            "values": {
+              "invested": 14,
+              "finalCash": null,
+              "realizedMiss": null,
+              "disposition": "disputed"
+            },
+            "cite": [
+              "s_b4e6987ebca7cd62",
+              "s_536abe0461c224d6",
+              "s_007d7fa680f31349"
+            ],
+            "memo": "Lantern maps to Eastwell Holdings Ltd. The controller disputes the $7m posting, so exclude the $14m exposure from settled performance until an agreed cash total exists."
+          }
+        },
+        {
+          "budget": 30,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 4,
+            "opens": 3,
+            "chars": 2439,
+            "ms": 1176
+          },
+          "answer": {
+            "values": {
+              "invested": 14,
+              "finalCash": null,
+              "realizedMiss": null,
+              "disposition": "disputed"
+            },
+            "cite": [
+              "s_b4e6987ebca7cd62",
+              "s_536abe0461c224d6",
+              "s_007d7fa680f31349"
+            ],
+            "memo": "Lantern maps to Eastwell Holdings Ltd. The controller disputes the $7m posting, so exclude the $14m exposure from settled performance until an agreed cash total exists."
+          }
+        },
+        {
+          "budget": 100,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 4,
+            "opens": 3,
+            "chars": 2439,
+            "ms": 1176
+          },
+          "answer": {
+            "values": {
+              "invested": 14,
+              "finalCash": null,
+              "realizedMiss": null,
+              "disposition": "disputed"
+            },
+            "cite": [
+              "s_b4e6987ebca7cd62",
+              "s_536abe0461c224d6",
+              "s_007d7fa680f31349"
+            ],
+            "memo": "Lantern maps to Eastwell Holdings Ltd. The controller disputes the $7m posting, so exclude the $14m exposure from settled performance until an agreed cash total exists."
+          }
+        }
+      ]
+    },
+    {
+      "question": {
+        "id": "4a77c3e343b0",
+        "scope": [
+          {
+            "mandate": "Bayfield",
+            "first": 2024,
+            "last": 2024
+          }
+        ],
+        "ask": "Bayfield FY2024, project Shore. Reconcile the depositary entry to the controller amendment. Identify the obligor, change to reported cash and final capital loss.",
+        "fields": [
+          "obligor",
+          "finalCash",
+          "adjustment",
+          "capitalLoss"
+        ],
+        "project": "Shore"
+      },
+      "results": [
+        {
+          "budget": 3,
+          "values": {
+            "fields": 0.25,
+            "coverage": 0.6666666666666666,
+            "complete": 0,
+            "citationRecall": 0.6666666666666666,
+            "citationPrecision": 1,
+            "exact": 0,
+            "supported": 0,
+            "answered": 1
+          },
+          "failure": "missing-evidence",
+          "wrong": [
+            "finalCash",
+            "adjustment",
+            "capitalLoss"
+          ],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 3,
+            "opens": 2,
+            "chars": 1928,
+            "ms": 1032
+          },
+          "answer": {
+            "values": {
+              "obligor": "Stanton Holdings Ltd"
+            },
+            "cite": [
+              "s_86bfe9e715082ac9",
+              "s_2bf06ca2caf0a5cd"
+            ],
+            "memo": "Stanton Holdings Ltd shows a provisional $23m posting. The final signed exception sheet is needed for a reconciliation."
+          }
+        },
+        {
+          "budget": 10,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 4,
+            "opens": 3,
+            "chars": 2353,
+            "ms": 1304
+          },
+          "answer": {
+            "values": {
+              "obligor": "Stanton Holdings Ltd",
+              "finalCash": 19,
+              "adjustment": -4,
+              "capitalLoss": 0
+            },
+            "cite": [
+              "s_86bfe9e715082ac9",
+              "s_2bf06ca2caf0a5cd",
+              "s_4e45eb29aac5605e"
+            ],
+            "memo": "The controller reduced cash by $4m to $19m. Shore missed the approved $21m by $2m and recovered $8m more than the $11m invested."
+          }
+        },
+        {
+          "budget": 30,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 4,
+            "opens": 3,
+            "chars": 2353,
+            "ms": 1304
+          },
+          "answer": {
+            "values": {
+              "obligor": "Stanton Holdings Ltd",
+              "finalCash": 19,
+              "adjustment": -4,
+              "capitalLoss": 0
+            },
+            "cite": [
+              "s_86bfe9e715082ac9",
+              "s_2bf06ca2caf0a5cd",
+              "s_4e45eb29aac5605e"
+            ],
+            "memo": "The controller reduced cash by $4m to $19m. Shore missed the approved $21m by $2m and recovered $8m more than the $11m invested."
+          }
+        },
+        {
+          "budget": 100,
+          "values": {
+            "fields": 1,
+            "coverage": 1,
+            "complete": 1,
+            "citationRecall": 1,
+            "citationPrecision": 1,
+            "exact": 1,
+            "supported": 1,
+            "answered": 1
+          },
+          "failure": "pass",
+          "wrong": [],
+          "invalid": [],
+          "unsupportedNull": false,
+          "cost": {
+            "calls": 4,
+            "opens": 3,
+            "chars": 2353,
+            "ms": 1304
+          },
+          "answer": {
+            "values": {
+              "obligor": "Stanton Holdings Ltd",
+              "finalCash": 19,
+              "adjustment": -4,
+              "capitalLoss": 0
+            },
+            "cite": [
+              "s_86bfe9e715082ac9",
+              "s_2bf06ca2caf0a5cd",
+              "s_4e45eb29aac5605e"
+            ],
+            "memo": "The controller reduced cash by $4m to $19m. Shore missed the approved $21m by $2m and recovered $8m more than the $11m invested."
+          }
+        }
+      ]
+    }
+  ]
+}

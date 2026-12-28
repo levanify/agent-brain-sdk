@@ -1,5 +1,5 @@
 /** Taking things in and letting go of them. No model is involved: what is fed can be found at once. */
-import { BrainError, FeedInput, type ClaimId, type DatedBy, type FeedResult, type SkillId, type SourceId, type Trust } from '../types.js';
+import { BrainError, FeedInput, TRUST, type ClaimId, type DatedBy, type FeedResult, type SkillId, type SourceId, type Trust } from '../types.js';
 import { newId } from '../ids.js';
 import { dropUnsupported } from './claims.js';
 import { dateAtTop, isSure, written } from './dates.js';
@@ -71,14 +71,29 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
   const attach = (child: SourceId, brought: boolean) => carrier && carrier.id !== child ? sql.query(
     'insert into attachments (brain_id, parent_id, child_id, name, brought) values ($1, $2, $3, $4, $5) on conflict do nothing', [sql.brainId, carrier.id, child, ctx.file?.name ?? input.title, brought]) : null;
 
+  const line = (s: string) => oneLine(clean(s, 300));
+  const title = line(input.title) || 'Untitled';
+  const author = input.author ? line(input.author) : carrier?.author ?? null;
+  const [to, cc] = [input.to.map(line), input.cc.map(line)];
+  const metadata = JSON.stringify(input.metadata ?? {});
+  // A forwarded estimate can come from outside even when the envelope came from the team.
+  const external = input.external || input.kind === 'web';
   const hash = text ? sha(text) : `file:${ctx.file?.hash ?? sha(input.key)}`;
   // The same file from two places is one source. Two emails never are: "Approved." may come from two people.
   const same = (await sql.query<{ id: SourceId; key: string; to_screen: boolean }>(
-    `select id, key, to_screen from sources where brain_id = $1 and replaced_by is null and (
-        (text_hash = $2 and (key = $3 or (title = $4 and not (key like 'mail:%' and $3 like 'mail:%'))))
-        or ($5::text is not null and file_hash = $5 and not (key like 'mail:%' and $3 like 'mail:%')))
+    `select id, key, to_screen from sources where brain_id = $1 and replaced_by is null
+        and (not $7 or trust = ${TRUST.external}) and metadata = $6::jsonb
+        and (key = $3 or (kind <> 'email' and not $8 and $6::jsonb = '{}' and not exists (
+          select 1 from sources other where other.brain_id = $1 and other.key = $3 and other.replaced_by is null
+        )))
+        and (not $8 or (kind = 'email' and title = $4
+          and ($9::text is null or author = $9) and ($10::text[] is null or sent_to = $10)
+          and ($11::text[] is null or copied_to = $11) and ($12::timestamptz is null or at = $12)))
+        and ((text_hash = $2 and (key = $3 or (title = $4 and not (key like 'mail:%' and $3 like 'mail:%'))))
+          or ($5::text is not null and file_hash = $5 and not (key like 'mail:%' and $3 like 'mail:%')))
       order by (key = $3) desc limit 1`,
-    [sql.brainId, hash, input.key, input.title, ctx.file?.hash ?? null])).rows[0];
+    [sql.brainId, hash, input.key, title, ctx.file?.hash ?? null, metadata, external, input.kind === 'email',
+      input.author ? author : null, raw.to ? to : null, raw.cc ? cc : null, input.at ?? null])).rows[0];
   if (same) {
     // Only here because of the mails that bring it: then this one is another that does.
     await attach(same.id, (await sql.query('select 1 from attachments where brain_id = $1 and child_id = $2 and brought limit 1', [sql.brainId, same.id])).count > 0);
@@ -91,17 +106,13 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
 
   let old = (await sql.query<{ id: SourceId; version: number; at: Date; trust: Trust }>(`select id, version, at, trust from sources where brain_id = $1 and key = $2 and replaced_by is null`, [sql.brainId, input.key])).rows[0];
   const id = ctx.file?.id ?? newId('source');
-  const line = (s: string) => oneLine(clean(s, 300));
-  const title = line(input.title) || 'Untitled';
-  const author = input.author ? line(input.author) : carrier?.author ?? null;
   // What someone notes down is of today. Anything else may be years old, so without a date it has none.
   const day = datedBy(input.at, ctx.datedBy, input.kind, input.at || !text ? null : dateAtTop(text), carrier);
   const { at } = day;
-  const [to, cc] = [input.to.map(line), input.cc.map(line)];
   const people = [...new Set([...(author ? [author] : []), ...to, ...cc, ...input.people.map(line)])];
   // A file is no better known than the mail it came with, whoever its own properties name.
   const own = trustOf({ ...input, author: author ?? undefined }, ctx.domains);
-  const trust = carrier ? Math.min(carrier.trust, input.kind === 'email' ? own : carrier.trust) as Trust : own;
+  const trust = carrier ? Math.min(carrier.trust, external || input.kind === 'email' ? own : carrier.trust) as Trust : own;
   let { key } = input;
   if (old && key.startsWith('event:')) {
     // An invitation that came late says what was planned before. And an outsider who knows of a meeting cannot move the team's.
@@ -119,10 +130,10 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
   }
   const toScreen = Boolean(ctx.toScreen || carrier?.to_screen);
   await sql.query(
-    `insert into sources (brain_id, id, key, version, kind, title, author, people, at, url, text, text_hash, trust, why, fed_by, sent_to, copied_to, thread, file_name, media_type, file_size, file_hash, stored, unread, to_read, to_screen, dated_by, organised_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, case when $28 then now() end)`,
+    `insert into sources (brain_id, id, key, version, kind, title, author, people, at, url, text, text_hash, trust, why, fed_by, sent_to, copied_to, thread, file_name, media_type, file_size, file_hash, stored, unread, to_read, to_screen, dated_by, organised_at, metadata)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, case when $28 then now() end, $29::jsonb)`,
     [sql.brainId, id, key, (old?.version ?? 0) + 1, input.kind, title, author, people, at, input.url ?? null, text, hash, trust, clean(input.why, 500), ctx.memberId, to, cc, thread,
-      ctx.file?.name ?? null, ctx.file?.type ?? null, ctx.file?.size ?? null, ctx.file?.hash ?? null, Boolean(ctx.file?.id), unread, Boolean(ctx.toRead), toScreen, day.by, !text && !ctx.toRead]);
+      ctx.file?.name ?? null, ctx.file?.type ?? null, ctx.file?.size ?? null, ctx.file?.hash ?? null, Boolean(ctx.file?.id), unread, Boolean(ctx.toRead), toScreen, day.by, !text && !ctx.toRead, metadata]);
   if (ctx.file?.id) await sql.query('delete from loose_files where brain_id = $1 and id = $2', [sql.brainId, id]);
   if (old) {
     // The old version stays readable as history, but answers come from the new one.
@@ -178,14 +189,15 @@ async function unindex(sql: BrainSql, id: SourceId): Promise<void> {
 }
 
 /** The text a document parser took from a file, or why it could not. What the simple reader had stays if it is all there is. */
-export async function setText(sql: BrainSql, id: SourceId, read: { text: string } | { unread: string }): Promise<void> {
+export async function setText(sql: BrainSql, id: SourceId, read: { text: string; warning?: string | null } | { unread: string }): Promise<void> {
   const s = (await sql.query<{ text: string; to_screen: boolean; dated_by: DatedBy }>('select text, to_screen, dated_by from sources where brain_id = $1 and id = $2 and replaced_by is null for update', [sql.brainId, id])).rows[0];
   if (!s) return;
   const found = 'text' in read ? clean(read.text, Infinity) : '';
   // Half of what the simple reader saw is no better reading.
   const text = found.length >= s.text.length / 2 ? found || s.text : s.text;
   const unread = text ? null : 'unread' in read ? oneLine(read.unread, 300) : 'It holds no text.';
-  await sql.query('update sources set text = $3, unread = $4, to_read = false, read_to = 0, organised_at = case when $5 then now() end where brain_id = $1 and id = $2', [sql.brainId, id, text, unread, !text]);
+  const warning = 'text' in read ? read.warning : text ? read.unread : null;
+  await sql.query('update sources set text = $3, unread = $4, read_warning = $6, to_read = false, read_to = 0, organised_at = case when $5 then now() end where brain_id = $1 and id = $2', [sql.brainId, id, text, unread, !text, warning ? oneLine(warning, 500) : null]);
   if (text !== s.text) await unlabel(sql, [id]);
   const shown = isSure(s.dated_by) ? null : dateAtTop(text);
   if (shown) await redate(sql, id, shown);

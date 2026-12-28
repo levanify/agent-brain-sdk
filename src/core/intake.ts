@@ -5,7 +5,7 @@
  */
 import { createHash } from 'node:crypto';
 import { DocParserError, type DocParser } from '@agent-doc-parser/client';
-import { BrainError, type FeedInput, type FeedResult, type FileResult, type SourceId } from '../types.js';
+import { BrainError, FeedInput, TRUST, type FeedResult, type FileResult, type SourceId } from '../types.js';
 import { newId } from '../ids.js';
 import type { BrainSql, Db } from './db.js';
 import { feed, sameKey, setText, type Intake } from './feed.js';
@@ -52,10 +52,11 @@ async function write(sql: BrainSql, door: Door, how: Omit<Intake, 'memberId' | '
   return r;
 }
 
-export interface FileOptions { key?: string | undefined; external?: boolean | undefined; attachedTo?: string | undefined; why?: string | undefined }
+export interface FileOptions { metadata?: FeedInput['metadata']; key?: string | undefined; external?: boolean | undefined; attachedTo?: string | undefined; why?: string | undefined }
 
 /** A file as it is, and everything inside it: the files of a mail, the mails of a mailbox, the contents of an archive. */
 export async function takeFile(door: Door, name: string, bytes: Uint8Array, options: FileOptions = {}, depth = 0): Promise<FileResult> {
+  const metadata = FeedInput.shape.metadata.parse(options.metadata);
   const read = await readFileAs(name, bytes);
   const hash = createHash('sha256').update(bytes).digest('hex');
   // What came in something is known by that: every mail has an "image001.png". A mail in a mail is still itself, and so is a meeting.
@@ -63,7 +64,7 @@ export async function takeFile(door: Door, name: string, bytes: Uint8Array, opti
   // Whoever sent it can write a subject of any length, or to ten thousand people.
   const lines = (all: string[] | undefined) => (all ?? []).map((l) => oneLine(l, 300)).filter(Boolean).slice(0, 5000);
   const input: FeedInput = {
-    key, kind: read.kind ?? 'document', title: oneLine(read.title, 300) || 'File', text: read.text, external: Boolean(options.external || read.external), why: options.why ?? '',
+    key, metadata, kind: read.kind ?? 'document', title: oneLine(read.title, 300) || 'File', text: read.text, external: Boolean(options.external || read.external), why: options.why ?? '',
     ...(read.author ? { author: oneLine(read.author, 300) } : {}), ...(read.at ? { at: read.at } : {}), ...(read.url ? { url: read.url } : {}), ...(options.attachedTo ? { attachedTo: options.attachedTo } : {}),
     to: lines(read.to), cc: lines(read.cc), people: lines(read.people), thread: (read.thread ?? []).filter((t) => t.length <= 480).slice(0, 5000),
   };
@@ -73,7 +74,10 @@ export async function takeFile(door: Door, name: string, bytes: Uint8Array, opti
     const { out, toScreen } = await admission(sql, door, input, { name, size: bytes.length });
     if (out) return { status: 'left_out', id: null, reason: out } as const;
     // Nothing is stored for a file that is here already.
-    const here = (await sql.query<{ id: SourceId }>('select id from sources where brain_id = $1 and file_hash = $2 and stored and replaced_by is null', [sql.brainId, hash])).count > 0;
+    const here = (await sql.query<{ id: SourceId }>(
+      `select id from sources where brain_id = $1 and file_hash = $2 and stored and replaced_by is null
+         and metadata = $3::jsonb and key = $4 and (not $5 or trust = ${TRUST.external})`,
+      [sql.brainId, hash, JSON.stringify(input.metadata ?? {}), key, input.external || input.kind === 'web'])).count > 0;
     if (door.files && !here) {
       const id = newId('source');
       await sql.query('insert into loose_files (brain_id, id) values ($1, $2)', [sql.brainId, id]);
@@ -148,13 +152,13 @@ export async function readPending(db: Db, brainId: string, files: FileStore, par
     if (failed) throw failed.reason;
   }
 }
-async function parsed(parser: DocParser, name: string, bytes: Uint8Array, signal?: AbortSignal): Promise<{ text: string } | { unread: string }> {
+async function parsed(parser: DocParser, name: string, bytes: Uint8Array, signal?: AbortSignal): Promise<{ text: string; warning: string | null } | { unread: string }> {
   // A file without an ending, or with a wrong one, is sent under the one it should have.
   const { ending } = await readFileAs(name, bytes);
   try {
-    const { text, pages } = await parser.parse(name.toLowerCase().endsWith(ending) ? name : `${name}${ending}`, bytes, signal);
+    const { text, pages, missing } = await parser.parse(name.toLowerCase().endsWith(ending) ? name : `${name}${ending}`, bytes, signal);
     // The page is what a person looks for in the original.
-    return { text: pages && pages.length > 1 ? pages.map((p, i) => (p ? `# Page ${i + 1}\n\n${p.replace(/^# /gm, '## ')}` : '')).filter(Boolean).join('\n\n') : text };
+    return { warning: missing, text: pages && pages.length > 1 ? pages.map((p, i) => (p ? `# Page ${i + 1}\n\n${p.replace(/^# /gm, '## ')}` : '')).filter(Boolean).join('\n\n') : text };
   } catch (e) {
     if (e instanceof DocParserError && e.code === 'unreadable') return { unread: `The document parser could not read it: ${e.message}` };
     throw e;

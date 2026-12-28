@@ -1,5 +1,21 @@
 # Test the brain again
 
+[Measured batch reads, firmwide coverage and independent memo review](institution/RESEARCH.md)
+
+[Investment decision lab](institution/README.md) adds 128 multi-asset cases, founder access, team leadership, capital allocation and an MCP evidence comparison. [Brain Intelligence v3](decade/REPORT.md) measures 150 ten-year questions at four budgets, with [keyless reproduction](decade/README.md), six live Codex sessions and a one-million-record scale probe.
+
+[Identity and chronology](intelligence/IDENTITY.md) compares four EverMemBench topics, follow-up searches, dated aliases and retrieval regressions. [Reproduce the tests](intelligence/README.md).
+
+[Research evaluation v2](intelligence/README.md) adds a ten-year portfolio, a read-only reader session,
+paired regression checks and two EverMemBench topics. See [results and limitations](intelligence/REPORT.md).
+
+[End-to-end review](review/README.md) generates a fresh synthetic book, exercises the loopback MCP tools and grades
+a submitted response without a provider API key. Read the [implementation report](review/REPORT.md) for evidence
+coverage, exact fields, latency, and limitations.
+
+
+For a [keyless MCP run](portfolio/README.md) with ten synthetic funds, 50,000 messages, source checks, manual answers and paired ranking experiments, start with the [results and limitations](portfolio/study.md).
+
 Every test we ran, what it needs and how to run it. **What we made is in this folder.** What others made is fetched by one command, always the same version, and checked. What we learned from them: [docs/experiments.md](../docs/experiments.md).
 
 ```bash

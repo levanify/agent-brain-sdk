@@ -34,9 +34,10 @@ it('makes a brain, serves it, takes in a file and finds it again', async () => {
   expect(await cli('create', 'Team')).toMatch(/^Made the brain "Team"/);
   const file = join(env.AGENT_BRAIN_HOME!, 'crane.md');
   await writeFile(file, '# Crane permit\n\nThe permit for the harbour crane is due in May.');
-  expect(await cli('feed', file)).toMatch(/^added {5}Crane permit {2}s_/);
-  expect(await cli('feed', file)).toMatch(/^unchanged/);
-  expect(await cli('search', 'harbour', 'crane')).toContain('is due in May');
+  const tags = ['--metadata', '{"site":"Port","effectiveAt":"2025-01-01"}'];
+  expect(await cli('feed', file, ...tags)).toMatch(/^added {5}Crane permit {2}s_/);
+  expect(await cli('feed', file, ...tags)).toMatch(/^unchanged/);
+  expect(await cli('search', 'harbour', 'crane', '--metadata', '{"site":"Port"}', '--effective-on', '2025-02-01')).toContain('is due in May');
   expect(await cli('review')).toBe('Nothing is waiting.\n');
   await cli('create', 'Second');
   await expect(cli('gaps')).rejects.toMatchObject({ stderr: expect.stringMatching(/--brain:\n.*Second, owner\n.*Team, owner/) as string });

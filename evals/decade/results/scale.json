@@ -1,0 +1,167 @@
+[
+  {
+    "n": 10000,
+    "count": 10000,
+    "ingestMs": 30696,
+    "docsPerSecond": 326,
+    "bytes": 35968691
+  },
+  {
+    "n": 10000,
+    "task": "sender",
+    "concurrency": 1,
+    "samples": 20,
+    "medianMs": 15,
+    "p95Ms": 35
+  },
+  {
+    "n": 10000,
+    "task": "sender",
+    "concurrency": 4,
+    "samples": 20,
+    "medianMs": 42,
+    "p95Ms": 129
+  },
+  {
+    "n": 10000,
+    "task": "timeline",
+    "concurrency": 1,
+    "samples": 20,
+    "medianMs": 31,
+    "p95Ms": 44
+  },
+  {
+    "n": 10000,
+    "task": "timeline",
+    "concurrency": 4,
+    "samples": 20,
+    "medianMs": 55,
+    "p95Ms": 105
+  },
+  {
+    "n": 10000,
+    "task": "keyword",
+    "concurrency": 1,
+    "samples": 20,
+    "medianMs": 165,
+    "p95Ms": 232
+  },
+  {
+    "n": 10000,
+    "task": "keyword",
+    "concurrency": 4,
+    "samples": 20,
+    "medianMs": 539,
+    "p95Ms": 650
+  },
+  {
+    "n": 100000,
+    "count": 90000,
+    "ingestMs": 70871,
+    "docsPerSecond": 1270,
+    "bytes": 228229647
+  },
+  {
+    "n": 100000,
+    "task": "sender",
+    "concurrency": 1,
+    "samples": 20,
+    "medianMs": 33,
+    "p95Ms": 76
+  },
+  {
+    "n": 100000,
+    "task": "sender",
+    "concurrency": 4,
+    "samples": 20,
+    "medianMs": 86,
+    "p95Ms": 366
+  },
+  {
+    "n": 100000,
+    "task": "timeline",
+    "concurrency": 1,
+    "samples": 20,
+    "medianMs": 58,
+    "p95Ms": 246
+  },
+  {
+    "n": 100000,
+    "task": "timeline",
+    "concurrency": 4,
+    "samples": 20,
+    "medianMs": 119,
+    "p95Ms": 145
+  },
+  {
+    "n": 100000,
+    "task": "keyword",
+    "concurrency": 1,
+    "samples": 20,
+    "medianMs": 232,
+    "p95Ms": 318
+  },
+  {
+    "n": 100000,
+    "task": "keyword",
+    "concurrency": 4,
+    "samples": 20,
+    "medianMs": 490,
+    "p95Ms": 596
+  },
+  {
+    "n": 1000000,
+    "count": 900000,
+    "ingestMs": 1377910,
+    "docsPerSecond": 653,
+    "bytes": 2177332915
+  },
+  {
+    "n": 1000000,
+    "task": "sender",
+    "concurrency": 1,
+    "samples": 20,
+    "medianMs": 49,
+    "p95Ms": 70
+  },
+  {
+    "n": 1000000,
+    "task": "sender",
+    "concurrency": 4,
+    "samples": 20,
+    "medianMs": 75,
+    "p95Ms": 192
+  },
+  {
+    "n": 1000000,
+    "task": "timeline",
+    "concurrency": 1,
+    "samples": 20,
+    "medianMs": 91,
+    "p95Ms": 132
+  },
+  {
+    "n": 1000000,
+    "task": "timeline",
+    "concurrency": 4,
+    "samples": 20,
+    "medianMs": 161,
+    "p95Ms": 196
+  },
+  {
+    "n": 1000000,
+    "task": "keyword",
+    "concurrency": 1,
+    "samples": 20,
+    "medianMs": 1249,
+    "p95Ms": 1673
+  },
+  {
+    "n": 1000000,
+    "task": "keyword",
+    "concurrency": 4,
+    "samples": 20,
+    "medianMs": 4679,
+    "p95Ms": 5029
+  }
+]

@@ -5,15 +5,9 @@ import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { readPeople, type Connecting } from '@agent-access/client';
-import { serve } from '@hono/node-server';
+import type { Connecting } from '@agent-access/client';
 import { settings } from './config.js';
-import { docParser } from '@agent-doc-parser/client';
-import { openDb } from './core/db.js';
-import { filesFrom } from './core/files.js';
-import { embedderFrom, organiserFrom } from './core/models.js';
-import { createApp, projectOf } from './server/http.js';
-import { startWorker } from './server/worker.js';
+import { SourceMetadata } from './types.js';
 import type { Attached, Brain, FileResult, Gap, ReviewItem, Role, Rule } from './types.js';
 import { VERSION } from './version.js';
 
@@ -41,7 +35,10 @@ Feed
   relabel                     put the labels on again, after types or topics have changed
 
 Ask
-  search <words> [--history]
+  search [words] [--history] [--metadata JSON] [--effective-on YYYY-MM-DD]
+                 [--by LABEL ...] [--after YYYY-MM-DD] [--before YYYY-MM-DD]
+                 [--headers [--oldest] [--page N --snapshot TOKEN]]  list the full scope a page at a time
+  --metadata JSON   attach fields on feed, or require exact matches on search
   open <name or id>
   fetch <source id> [file]    the original file, as it was fed
   gaps                        questions it could not answer
@@ -61,6 +58,7 @@ Settings (environment)
   AGENT_BRAIN_EMBED   openai/<model>, optional: adds search by meaning
   AGENT_BRAIN_FILES   where the originals are kept: a folder (default ${join(set.home, 'files')}) or s3://<bucket>/<folder>.
                       For S3 made by others: AGENT_BRAIN_S3_ENDPOINT, AGENT_BRAIN_S3_REGION. Keys as for any AWS tool.
+  AGENT_BRAIN_LOCAL_OCR   optional Tesseract language code, such as eng or eng+fra. Uses local OCR first.
   AGENT_DOC_PARSER_URL, AGENT_DOC_PARSER_KEY   an agent-doc-parser service, for scans, pictures, tables and layout.
                       AGENT_DOC_PARSER_LANGUAGES, like "en zh-Hans", for what is in the scans
   AGENT_BRAIN_MAX_FILE_MB   the largest file it takes (default 200)
@@ -78,10 +76,16 @@ Settings (environment)
 const { values: flags, positionals: args } = parseArgs({
   allowPositionals: true,
   options: {
+    by: { type: 'string', multiple: true }, after: { type: 'string' }, before: { type: 'string' }, oldest: { type: 'boolean' },
+    metadata: { type: 'string' }, headers: { type: 'boolean' }, page: { type: 'string' }, snapshot: { type: 'string' }, 'effective-on': { type: 'string' },
     name: { type: 'string' }, brain: { type: 'string' }, organization: { type: 'string' }, purpose: { type: 'string' }, domain: { type: 'string', multiple: true }, host: { type: 'string' }, external: { type: 'boolean' }, linked: { type: 'boolean' }, only: { type: 'boolean' },
     do: { type: 'string' }, when: { type: 'string' }, history: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean' },
   },
 });
+function metadata() {
+  if (flags.metadata === undefined) return undefined;
+  return SourceMetadata.parse(JSON.parse(flags.metadata));
+}
 const HOST = flags.host ?? set.host;
 const LOCAL = `http://${HOST === '0.0.0.0' ? '127.0.0.1' : HOST === '::1' ? '[::1]' : HOST}:${set.port}`;
 const ORIGIN = set.origin ?? LOCAL;
@@ -108,7 +112,9 @@ const reach = (url: string, path: string, init: RequestInit): Promise<Response> 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const { url, headers } = await signIn();
   const bytes = body instanceof Uint8Array;
-  const res = await reach(url, `/v1${path}`, { method, headers: { ...headers, ...(body !== undefined && !bytes ? { 'content-type': 'application/json' } : {}) }, ...(body !== undefined ? { body: bytes ? new Uint8Array(body) : JSON.stringify(body) } : {}) });
+  const fields = bytes ? metadata() : undefined;
+  const fileHeaders = fields ? { 'X-Brain-Metadata': JSON.stringify(fields).replace(/[^\x20-\x7E]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) } : {};
+  const res = await reach(url, `/v1${path}`, { method, headers: { ...headers, ...fileHeaders, ...(body !== undefined && !bytes ? { 'content-type': 'application/json' } : {}) }, ...(body !== undefined ? { body: bytes ? new Uint8Array(body) : JSON.stringify(body) } : {}) });
   const out = await res.json().catch(() => ({})) as T & { error?: { message: string } | string };
   if (!res.ok) throw new Error(typeof out.error === 'object' ? out.error.message : res.status === 401 ? 'This key is not valid. Connect again for a new one.' : `The server answered ${res.status}.`);
   return out;
@@ -146,14 +152,24 @@ async function flip(what: 'labels' | 'facts'): Promise<void> {
 
 const COMMANDS: Record<string, () => Promise<void>> = {
   async serve() {
+    // A client lookup should not initialize the database, parsers or server runtime.
+    const { readPeople } = await import('@agent-access/client');
+    const { serve } = await import('@hono/node-server');
+    const { localOcr } = await import('./core/ocr.js');
+    const { docParser } = await import('@agent-doc-parser/client');
+    const { openDb } = await import('./core/db.js');
+    const { filesFrom } = await import('./core/files.js');
+    const { embedderFrom, organiserFrom } = await import('./core/models.js');
+    const { createApp, projectOf } = await import('./server/http.js');
+    const { startWorker } = await import('./server/worker.js');
     const key = await ownerKey();
     const people = readPeople({ ...set.people, ...(key ? { OWNER_KEY: key } : {}) }, projectOf(ORIGIN));
-    const models = { organiser: organiserFrom(set.organiser), labeller: organiserFrom(set.labeller), embedder: embedderFrom(set.embedder), files: filesFrom(set.files, set.s3), parser: set.parser && docParser(set.parser), monthlyTokenLimit: set.monthlyTokenLimit, callsAtOnce: set.callsAtOnce };
+    const models = { organiser: organiserFrom(set.organiser), labeller: organiserFrom(set.labeller), embedder: embedderFrom(set.embedder), files: filesFrom(set.files, set.s3), parser: set.localOcr ? localOcr(set.localOcr) : set.parser && docParser(set.parser), monthlyTokenLimit: set.monthlyTokenLimit, callsAtOnce: set.callsAtOnce };
     const log = (m: string) => process.stderr.write(`${new Date().toISOString()} ${m}\n`);
     const db = await openDb(set.db, { pool: set.dbPool });
     const app = await createApp({ db, models, people, creditsPerMillionTokens: set.creditsPerMillionTokens, maxFileBytes: set.maxFileBytes, origin: ORIGIN, webDir: join(dirname(fileURLToPath(import.meta.url)), '..', 'web'), log });
     const server = serve({ fetch: app.fetch, hostname: HOST, port: set.port }, () => {
-      say(`Brain server on ${ORIGIN}${key ? `\n  owner key  ${key}   (to sign in, kept in ${OWNER_KEY})` : ''}\n  agents     ${ORIGIN}/mcp\n  model      ${models.organiser?.name ?? models.labeller?.name ?? 'none: everything can be searched. For labels or facts, set AGENT_BRAIN_LLM.'}${models.labeller && models.organiser ? `\n  labels     ${models.labeller.name}` : ''}\n  originals  ${models.files.name}\n  parser     ${set.parser?.url ?? 'none: scans and pictures are kept, without their text. Set AGENT_DOC_PARSER_URL.'}`);
+      say(`Brain server on ${ORIGIN}${key ? `\n  owner key  ${key}   (to sign in, kept in ${OWNER_KEY})` : ''}\n  agents     ${ORIGIN}/mcp\n  model      ${models.organiser?.name ?? models.labeller?.name ?? 'none: everything can be searched. For labels or facts, set AGENT_BRAIN_LLM.'}${models.labeller && models.organiser ? `\n  labels     ${models.labeller.name}` : ''}\n  originals  ${models.files.name}\n  parser     ${set.localOcr ? 'local OCR ' + set.localOcr : set.parser?.url ?? 'none: scans and pictures are kept, without their text. Set AGENT_DOC_PARSER_URL.'}`);
     });
     const stopWorker = startWorker(db, models, log);
     let stopping = false;
@@ -216,7 +232,15 @@ That is every brain you can open. For one alone, add its id: ${address}/<id>${pa
   async labels() { await flip('labels'); },
   async facts() { await flip('facts'); },
   async relabel() { const { sources } = await ask<{ sources: number }>('POST', '/relabel'); say(`${sources} sources will be labelled again. Do it now with \`agent-brain tend\`, or leave it to the server.`); },
-  async search() { say(await tool('search', { query: want(args.slice(1).join(' '), 'what to look for'), history: flags.history ?? false })); },
+  async search() {
+    const query = args.slice(1).join(' ');
+    const fields = metadata();
+    if (!query && !fields && !flags.by && !flags.after && !flags.before && !flags.headers && !flags['effective-on']) throw new Error('Give words or filters.');
+    if ((flags.page || flags.snapshot || flags.oldest) && !flags.headers) throw new Error('Use --headers to page through a review.');
+    say(await tool('search', { query, history: flags.history, metadata: fields, effectiveOn: flags['effective-on'],
+      by: flags.by, after: flags.after, before: flags.before, order: flags.oldest ? 'oldest' : undefined,
+      all: flags.headers, metadataOnly: flags.headers, page: flags.page ? Number(flags.page) : undefined, snapshot: flags.snapshot }));
+  },
   async open() { say(await tool('open', { id: want(args.slice(1).join(' '), 'a name or an id') })); },
   async gaps() { for (const g of (await ask<{ gaps: Gap[] }>('GET', '/gaps')).gaps) say(`${g.times}x  ${g.question}`); },
   async rules() { for (const r of (await ask<{ rules: Rule[] }>('GET', '/rules')).rules) say(`${r.id}  ${r.name} (${r.schedule})\n    ${r.instructions}`); },

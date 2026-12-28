@@ -270,7 +270,12 @@ export class OrganiseWorker {
 
   private async context(sql: BrainSql, pieces: Piece[], domains: string[]): Promise<Context> {
     const brain = (await sql.query<{ kind: string; name: string; about: string }>(`select kind, name, about from terms where brain_id = $1 and status = 'active' order by created_at, name`, [sql.brainId])).rows;
-    const before = await Promise.all(pieces.map((p) => this.around(sql, p.source)));
+    // A transaction has one client. Share the context across pieces of the same source.
+    const context = new Map<SourceId, string>();
+    for (const { source } of pieces) {
+      if (!context.has(source.id)) context.set(source.id, await this.around(sql, source));
+    }
+    const before = pieces.map(p => context.get(p.source.id)!);
     const text = pieces.map((p, i) => `${p.source.title}\n${p.source.people.join('\n')}\n${before[i]}\n${p.before}\n${p.text}`).join('\n');
     const near = await mentioned(sql, text, pieces.flatMap((p) => p.source.people), ENTITIES_COMPARED);
     const { root, members } = await groups(sql);
@@ -586,7 +591,11 @@ async function resolver(sql: BrainSql, context: Context, pieces: Piece[], parts:
       not: e.not.flatMap((k) => context.entities[numbered('K', k)]?.id ?? []).filter((k) => k !== known?.id), shown: context.entities.filter((k) => k.id !== known?.id),
     }, source.id,
       // A colleague may rename anything. Someone outside may only rename what they belong to.
-      async (entity) => from.some((s) => s.trust > TRUST.external) || (await Promise.all(from.map((s) => belongs(sql, s.author, entity)))).some(Boolean));
+      async (entity) => {
+        if (from.some(s => s.trust > TRUST.external)) return true;
+        for (const s of from) if (await belongs(sql, s.author, entity)) return true;
+        return false;
+      });
     made.set(who, id);
     if (type === 'person' && mail && source.trust > TRUST.external && source.author && mailOf(source.author) === mail) await alsoAt(sql, id, names[0]!, mail, parts.get(source.id)!.find((p) => p.own)!.text, source.id);
     return id;
