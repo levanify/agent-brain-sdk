@@ -84,6 +84,8 @@ export class Brain {
 
   // Asking
 
+  /** Whether facts are made from what is fed. */
+  async organises(): Promise<boolean> { return !!this.models.organiser && (await switchesOf(this.db.admin, this.id)).facts; }
   async overview(): Promise<Overview> {
     const review = this.may('owner') ? (await this.review()).length : 0;
     const { facts, labels } = await switchesOf(this.db.admin, this.id);

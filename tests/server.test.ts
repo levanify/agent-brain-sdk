@@ -164,11 +164,17 @@ describe('an agent', () => {
     expect((await call('search', { query: 'Corvane account' })).text).toContain('by Mei <mei@acme.example>, to Nadia <nadia@acme.example>, copied to Arjun <arjun@acme.example>,');
     expect((await call('open', { id: /Corvane: added \((s_\w+)/.exec(fed)![1] })).text).toMatch(/From: Mei .*\nTo: Nadia .*\nCopied to: Arjun /);
     expect(fed).toContain('its date stays unknown');
-    // Nobody has switched organising on here, so nothing is promised.
-    expect(fed).not.toContain('in the background');
+    expect(fed).toContain('worked out in the background');
     const noted = (await call('feed', { items: [{ key: 'note:loose', kind: 'note', title: 'Loose note', text: 'The Tidewater gate sticks.' }] })).text;
     expect(noted).toContain('counts as written today');
     expect(noted).not.toContain('stays unknown');
+    // Nothing is promised where nobody has switched that on.
+    const plain = await made(mei, { name: 'Plain notes' });
+    await shares(mei, plain, arjun.in(acme), 'editor');
+    const quiet = await (await agent(keys.editor)).call('feed', { brain: 'Plain notes', items: [{ key: 'note:q', kind: 'note', title: 'Q', text: 'The Tidewater gate is blue.' }] });
+    expect(quiet.text).toContain('Q: added');
+    expect(quiet.text).not.toContain('in the background');
+    await send('DELETE', `/v1/brains/${plain}`, as(mei));
     expect((await call('search', { query: 'Tidewater code' })).text).toContain('Loose page (document, date unknown');
   });
   it('reads only what stands around a part, searches inside one document, and sees its parts under one heading', async () => {

@@ -315,9 +315,9 @@ export async function mcpServer(brains: Brain[], origin: string): Promise<McpSer
         if (e instanceof BrainError || e instanceof z.ZodError) return { id: null, status: `not taken (${e instanceof z.ZodError ? e.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') : e.message})` };
         throw e;
       });
-      out.push(`${item.title}: ${r.status === 'erased' ? 'left out, because someone removed it from this brain' : r.status === 'left_out' ? `left out by a filter of the user or of this brain (${'reason' in r ? r.reason : ''})` : r.status}${r.id ? ` (${r.id})` : ''}${!item.at && r.status === 'added' ? '. No date was given. Unless the text shows one, its date stays unknown' : ''}`);
+      out.push(`${item.title}: ${r.status === 'erased' ? 'left out, because someone removed it from this brain' : r.status === 'left_out' ? `left out by a filter of the user or of this brain (${'reason' in r ? r.reason : ''})` : r.status}${r.id ? ` (${r.id})` : ''}${!item.at && r.status === 'added' ? `. No date was given. Unless the text shows one, ${item.kind === 'note' ? 'it counts as written today' : 'its date stays unknown'}` : ''}`);
     }
-    return text(`${out.join('\n')}\nSearchable now for everyone who can open "${name}". People, links and claims are worked out in the background.`);
+    return text(`${out.join('\n')}\nSearchable now for everyone who can open "${name}".${await brain.organises() ? ' People, links and claims are worked out in the background.' : ''}`);
   }));
 
   server.registerTool('feeding_plan', {
