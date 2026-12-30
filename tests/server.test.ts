@@ -258,3 +258,21 @@ it('frees a brain that somebody was having read when the server stops, so that i
   expect(again.status).toBe(200);
   expect(again.body.organised!.sources).toBeGreaterThan(0);
 });
+it('does not wait for a model when the server stops, and an answer that comes later changes nothing', async () => {
+  const stop = new AbortController();
+  let answers: (() => void) | undefined;
+  const slow = { name: 'slow', complete: () => new Promise<{ json: unknown; inputTokens: number; outputTokens: number }>((done) => { answers = () => { done({ json: answer([], []), inputTokens: 5, outputTokens: 5 }); }; }) };
+  const id = await made(mei, { name: 'Slow', facts: true });
+  await send('POST', `/v1/brains/${id}/feed`, as(mei), { key: 'a', title: 'A', text: 'The crane is due in May.' });
+  const app = await createApp({ db, models: { organiser: slow, embedder: null }, people, origin: ORIGIN, webDir: 'web', signal: stop.signal });
+  const reading = app.request(`${ORIGIN}/v1/brains/${id}/tend`, { method: 'POST', headers: as(mei) });
+  await expect.poll(() => answers).toBeDefined();
+  stop.abort();
+  expect((await reading).status).toBe(409);
+  const now = async () => (await db.admin.query('select lease_until, failures, (select count(*)::int from model_usage where brain_id = b.id) as counted, (select count(*)::int from sources where brain_id = b.id and organised_at is null) as pending from brains b where id = $1', [id])).rows[0];
+  const left = { lease_until: null, failures: 0, counted: 0, pending: 1 };
+  expect(await now()).toEqual(left);
+  answers!();
+  await new Promise((done) => { setTimeout(done, 100); });
+  expect(await now()).toEqual(left);
+});
