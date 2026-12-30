@@ -6,7 +6,13 @@ What someone at an investment firm gets in a year and a half: deals, funds, list
 
 ## Try a change
 
-No model and no server needed, and it takes about a minute:
+No model and no server needed, and it takes a few minutes. This puts the code of now next to the last release, question by question:
+
+```bash
+pnpm bench --against v0.4.0
+```
+
+Its two steps, to look closer:
 
 ```bash
 pnpm tsx evals/firm/run.ts feed /tmp/firm-new

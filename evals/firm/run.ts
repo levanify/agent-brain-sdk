@@ -7,6 +7,8 @@
  *   tsx evals/firm/run.ts feed <db>                              one shared brain, and one for each of four people with their own mailbox
  *   tsx evals/firm/run.ts find <db> <dev|test> [story,...]       how many of the documents a question rests on does one search bring up? MISSING=1 lists the rest
  *
+ *   pnpm bench                                               `feed` and `find` for both parts, in a database of its own, next to the result that was kept
+ *
  * With Claude Code's sign-in:
  *   tsx evals/firm/run.ts organise <db> <model> <story,...> [calls at once]   only these stories; the rest stays searchable
  *   tsx evals/firm/run.ts ask <db> <dev|test> <label> [model] [parallel] [story,...]
@@ -20,7 +22,7 @@
  * `dev` is for trying things out, `test` for the end: other deals, funds, companies and people.
  */
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { Brain, createBrain, openDb, type FeedInput } from '../../src/index.js';
+import { Brain, createBrain, openDb, type Db, type FeedInput } from '../../src/index.js';
 import { ask, each, mark } from '../agent.js';
 import { bench, idsOf, openAs, serveTo } from '../bench.js';
 import { organiserFrom } from '../../src/core/models.js';
@@ -43,7 +45,9 @@ const ownerOf = (story: string) => (story.startsWith('me-') ? team[story.slice(3
 const STAFF = ['me-tomasz', 'me-hana', 'me-clara', 'me-priyanka'];
 /** What someone finds in their own mailbox: what they wrote or got, and what went to everyone. */
 const mailbox = (story: string) => world.docs.filter((d) => d.story === story || d.story === 'office' || (!ownerOf(d.story) && d.people.some((p) => p.includes(ownerOf(story)!.mail))));
-const partOf = (q: Question): Part => (/^across|^insight/.test(q.story) ? pick(q.id, ['dev', 'test'] as const) : TEST.has(q.story) ? 'test' : 'dev');
+/** It rests on several deals or companies, and not on one story. */
+const isWide = (q: Question) => /^across|^insight/.test(q.story);
+const partOf = (q: Question): Part => (isWide(q) ? pick(q.id, ['dev', 'test'] as const) : TEST.has(q.story) ? 'test' : 'dev');
 const questions = (part: string) => world.questions.filter((q) => partOf(q) === part);
 
 // Writing
@@ -141,6 +145,40 @@ function report(label: string, marks: Marked[]): void {
 /** The name of the brain that a question is for. */
 const brainFor = (q: Question): string => ownerOf(q.story)?.name ?? FIRM;
 
+// Searching
+
+/** One brain for the firm, and one for each mailbox. */
+async function feed(db: Db): Promise<void> {
+  const texts = await finished();
+  const fill = async (name: string, purpose: string, docs: Doc[]) => {
+    const brain = new Brain(db, { organiser: null, embedder: null }, await createBrain(db, bench, { name, purpose, domains: ['merrowfield.example'] }));
+    const items = docs.map((d): FeedInput => ({ key: `firm:${d.id}`, kind: d.kind, title: d.title, author: d.author, people: d.people, at: new Date(d.at), text: texts.get(d.id)! }));
+    if (await each(items, 4, async (i) => { await brain.feed(i); })) throw new Error('Some were not taken.');
+    console.log(`${name}: ${items.length} documents fed`);
+  };
+  await fill(FIRM, 'What an investment firm knows about its deals, funds, listed companies and the companies it owns.', world.docs.filter((d) => !ownerOf(d.story)));
+  for (const s of STAFF) await fill(ownerOf(s)!.name, `The own mailbox of ${ownerOf(s)!.name}. Nobody else can read it.`, mailbox(s));
+}
+/** How many of the documents that a question rests on does one search show, in full or at all? */
+interface Found { q: Question; full: number; any: number; missing: string[] }
+/** Questions with no answer in the firm rest on no document, so they are left out. */
+async function find(db: Db, asked: Question[]): Promise<Found[]> {
+  const ids = await idsOf(db);
+  const found: Found[] = [];
+  const failed = await each(asked.filter((q) => q.type !== 'absent'), 4, async (q) => {
+    const brain = await openAs(db, ids.get(brainFor(q))!);
+    const r = await brain.search({ query: q.ask });
+    // A claim leads to the documents that show it.
+    const shown = [...r.passages, ...r.more, ...r.claims.flatMap((c) => c.evidence)].map((p) => p.sourceId);
+    const rows = await db.admin.query<{ id: string; key: string }>('select id, key from sources where id = any($1::text[])', [shown]);
+    const seen = new Set(rows.rows.map((x) => x.key.replace('firm:', '')));
+    const top = new Set(rows.rows.filter((x) => r.passages.some((p) => p.sourceId === x.id)).map((x) => x.key.replace('firm:', '')));
+    found.push({ q, full: q.docs.filter((d) => top.has(d)).length / q.docs.length, any: q.docs.filter((d) => seen.has(d)).length / q.docs.length, missing: q.docs.filter((d) => !seen.has(d)) });
+  });
+  if (failed) throw new Error(`${failed} searches failed.`);
+  return found;
+}
+
 const [step, ...args] = process.argv.slice(2);
 await mkdir(runs, { recursive: true });
 if (step === 'fixtures') {
@@ -195,16 +233,8 @@ if (step === 'fixtures') {
   for (const v of all.filter((v) => !points(v.withDocs).right)) console.log(`- ${v.id}: ${v.withDocs.reason}`);
 } else if (step === 'feed') {
   const [url = ''] = args;
-  const texts = await finished();
   const db = await openDb(url);
-  const fill = async (name: string, purpose: string, docs: Doc[]) => {
-    const brain = new Brain(db, { organiser: null, embedder: null }, await createBrain(db, bench, { name, purpose, domains: ['merrowfield.example'] }));
-    const items = docs.map((d): FeedInput => ({ key: `firm:${d.id}`, kind: d.kind, title: d.title, author: d.author, people: d.people, at: new Date(d.at), text: texts.get(d.id)! }));
-    if (await each(items, 4, async (i) => { await brain.feed(i); })) throw new Error('Some were not taken.');
-    console.log(`${name}: ${items.length} documents fed`);
-  };
-  await fill(FIRM, 'What an investment firm knows about its deals, funds, listed companies and the companies it owns.', world.docs.filter((d) => !ownerOf(d.story)));
-  for (const s of STAFF) await fill(ownerOf(s)!.name, `The own mailbox of ${ownerOf(s)!.name}. Nobody else can read it.`, mailbox(s));
+  await feed(db);
   await db.close();
 } else if (step === 'sort') {
   const [model = 'sonnet', parallel = '10'] = args;
@@ -240,23 +270,29 @@ if (step === 'fixtures') {
 } else if (step === 'find') {
   const [url = '', part = 'dev', stories = ''] = args;
   const db = await openDb(url);
-  const ids = await idsOf(db);
-  const found: { id: string; type: string; full: number; any: number; missing: string[] }[] = [];
-  await each(questions(part).filter((q) => q.type !== 'absent' && (!stories || stories.split(',').includes(q.story))), 4, async (q) => {
-    const brain = await openAs(db, ids.get(brainFor(q))!);
-    const r = await brain.search({ query: q.ask });
-    // A claim leads to the documents that show it.
-    const shown = [...r.passages, ...r.more, ...r.claims.flatMap((c) => c.evidence)].map((p) => p.sourceId);
-    const rows = await db.admin.query<{ id: string; key: string }>('select id, key from sources where id = any($1::text[])', [shown]);
-    const seen = new Set(rows.rows.map((x) => x.key.replace('firm:', '')));
-    const top = new Set(rows.rows.filter((x) => r.passages.some((p) => p.sourceId === x.id)).map((x) => x.key.replace('firm:', '')));
-    found.push({ id: q.id, type: q.type, full: q.docs.filter((d) => top.has(d)).length / q.docs.length, any: q.docs.filter((d) => seen.has(d)).length / q.docs.length, missing: q.docs.filter((d) => !seen.has(d)) });
-  });
+  const found = await find(db, questions(part).filter((q) => !stories || stories.split(',').includes(q.story)));
   const mean = (rows: typeof found, k: 'full' | 'any') => (rows.reduce((n, r) => n + r[k], 0) / rows.length * 100).toFixed(1);
   console.log(`${found.length} questions: ${mean(found, 'full')}% of their documents shown in full, ${mean(found, 'any')}% shown at all`);
-  console.log(' ', [...Map.groupBy(found, (f) => f.type)].map(([t, rows]) => `${t} ${mean(rows, 'any')}`).join(', '));
-  if (process.env.MISSING) for (const f of found.filter((x) => x.missing.length)) console.log(`- ${f.id}: ${f.missing.join(', ')}`);
+  console.log(' ', [...Map.groupBy(found, (f) => f.q.type)].map(([t, rows]) => `${t} ${mean(rows, 'any')}`).join(', '));
+  if (process.env.MISSING) for (const f of found.filter((x) => x.missing.length)) console.log(`- ${f.q.id}: ${f.missing.join(', ')}`);
   await db.close();
+} else if (step === 'bench') {
+  const { BENCH_OUT, BENCH_VERSION, BENCH_MACHINE } = process.env;
+  if (!BENCH_OUT) throw new Error('Run it with `pnpm bench`');
+  const db = await openDb('memory:');
+  await feed(db);
+  const found = await find(db, world.questions);
+  await db.close();
+  await writeFile(BENCH_OUT, JSON.stringify({
+    benchmark: 'firm', form: 'synthetic', question: 'Does one search bring up the documents that an answer rests on?',
+    data: { source: 'evals/firm', version: `${world.docs.length} documents, ${world.questions.length} questions`, licence: 'Apache-2.0' },
+    subject: { name: 'agent-brain-sdk', version: BENCH_VERSION },
+    run: { command: 'pnpm bench', machine: BENCH_MACHINE, at: new Date().toISOString(), model: null },
+    metrics: { found: { unit: 'share', better: 'higher' }, full: { unit: 'share', better: 'higher' } },
+    main: 'found',
+    // Questions about one deal rest on the same few documents, so they rise and fall together. Wide ones do not.
+    cases: found.map(({ q, any, full }) => ({ id: q.id, group: q.type, ...(isWide(q) ? {} : { from: q.story }), held: partOf(q) === 'test', values: { found: any, full } })).sort((a, b) => a.id.localeCompare(b.id)),
+  }));
 } else if (step === 'ask') {
   const [url = '', part = 'dev', label = 'run', model = 'opus', parallel = '8', stories = ''] = args;
   const db = await openDb(url);
@@ -277,4 +313,4 @@ if (step === 'fixtures') {
     await each((await jsonl<{ id: string; answer: string }>(`${label}.${part}.jsonl`)).filter((a) => !done.has(a.id)), 10, async (a) => save(out, await judge(byId.get(a.id)!, a.answer)));
     report(`${label}.${part}`, await jsonl<Marked>(out));
   }
-} else throw new Error('Say what to do: plan, write, valid, feed, ask or judge.');
+} else throw new Error('Say what to do: plan, write, valid, feed, find, bench, ask or judge.');

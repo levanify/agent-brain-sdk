@@ -10,7 +10,8 @@
   },
   "packageManager": "pnpm@10.11.1",
   "scripts": {
-    "check": "node scripts/standard.mjs && pnpm lint && pnpm typecheck && pnpm test",
+    "bench": "node scripts/bench.mjs tsx evals/firm/run.ts bench",
+    "check": "node scripts/standard.mjs && node scripts/bench.mjs --check && pnpm lint && pnpm typecheck && pnpm test",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc",
     "lint": "oxlint --type-aware src tests evals web",

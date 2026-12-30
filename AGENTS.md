@@ -72,7 +72,8 @@ The pull request also runs the tests on Postgres 18 and starts the image. At nig
 
 - `AGENT_BRAIN_TEST_DB=postgres://…` runs the tests on a real server with pgvector. It makes a database for each test file and leaves it there.
 - `AGENT_BRAIN_TEST_S3=s3://<bucket>/<folder>` with `AGENT_BRAIN_TEST_S3_ENDPOINT` runs `tests/files.test.ts` on a real blob store too.
-- The evals spend real model tokens, so nothing runs them for you. Which one to run after which change, and what each scored last: [evals/README.md](evals/README.md).
+- `pnpm bench` after a change to search: how many of the documents that an answer rests on does one search bring up? It takes minutes and no model. `--against v0.4.0` measures that release too, `--save` keeps the result.
+- The other evals spend real model tokens, so nothing runs them for you. Which one to run after which change, and what each scored last: [evals/README.md](evals/README.md).
 
 ## Release
 
