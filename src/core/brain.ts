@@ -354,7 +354,7 @@ export class Brain {
   /** With everything in it, for everyone, and for good. */
   async delete(): Promise<void> {
     this.need('owner');
-    await deleteBrain(this.db, this.id);
+    // The files first: if the store does not answer, the brain is still there to try again. And what came in meanwhile.
     await this.models.files?.removeAll(this.id);
     await deleteBrain(this.db, this.id);
     await this.models.files?.removeAll(this.id).catch(() => {});

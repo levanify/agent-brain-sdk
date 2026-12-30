@@ -53,22 +53,24 @@ function fits(f: Filter, { input: i, file, domains }: Incoming): boolean {
 }
 const spoken = (f: Filter): string => f.name || Object.entries(f).filter(([k, v]) => !['do', 'name', 'fixed'].includes(k) && v !== undefined).map(([k, v]) => `${k} ${Array.isArray(v) ? v.slice(0, 3).join(' or ') : String(v)}`).join(', ') || 'everything else';
 /** Why this may not come in, or null if it may. */
-export function keptOut(filters: Filter[], it: Incoming): string | null {
+export function keptOut(filters: Filter[], it: Incoming): { reason: string; fixed: boolean } | null {
   const f = filters.find((x) => fits(x, it));
-  return f?.do === 'leave_out' ? `Rule: ${spoken(f)}` : null;
+  return f?.do === 'leave_out' ? { reason: `Rule: ${spoken(f)}`, fixed: f.fixed } : null;
 }
 
 // What was left out
 
-export const noteLeftOut = (sql: BrainSql, it: { key: string; title: string; author: string | null; at: Date | null; member: string | null; reason: string }): Promise<unknown> => sql.query(
-  'insert into left_out (brain_id, key, title, author, at, member_id, reason) values ($1, $2, $3, $4, $5, $6, $7) on conflict (brain_id, key) do update set title = excluded.title, reason = excluded.reason, left_at = now(), allowed = false',
-  [sql.brainId, it.key, it.title, it.author, it.at, it.member, oneLine(it.reason, 300)]);
-/** Someone looked at it and wants it after all. */
-export const isAllowed = async (sql: BrainSql, key: string): Promise<boolean> => (await sql.query('select 1 from left_out where brain_id = $1 and key = $2 and allowed', [sql.brainId, key])).count > 0;
-/** Let it in the next time it is fed. `member` limits it to what that person fed. */
+export const noteLeftOut = (sql: BrainSql, it: { key: string; title: string; author: string | null; at: Date | null; member: string | null; reason: string; fixed?: boolean }): Promise<unknown> => sql.query(
+  'insert into left_out (brain_id, key, title, author, at, member_id, reason, fixed) values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict (brain_id, key) do update set title = excluded.title, reason = excluded.reason, fixed = excluded.fixed, left_at = now(), allowed = false',
+  [sql.brainId, it.key, it.title, it.author, it.at, it.member, oneLine(it.reason, 300), it.fixed ?? false]);
+/** Someone looked at it and wants it after all. `fixed`: an owner did, though a fixed rule keeps it out. */
+export const allowed = async (sql: BrainSql, key: string): Promise<{ fixed: boolean } | null> => (await sql.query<{ fixed: boolean }>('select fixed from left_out where brain_id = $1 and key = $2 and allowed', [sql.brainId, key])).rows[0] ?? null;
+/** Let it in the next time it is fed. `member`: someone who is no owner, and so only what they fed and no fixed rule keeps out. */
 export async function allow(sql: BrainSql, key: string, member: string | null): Promise<void> {
-  const { count } = await sql.query('update left_out set allowed = true where brain_id = $1 and key = $2 and ($3::text is null or member_id = $3) returning key', [sql.brainId, key, member]);
-  if (!count) throw new BrainError('not_found', 'Nothing with this key was left out.');
+  const it = (await sql.query<{ fixed: boolean }>('select fixed from left_out where brain_id = $1 and key = $2 and ($3::text is null or member_id = $3) for update', [sql.brainId, key, member])).rows[0];
+  if (!it) throw new BrainError('not_found', 'Nothing with this key was left out.');
+  if (it.fixed && member !== null) throw new BrainError('forbidden', 'A fixed rule of this brain keeps it out. Only an owner can let it in.');
+  await sql.query('update left_out set allowed = true where brain_id = $1 and key = $2', [sql.brainId, key]);
 }
 export async function leftOut(sql: BrainSql, q: { member: string | null; words: string | null; limit: number; offset: number }): Promise<{ total: number; rows: LeftOut[] }> {
   const which = 'from left_out where brain_id = $1 and ($2::text is null or member_id = $2) and ($3::text is null or title ilike $3 or author ilike $3 or reason ilike $3)';

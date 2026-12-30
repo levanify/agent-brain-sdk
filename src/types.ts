@@ -149,7 +149,7 @@ export const Filter = z.object({
   external: z.boolean().optional(),
   olderThanDays: z.number().int().min(1).optional(),
   largerThanMb: z.number().positive().optional(),
-  /** Only in the rules of a brain: comes before everyone's own rules, so nobody can let in what it keeps out. */
+  /** Only in the rules of a brain: comes before everyone's own rules, so only an owner can let in what it keeps out. */
   fixed: z.boolean().default(false),
 });
 export type Filter = z.output<typeof Filter>;

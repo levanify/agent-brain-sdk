@@ -10,7 +10,7 @@ import { newId } from '../ids.js';
 import type { BrainSql, Db } from './db.js';
 import { feed, sameKey, setText, type Intake } from './feed.js';
 import type { FileStore } from './files.js';
-import { isAllowed, keptOut, noteLeftOut, policyFor } from './policy.js';
+import { allowed, keptOut, noteLeftOut, policyFor } from './policy.js';
 import { NEEDS_PARSER, readFileAs, type ReadFile } from './read.js';
 import { oneLine } from './text.js';
 
@@ -26,18 +26,21 @@ const blob = (brainId: string, id: string) => `${brainId}/${id}`;
 /** The rules, by code. A mail that passes them may still have to wait for a model to apply someone's instructions. */
 async function admission(sql: BrainSql, door: Door, input: FeedInput, file: { name: string; size: number } | null): Promise<{ out: string | null; toScreen: boolean }> {
   const key = sameKey(input.key);
-  if (await isAllowed(sql, key)) return { out: null, toScreen: false };
+  const wanted = await allowed(sql, key);
+  if (wanted?.fixed) return { out: null, toScreen: false };
   const policy = await policyFor(sql, door.memberId);
   const kind = input.kind ?? 'document';
   const mail = kind === 'email' && !input.attachedTo;
   const from = input.attachedTo ? (await sql.query<{ author: string | null; sent_to: string[]; copied_to: string[] }>('select author, sent_to, copied_to from sources where brain_id = $1 and key = $2 and replaced_by is null', [sql.brainId, sameKey(input.attachedTo)])).rows[0] : undefined;
   // The rules are for mail. A document someone picked by hand, and what a mail that was let in brought along, are
   // only stopped by a rule that speaks of files or kinds, not by "leave out everything else".
-  const rules = mail ? policy.filters : policy.filters.filter((f) => f.file || f.largerThanMb !== undefined || f.kind);
+  const own = mail ? policy.filters : policy.filters.filter((f) => f.file || f.largerThanMb !== undefined || f.kind);
+  // What an editor let in after all still has to pass the fixed rules.
+  const rules = wanted ? own.filter((f) => f.fixed) : own;
   const at = input.at === undefined ? undefined : new Date(input.at as string | Date);
   const out = keptOut(rules, { file, domains: door.domains, input: { title: input.title, text: input.text, author: input.author ?? from?.author ?? undefined, external: input.external, kind, to: input.to ?? from?.sent_to ?? [], cc: input.cc ?? from?.copied_to ?? [], people: input.people ?? [], at } });
-  if (out && !input.attachedTo) await noteLeftOut(sql, { key, title: oneLine(input.title, 300), author: input.author ?? null, at: at ?? null, member: door.memberId, reason: out });
-  return { out, toScreen: mail && Boolean(policy.screen) };
+  if (out && !input.attachedTo) await noteLeftOut(sql, { key, title: oneLine(input.title, 300), author: input.author ?? null, at: at ?? null, member: door.memberId, ...out });
+  return { out: out?.reason ?? null, toScreen: mail && !wanted && Boolean(policy.screen) };
 }
 
 export async function takeText(door: Door, input: FeedInput): Promise<FeedResult> {

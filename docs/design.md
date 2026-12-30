@@ -224,7 +224,7 @@ Whoever fed something can remove it, on the Sources page or with `erase`. With i
 
 ### What may come in
 
-Rules come first, because code is free and does the same thing each time: by sender, receiver, subject, words, file, kind, age or size. The first that fits decides. An owner sets them for the brain, and can mark some as fixed; each person adds their own for what they feed. What was left out is listed with the reason, and can be let in after all.
+Rules come first, because code is free and does the same thing each time: by sender, receiver, subject, words, file, kind, age or size. The first that fits decides. An owner sets them for the brain, and can mark some as fixed; each person adds their own for what they feed. What was left out is listed with the reason. Whoever fed it can let it in after all, but what a fixed rule keeps out only an owner can.
 
 Then there are two prompts in plain words, of the brain and of each person. One is for a model that looks at each mail the rules let through. The other tells the organiser what to look for. Neither can switch off a check in code, and mail waits outside search until it was looked at.
 
