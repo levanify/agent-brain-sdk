@@ -1,0 +1,732 @@
+{
+  "tools": {
+    "search": [
+      "tests/tools.test.ts: %s does what it says, and is reported once",
+      "tests/tools.test.ts: %s is refused to whoever may not, which is reported too",
+      "tests/tools.test.ts: %s that breaks down is reported, and says no more than that",
+      "tests/contract.test.ts: keeps every released tool as it is, or raises its actionVersion"
+    ],
+    "entities": [
+      "tests/tools.test.ts: %s does what it says, and is reported once",
+      "tests/tools.test.ts: %s is refused to whoever may not, which is reported too",
+      "tests/tools.test.ts: %s that breaks down is reported, and says no more than that",
+      "tests/contract.test.ts: keeps every released tool as it is, or raises its actionVersion"
+    ],
+    "open": [
+      "tests/tools.test.ts: %s does what it says, and is reported once",
+      "tests/tools.test.ts: %s is refused to whoever may not, which is reported too",
+      "tests/tools.test.ts: %s that breaks down is reported, and says no more than that",
+      "tests/contract.test.ts: keeps every released tool as it is, or raises its actionVersion"
+    ],
+    "related": [
+      "tests/tools.test.ts: %s does what it says, and is reported once",
+      "tests/tools.test.ts: %s is refused to whoever may not, which is reported too",
+      "tests/tools.test.ts: %s that breaks down is reported, and says no more than that",
+      "tests/contract.test.ts: keeps every released tool as it is, or raises its actionVersion"
+    ],
+    "feed": [
+      "tests/tools.test.ts: %s does what it says, and is reported once",
+      "tests/tools.test.ts: %s is refused to whoever may not, which is reported too",
+      "tests/tools.test.ts: %s that breaks down is reported, and says no more than that",
+      "tests/contract.test.ts: keeps every released tool as it is, or raises its actionVersion",
+      "tests/random.test.ts: fed and erased in any order holds the latest version of what was not erased"
+    ],
+    "feeding_plan": [
+      "tests/tools.test.ts: %s does what it says, and is reported once",
+      "tests/tools.test.ts: %s is refused to whoever may not, which is reported too",
+      "tests/tools.test.ts: %s that breaks down is reported, and says no more than that",
+      "tests/contract.test.ts: keeps every released tool as it is, or raises its actionVersion"
+    ],
+    "correct": [
+      "tests/tools.test.ts: %s does what it says, and is reported once",
+      "tests/tools.test.ts: %s is refused to whoever may not, which is reported too",
+      "tests/tools.test.ts: %s that breaks down is reported, and says no more than that",
+      "tests/contract.test.ts: keeps every released tool as it is, or raises its actionVersion"
+    ]
+  },
+  "endpoints": {
+    "PATCH /v1/brains/:brain": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "POST /v1/brains/:brain/switches": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "DELETE /v1/brains/:brain": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/sharing": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "POST /v1/brains/:brain/sharing": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "DELETE /v1/brains/:brain/sharing": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/overview": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "POST /v1/brains/:brain/search": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "POST /v1/brains/:brain/every": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "POST /v1/brains/:brain/open": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/open/:id": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/related": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/entities": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/graph": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/sources": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/skills": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/gaps": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "DELETE /v1/brains/:brain/gaps/:id": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/terms": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "POST /v1/brains/:brain/terms": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "POST /v1/brains/:brain/relabel": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "POST /v1/brains/:brain/feed": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "POST /v1/brains/:brain/files": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/sources/:id/file": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/sources/:id/linked": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "DELETE /v1/brains/:brain/sources/:id": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "DELETE /v1/brains/:brain/claims/:id": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/look": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/policies": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "PUT /v1/brains/:brain/policies/:whose": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "POST /v1/brains/:brain/allow": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "POST /v1/brains/:brain/claims/:id/correct": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/rules": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "POST /v1/brains/:brain/rules": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "DELETE /v1/brains/:brain/rules/:id": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/review": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "POST /v1/brains/:brain/review": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/entities/:id/merged": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "POST /v1/brains/:brain/entities/:id/separate": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "POST /v1/brains/:brain/tend": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /v1/brains/:brain/export": [
+      "tests/endpoints.test.ts: %s does what it says",
+      "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
+      "tests/endpoints.test.ts: %s works for everyone who may",
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+    ],
+    "GET /healthz": [
+      "tests/endpoints.test.ts: %s stands by itself, and does what it says"
+    ],
+    "GET /files/:token": [
+      "tests/endpoints.test.ts: %s stands by itself, and does what it says"
+    ],
+    "POST /files/:token": [
+      "tests/endpoints.test.ts: %s stands by itself, and does what it says"
+    ],
+    "PUT /files/:token": [
+      "tests/endpoints.test.ts: %s stands by itself, and does what it says"
+    ],
+    "GET /v1/me": [
+      "tests/endpoints.test.ts: %s stands by itself, and does what it says"
+    ],
+    "GET /v1/connecting": [
+      "tests/endpoints.test.ts: %s stands by itself, and does what it says"
+    ],
+    "GET /v1/brains": [
+      "tests/endpoints.test.ts: %s stands by itself, and does what it says"
+    ],
+    "POST /v1/brains": [
+      "tests/endpoints.test.ts: %s stands by itself, and does what it says"
+    ],
+    "ALL /mcp/:brain?": [
+      "tests/endpoints.test.ts: %s stands by itself, and does what it says"
+    ],
+    "GET /*": [
+      "tests/endpoints.test.ts: %s stands by itself, and does what it says"
+    ]
+  },
+  "functions": {
+    "AnalysisTemplate": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "BatchInput": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "Brain": [
+      "tests/embedded.test.ts: says whom it is open for, and of whom"
+    ],
+    "Brain.addRule": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.addTerm": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.allow": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.closeGap": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.correct": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.decide": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.delete": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may",
+      "tests/server.test.ts: delete a brain with everything in it"
+    ],
+    "Brain.directory": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.entities": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.erase": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may",
+      "tests/random.test.ts: fed and erased in any order holds the latest version of what was not erased"
+    ],
+    "Brain.every": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.export": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.feed": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.feedFile": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.file": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.gaps": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.graph": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.known": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.link": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.linked": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.look": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.may": [
+      "tests/embedded.test.ts: says whom it is open for, and of whom"
+    ],
+    "Brain.merged": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.open": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.openMany": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.organises": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.outlines": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.overview": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.policies": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.ranRule": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.relabel": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.related": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.removeClaim": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.removeRule": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.review": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.rules": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.search": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.separate": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may",
+      "tests/random.test.ts: merged in any order is whole again once every merge is taken back"
+    ],
+    "Brain.setPolicy": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.sharing": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.skills": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.sources": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.tend": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may",
+      "tests/organise.test.ts: keeps everything pending when the model fails, and waits before trying again"
+    ],
+    "Brain.terms": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.turn": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "Brain.update": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "BrainError": [
+      "tests/embedded.test.ts: Brain.%s gives what it says, to those who may"
+    ],
+    "BrainInput": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "ClaimStatus": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "CoveragePlan": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else",
+      "tests/research.test.ts: reports missing files, unopened evidence and exclusions separately"
+    ],
+    "Decision": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "EveryInput": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "FeedInput": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "Filter": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "LookInput": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "MAX_SOURCE_CHARS": [
+      "tests/schemas.test.ts: a text longer than MAX_SOURCE_CHARS is refused, never cut"
+    ],
+    "PolicyInput": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "RANK": [
+      "tests/embedded.test.ts: trust and roles have an order, and names"
+    ],
+    "Role": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "RuleInput": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "SCOPE": [
+      "tests/embedded.test.ts: a search can be limited by \"%s\""
+    ],
+    "SearchInput": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "SourceKind": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "SourceMetadata": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "Switches": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "TRUST": [
+      "tests/embedded.test.ts: trust and roles have an order, and names"
+    ],
+    "TermInput": [
+      "tests/schemas.test.ts: %s takes what it should, and nothing else"
+    ],
+    "VERSION": [
+      "tests/catalogue.test.ts: every manifest names the same release"
+    ],
+    "analysisWorkspace": [
+      "tests/records.test.ts: withholds totals on gaps and stops a cached review if access is revoked",
+      "tests/analysis.test.ts: validates quotations and never collapses conflicting or missing cells into a number"
+    ],
+    "coverage": [
+      "tests/research.test.ts: reports missing files, unopened evidence and exclusions separately"
+    ],
+    "createApp": [
+      "tests/endpoints.test.ts: every address is in the table, with who may use it"
+    ],
+    "createBrain": [
+      "tests/endpoints.test.ts: %s stands by itself, and does what it says",
+      "tests/server.test.ts: cannot share what belongs to one person alone, or leave a brain without an owner"
+    ],
+    "docParser": [
+      "tests/embedded.test.ts: hands over the parser of the shared package"
+    ],
+    "embedderFrom": [
+      "tests/models.test.ts: finds by meaning what shares no word with the question"
+    ],
+    "filesFrom": [
+      "tests/files.test.ts: gives back what it was given, and says when there is nothing",
+      "tests/files.test.ts: is never led out of itself"
+    ],
+    "listBrains": [
+      "tests/embedded.test.ts: says whom it is open for, and of whom"
+    ],
+    "localOcr": [
+      "tests/ocr.test.ts: rejects unsafe language names, invalid input and oversized dimensions before invoking OCR",
+      "tests/ocr.test.ts: reads a picture with the program on this computer, and says which words are not sure"
+    ],
+    "mcpServer": [
+      "tests/tools.test.ts: are offered by what the person may do, and by what they let the agent do"
+    ],
+    "openBrain": [
+      "tests/embedded.test.ts: says whom it is open for, and of whom",
+      "tests/server.test.ts: from outside open the one brain they were invited to, and nothing else"
+    ],
+    "openDb": [
+      "tests/db.test.ts: lets one process open a folder, and recovers a lock left by one that was killed",
+      "tests/db.test.ts: hides one brain from another even when a query forgets to filter"
+    ],
+    "organiserFrom": [
+      "tests/models.test.ts: asks Anthropic for JSON in the schema and counts cached tokens as read",
+      "tests/models.test.ts: asks any OpenAI-compatible server"
+    ],
+    "planFromInventory": [
+      "tests/research.test.ts: reports missing files, unopened evidence and exclusions separately"
+    ],
+    "projectOf": [
+      "tests/embedded.test.ts: names the project for Agent Access"
+    ],
+    "readFileAs": [
+      "tests/read.test.ts: reads an email, keyed by its message id",
+      "tests/read.test.ts: keeps what it cannot read, and says plainly why it has no text"
+    ],
+    "researchWorkspace": [
+      "tests/research.test.ts: enforces brain scope, defangs untrusted content, checks versions and defers large originals over real MCP"
+    ],
+    "searchLinked": [
+      "tests/records.test.ts: follows bounded references without trusting invented identifiers or widening scope"
+    ],
+    "searchVariants": [
+      "tests/analysis.test.ts: allows a reranker to reorder the union of searches without adding or dropping evidence"
+    ],
+    "skillFile": [
+      "tests/skills.test.ts: proposes a way of working, serves it only once an owner approves, and stops when its source changes"
+    ],
+    "startWorker": [
+      "tests/embedded.test.ts: is tended in the background by a caller that may edit and never decides",
+      "tests/server.test.ts: waits for a pause in feeding before organising, but not for ever"
+    ],
+    "systemCaller": [
+      "tests/embedded.test.ts: is tended in the background by a caller that may edit and never decides"
+    ],
+    "trustName": [
+      "tests/embedded.test.ts: trust and roles have an order, and names"
+    ]
+  },
+  "commands": {
+    "serve": [
+      "tests/cli.test.ts: makes a brain, serves it, takes in a file and finds it again",
+      "tests/cli.test.ts: says what is wrong and fails, rather than going on"
+    ],
+    "brains": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "create": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "connect": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "feed": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "rule": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "rules": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "tend": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "labels": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "facts": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "relabel": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "search": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "open": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "gaps": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "review": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "approve": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "reject": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "fetch": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "export": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ],
+    "erase": [
+      "tests/commands.test.ts: the command \"%s\" does what the help says"
+    ]
+  },
+  "panels": {
+    "Brain": [
+      "tests/panel.test.ts: is shown by the tools that find something, and by no other",
+      "tests/panel.test.ts: finds, opens and empties itself with the real server",
+      "tests/panel.test.ts: recovers with Refresh when it could not open"
+    ],
+    "page \"\"": [
+      "tests/dashboard.test.ts: page \"%s\" shows what it is for, and its buttons work"
+    ],
+    "page \"map\"": [
+      "tests/dashboard.test.ts: page \"%s\" shows what it is for, and its buttons work"
+    ],
+    "page \"things\"": [
+      "tests/dashboard.test.ts: page \"%s\" shows what it is for, and its buttons work"
+    ],
+    "page \"thing\"": [
+      "tests/dashboard.test.ts: page \"%s\" shows what it is for, and its buttons work"
+    ],
+    "page \"sources\"": [
+      "tests/dashboard.test.ts: page \"%s\" shows what it is for, and its buttons work"
+    ],
+    "page \"filters\"": [
+      "tests/dashboard.test.ts: page \"%s\" shows what it is for, and its buttons work"
+    ],
+    "page \"source\"": [
+      "tests/dashboard.test.ts: page \"%s\" shows what it is for, and its buttons work"
+    ],
+    "page \"feeding\"": [
+      "tests/dashboard.test.ts: page \"%s\" shows what it is for, and its buttons work"
+    ],
+    "page \"review\"": [
+      "tests/dashboard.test.ts: page \"%s\" shows what it is for, and its buttons work"
+    ],
+    "page \"skill\"": [
+      "tests/dashboard.test.ts: page \"%s\" shows what it is for, and its buttons work"
+    ],
+    "page \"settings\"": [
+      "tests/dashboard.test.ts: page \"%s\" shows what it is for, and its buttons work"
+    ],
+    "your brains": [
+      "tests/dashboard.test.ts: makes a brain, and shows how to connect an agent to it"
+    ],
+    "agents": [
+      "tests/dashboard.test.ts: makes a brain, and shows how to connect an agent to it"
+    ]
+  }
+}

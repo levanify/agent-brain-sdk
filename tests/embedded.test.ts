@@ -1,7 +1,6 @@
 /** The package inside your own server: every method of a brain, for each role, and what else it exports. */
-import { AccessError } from '@agent-access/client';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { docParser, listBrains, openBrain, projectOf, RANK, SCOPE, startWorker, systemCaller, TRUST, trustName, VERSION, type Role } from '../src/index.js';
+import { docParser, listBrains, openBrain, projectOf, RANK, SCOPE, startWorker, systemCaller, TRUST, trustName, type Role } from '../src/index.js';
 import { Brain, type Models } from '../src/core/brain.js';
 import { answer, ORIGIN, Scripted } from './helpers.js';
 import { office } from './office.js';
@@ -157,10 +156,12 @@ describe('what else the package exports', () => {
     const found = await b.every({ [key]: value });
     expect(found.sources.map((x) => x.title).sort()).toEqual(titles);
   });
-  it('names the project for Agent Access, and the release', () => {
+  it('hands over the parser of the shared package', async () => {
+    const parser = docParser({ url: 'https://parser.example', key: 'k', fetch: async () => new Response('no', { status: 401 }) });
+    expect(parser.reads('scan.pdf')).toBe(true);
+    await expect(parser.parse('scan.pdf', new Uint8Array([1]))).rejects.toMatchObject({ code: 'refused' });
+  });
+  it('names the project for Agent Access', () => {
     expect(projectOf('https://brain.example/x')).toEqual({ project: 'brain', origin: 'https://brain.example', resource: 'https://brain.example/mcp', scopes: ['read', 'write'] });
-    expect(VERSION).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(new AccessError('forbidden', 'x').status).toBe(403);
-    expect(docParser({ url: 'https://parser.example', key: 'k' })).toBeTypeOf('object');
   });
 });
