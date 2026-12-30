@@ -78,14 +78,16 @@ it('recovers with Refresh when it could not open', async () => {
 });
 
 it('finds, opens and empties itself with the real server', async () => {
-  expect((await send('POST', at('/feed'), as(mei), { key: 'heron', kind: 'note', title: 'Heron plan', text: '<img src=x onerror=alert(1)> The heron pilot starts in May.' })).status).toBe(200);
+  expect((await send('POST', at('/feed'), as(mei), { key: 'heron', kind: 'note', title: 'Heron plan', url: 'https://heron.example/plan', text: '<img src=x onerror=alert(1)> The heron pilot starts in May.' })).status).toBe(200);
   const answers = Object.fromEntries(['search', 'open', 'related'].map((name) => [name, (args: Record<string, unknown>) => client.callTool({ name, arguments: args })]));
   await shown({ query: 'heron' }, answers, async (frame) => {
     await frame.getByText(/The heron pilot starts in May/).first().waitFor();
+    expect(await frame.getByText('https://heron.example/plan').count()).toBe(0);
     // What was fed is text here too.
     expect(await frame.locator('img').count()).toBe(0);
     await frame.getByRole('button', { name: /^Open s_/ }).first().click();
-    await frame.getByText(/The heron pilot starts in May/).first().waitFor();
+    // A search shows the passage that fits. Only the whole record has its address.
+    await frame.getByText('https://heron.example/plan').first().waitFor();
     // Access ends while the panel is open: nothing that was read stays.
     await send('DELETE', `/v1/brains/${emerging}`, as(mei));
     await frame.getByRole('button', { name: 'Refresh' }).click();
