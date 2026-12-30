@@ -102,7 +102,9 @@ describe('people', () => {
     const id = await made(ida, { name: 'Two owners' });
     await shares(ida, id, jon.in(acme), 'owner');
     const both = await Promise.all([shares(ida, id, jon.in(acme), null), shares(jon, id, ida.in(acme), null)]);
-    expect(both.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409]);
+    // The other is refused as the last owner, or is out already. Who asks last decides which.
+    expect(both.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, expect.toBeOneOf([404, 409]) as unknown]);
+    expect((await db.admin.query(`select 1 from shares where brain_id = $1 and role = 'owner'`, [id])).rows).toHaveLength(1);
   });
   it('can do what their role allows', async () => {
     const tries = [['POST', '/feed', { key: 'k', title: 't', text: 'x' }], ['POST', '/tend', {}], ['GET', '/review'], ['POST', '/review', { id: 'm_1', approve: true }], ['DELETE', '']] as const;
