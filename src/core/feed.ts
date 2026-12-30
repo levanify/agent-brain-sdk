@@ -14,7 +14,9 @@ import { clean, oneLine, passages, sha, toVector, wordNumber, wordPrefix } from 
 /** A message id is the same in everyone's mailbox, so two people feeding one email feed it once. Agents write it with or without its angle brackets. */
 export const mailKey = (messageId: string): string => `mail:${messageId.trim().replace(/^<|>$/g, '')}`;
 /** The keys of mails and invitations that came from outside with the id of one of the team. */
-const BESIDE = `key ~ '^(event|mail):.*#[0-9a-f]{12}$'`;
+const BESIDE = '^(event|mail):.*#[0-9a-f]{12}$';
+/** Stands among what was erased for "one of those with this id". It is no key of anything. */
+const besideOf = (key: string): string => `${key}#`;
 export const sameKey = (key: string): string => key.trim().replace(/^mail:(.+)$/i, (_, id: string) => mailKey(id));
 
 /** What the caller already did or decided about a file or a text, that its content cannot say. */
@@ -66,13 +68,15 @@ interface Carrier { id: SourceId; author: string | null; people: string[]; sent_
  */
 export async function carrierOf(sql: BrainSql, attachedTo: string, exact: boolean, domains: string[]): Promise<Carrier> {
   const key = sameKey(attachedTo);
-  const either = `brain_id = $1 and (key = $2 or (${BESIDE} and left(key, -13) = $2))`;
+  const either = `brain_id = $1 and (key = $2 or (key ~ '${BESIDE}' and left(key, -13) = $2))`;
   const { rows: [found] } = await sql.query<Carrier>(
     `select p.id, s.author, s.people, s.sent_to, s.copied_to, s.at, s.dated_by, s.trust, p.to_screen from (select * from sources where ${exact ? 'brain_id = $1 and key = $2 and replaced_by is null' : either} order by trust, replaced_by is not null, fed_at desc limit 1) s
        join sources p on p.brain_id = $1 and p.key = s.key and p.replaced_by is null`, [sql.brainId, key]);
   if (!found) throw new BrainError('not_found', `Nothing with the key "${oneLine(attachedTo, 80)}" is here to attach this to. Feed that first.`);
-  const left = exact ? [] : (await sql.query<{ author: string | null }>(`select author from left_out where ${either} and not allowed`, [sql.brainId, key])).rows;
-  if (left.some((l) => trustOf({ kind: 'email', author: l.author ?? undefined, external: false }, domains) < found.trust)) throw new BrainError('conflict', `Another mail with the key "${oneLine(attachedTo, 80)}" was left out, and this file may be from that one. Feed the mail whole, as a file.`);
+  if (exact) return found;
+  const left = (await sql.query<{ author: string | null }>(`select author from left_out where ${either} and not allowed`, [sql.brainId, key])).rows;
+  const removed = found.trust > TRUST.external && await isErased(sql, besideOf(key));
+  if (removed || left.some((l) => trustOf({ kind: 'email', author: l.author ?? undefined, external: false }, domains) < found.trust)) throw new BrainError('conflict', `Another mail with the key "${oneLine(attachedTo, 80)}" was ${removed ? 'removed' : 'left out'}, and this file may be from that one. Feed the mail whole, as a file.`);
   return found;
 }
 
@@ -303,7 +307,7 @@ export async function erase(sql: BrainSql, id: SourceId, options: { linked?: boo
     'select id, key, stored from sources where brain_id = $1 and key = any(array(select key from sources where brain_id = $1 and id = any($2::text[])))', [sql.brainId, all])).rows;
   const sources = ids.map((r) => r.id);
   // Erased on purpose is not taken back. What only a filter kept out may come again when the filter changes.
-  if (!options.forget) await sql.query('insert into tombstones (brain_id, key_hash) select $1, * from unnest($2::text[]) on conflict do nothing', [sql.brainId, [...new Set(ids.map((r) => sha(r.key)))]]);
+  if (!options.forget) await sql.query('insert into tombstones (brain_id, key_hash) select $1, * from unnest($2::text[]) on conflict do nothing', [sql.brainId, [...new Set(ids.flatMap((r) => (new RegExp(BESIDE).test(r.key) ? [r.key, besideOf(r.key.slice(0, -13))] : [r.key])).map(sha))]]);
   await sql.query(`insert into loose_files (brain_id, id, at) select $1, f, 'epoch' from unnest($2::text[]) f on conflict do nothing`, [sql.brainId, ids.filter((r) => r.stored).map((r) => r.id)]);
   const skills = (await sql.query<{ id: SkillId }>(
     `update skills set status = 'suspended', reason = 'A source it was built on was erased.' where brain_id = $1 and sources && $2::text[] and status in ('proposed', 'approved') returning id`, [sql.brainId, sources])).rows.map((r) => r.id);
