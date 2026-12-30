@@ -3,6 +3,6 @@
   "name": "agent-brain",
   "displayName": "Agent Brain",
   "description": "Ask and feed your team's shared brain from any agent.",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "license": "Apache-2.0"
 }

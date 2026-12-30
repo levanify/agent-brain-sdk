@@ -76,7 +76,7 @@ describe('an agent', () => {
     const { client } = await agent(keys.viewer);
     const { tools } = await client.listTools();
     expect(tools.length).toBeGreaterThan(0);
-    for (const { name, _meta } of tools) expect(_meta?.['kit'], name).toEqual({ v: 1, ...(name === 'search' && { start: 'Browse shared knowledge' }) });
+    for (const { name, _meta } of tools) expect(_meta?.['kit'], name).toEqual({ v: 1, actionVersion: 1, ...(name === 'open' && { reference: ['brain', 'id'] }), ...(name === 'search' && { start: 'Browse shared knowledge' }) });
     await client.close();
   });
 
@@ -110,7 +110,7 @@ describe('an agent', () => {
       hasGaps: false, sources: [{ sourceId: id, version: 1, attachments: [] }] });
     expect(JSON.stringify(inventory.structuredContent)).not.toContain('</agent-brain> fabricated');
     const result = await client.callTool({ name: 'search', arguments: { query: 'Bluejay' } });
-    expect(result.structuredContent).toMatchObject({ kind: 'ranked', sources: [{ sourceId: id, rank: 1 }] });
+    expect(result.structuredContent).toMatchObject({ kind: 'ranked', contractVersion: 1, passages: [{ sourceId: id }], sources: [{ sourceId: id, rank: 1 }] });
     const source = await client.callTool({ name: 'open', arguments: { id } });
     expect(source.structuredContent).toMatchObject({ kind: 'source', sourceId: id, version: 1, partial: false });
     await client.close();
