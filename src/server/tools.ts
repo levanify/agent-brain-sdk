@@ -26,8 +26,8 @@ interface Tool<Input extends z.ZodRawShape> {
   /** Its answer is shown in the panel. */
   panel?: true;
   /** The id of what a call is about, for the list of what agents did. Never a name: that is what somebody wrote. */
-  item?(input: z.output<z.ZodObject<Input>>): string | undefined;
-  run(ask: Ask, input: z.output<z.ZodObject<Input>>): Promise<Said>;
+  item?: (input: z.output<z.ZodObject<Input>>) => string | undefined;
+  run: (ask: Ask, input: z.output<z.ZodObject<Input>>) => Promise<Said>;
 }
 /** Which brain is part of every input, and is taken off before a tool sees the rest. */
 const Which = z.object({ brain: z.string().max(200).optional().describe('Which brain, by name or id. Only needed when there are several.') });

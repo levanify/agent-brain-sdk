@@ -44,4 +44,4 @@ export async function listGaps(sql: BrainSql): Promise<Gap[]> {
   const { rows } = await sql.query<{ id: Id<'gap'>; question: string; times: number; last_at: Date }>('select id, question, times, last_at from gaps where brain_id = $1 and closed_at is null order by times desc, last_at desc limit 50', [sql.brainId]);
   return rows.map((r) => ({ id: r.id, question: r.question, times: r.times, lastAt: r.last_at.toISOString() }));
 }
-export const closeGap = (sql: BrainSql, id: string): Promise<unknown> => sql.query('update gaps set closed_at = now() where brain_id = $1 and id = $2', [sql.brainId, id]);
+export const closeGap = (sql: BrainSql, id: string): Promise<unknown> => sql.query('update gaps set closed_at = now() where brain_id = $1 and id = $2 and closed_at is null', [sql.brainId, id]);
