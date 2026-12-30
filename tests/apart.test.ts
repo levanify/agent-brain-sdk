@@ -193,3 +193,26 @@ it('only an owner lets in what a fixed rule keeps out', async () => {
   await mei.allow(salary.key);
   expect(await ben.feed(salary)).toMatchObject({ status: 'added' });
 });
+
+it('a filter that answers badly holds up nothing else, and is not asked again and again', async () => {
+  model.facts = says('Corvane', 'Corvane charges 9 dollars');
+  let asked = 0;
+  let verdict: unknown = { no: 1 };
+  const bad = new Brain(db, { organiser: { name: 'bad', complete: async (i) => { if (!JSON.stringify(i.schema).includes('"mails"')) return model.complete(i); asked++; return { json: verdict, inputTokens: 1, outputTokens: 1 }; } }, embedder: null, files: store }, mei.caller);
+  await ben.setPolicy('mine', { screen: 'Only work.' });
+  await ann.feed({ key: 'doc:c', title: 'Corvane', text: 'Corvane charges 9 dollars in all.' });
+  const held = await ben.feed({ key: 'mail:9@x.example', kind: 'email', title: 'Hi', text: 'Hello there' });
+  await expect(bad.tend()).rejects.toThrow(/keep waiting/);
+  expect(await facts()).toHaveLength(1);
+  expect((await mei.overview()).model.lastError).toMatch(/keep waiting/);
+  await bad.tend(); await bad.tend();
+  expect(asked).toBe(1);
+  // One it says nothing about has to wait as well.
+  const over = () => db.admin.query(`update sources set reading_until = now() - interval '1 second' where brain_id = $1 and reading_until is not null`, [mei.caller.brain.id]);
+  verdict = { mails: [] };
+  await over(); await bad.tend(); await bad.tend();
+  expect(asked).toBe(2);
+  verdict = { mails: [{ ref: 'M1', keep: true, why: '' }] };
+  await over(); await bad.tend();
+  expect((await mei.open(held.id!) as Opened & { kind: 'source' }).source.waiting).toBeNull();
+});
