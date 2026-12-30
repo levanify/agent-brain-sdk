@@ -196,3 +196,20 @@ it('knows someone by an address that spells their name, and says when they last 
   expect((await b.search({ about: 'Rumi Tan' })).contact).toMatchObject({ name: 'Rumi Tan', sources: 2, last: expect.stringMatching(/^2026-05-01/) as string });
   expect((await b.search({ query: 'valuation' })).contact).toBeNull();
 });
+
+it('takes somebody for nobody whose name only holds theirs', async () => {
+  const { brain: b } = await newBrain(db);
+  const from = (key: string, author: string) => b.feed({ key, kind: 'email', title: key, author, to: ['Mei <mei@acme.example>'], text: 'The budget is ready.', at: '2026-03-02' });
+  await from('m:brian', 'Brian Tan <brian@x.example>');
+  await from('m:chen', '陈伟 <cw@x.example>');
+  expect((await b.search({ query: 'Ian Tan' })).contact).toBeNull();
+  expect((await b.every({ from: 'Ian Tan' })).total).toBe(0);
+  expect((await b.every({ from: 'ian' })).total).toBe(0);
+  expect((await b.every({ to: 'cme' })).total).toBe(0);
+  await from('m:ian', 'Tan, Ian <ian@x.example>');
+  expect((await b.every({ from: 'ian' })).sources.map((s) => s.title)).toEqual(['m:ian']);
+  expect((await b.every({ person: 'brian tan' })).total).toBe(1);
+  expect((await b.every({ to: 'acme.example' })).total).toBe(3);
+  // A script without spaces has no edges between a family name and the rest.
+  expect((await b.every({ from: '陈' })).total).toBe(1);
+});
