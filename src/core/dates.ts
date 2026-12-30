@@ -21,6 +21,12 @@ export function dayIn(text: string): Date | null {
   }
   return null;
 }
+/** The same, with the hour if there is one. Without a zone it is no other day on a server that stands elsewhere. */
+export function momentIn(text: string): Date | null {
+  const day = dayIn(/^\d{4}-\d{2}-\d{2}/.exec(text)?.[0] ?? text);
+  const ms = Date.parse(/(?:Z|[+-]\d{2}:?\d{2}|UTC|GMT)$/.test(text) ? text : `${text} UTC`);
+  return day && !Number.isNaN(ms) ? new Date(ms) : day;
+}
 
 const TOP_LINES = 15;
 /** The date of a letter or a note: a line near the top that is a date and nothing else, or says that it is the date. */

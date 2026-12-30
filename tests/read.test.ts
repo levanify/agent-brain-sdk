@@ -88,7 +88,7 @@ describe('reading files', () => {
     expect(await readFileAs('setup.exe', new Uint8Array([0x4d, 0x5a, 0, 0, 1, 0, 0, 0, 2]))).toMatchObject({ title: 'setup.exe', unread: 'Nothing here can read ".exe" files.' });
   });
   it('takes a date for a day only if it can be read one way, wherever the server is', async () => {
-    const at = async (date: string) => [(await readFileAs('a.md', bytes(`# Lease\n\nDate: ${date}\n\nThe rent is 5,000.`))).at, (await readFileAs('b.vtt', bytes(`WEBVTT\n\nNOTE\ndate: ${date}\n\n00:01.000 --> 00:02.000\nMei: Hello.`))).at].map((d) => d?.toISOString());
+    const at = async (date: string) => [(await readFileAs('a.md', bytes(`# Lease\n\nDate: ${date}\n\nThe rent is 5,000.`))).at, (await readFileAs('b.vtt', bytes(`WEBVTT\n\nNOTE\ndate: ${date}\n\n00:01.000 --> 00:02.000\nMei: Hello.`))).at].map((d) => (d as Date | undefined)?.toISOString());
     expect(await at('02/03/2026')).toEqual([undefined, undefined]);
     expect(await at('2 March 2026')).toEqual(['2026-03-02T00:00:00.000Z', '2026-03-02T00:00:00.000Z']);
     expect(await at('2026-03-02T09:30:00+08:00')).toEqual(['2026-03-02T01:30:00.000Z', '2026-03-02T01:30:00.000Z']);

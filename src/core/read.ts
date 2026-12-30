@@ -8,7 +8,7 @@ import type { Address } from 'postal-mime';
 import { MAX_SOURCE_CHARS, type DatedBy, type FeedInput } from '../types.js';
 import { mailKey } from './feed.js';
 import { oneLine, sha } from './text.js';
-import { dateAtTop, dateInName, soFar } from './dates.js';
+import { dateAtTop, dateInName, momentIn, soFar } from './dates.js';
 import { kindByBytes, messages, oldSlides, oleKind, pixels, rtf, savedAt, textOf, tnef, unescapeXml, untar, unzip, workbook, xmlText, type Inside } from './formats.js';
 
 type Read = Omit<FeedInput, 'key'> & {
@@ -54,7 +54,7 @@ async function endingOf(name: string, bytes: Uint8Array): Promise<string> {
     if (/^\.(?:docx|docm|dotx|pptx|pptm|ppsx|xlsx|xlsm|xltx|xlsb|odt|ods|odp|epub|numbers)$/.test(said)) {
       const all: string[] = [];
       await unzip(bytes, (n) => { all.push(n); return false; });
-      return all.some((n) => /^(?:\[Content_Types\]\.xml|mimetype|content\.xml|META-INF\/|Index[./]|(?:word|ppt|xl)\/)/i.test(n)) ? said : '.zip';
+      return all.some((n) => /^(?:\[Content_Types\]\.xml|mimetype|content\.xml|META-INF\/|(?:word|ppt|xl)\/)/i.test(n) || /^Index(?:\/|\.zip$)/.test(n)) ? said : '.zip';
     }
     const names = Object.keys(await unzip(bytes, (n) => /^(?:word\/document\.xml|ppt\/presentation\.xml|xl\/workbook\.(?:xml|bin)|mimetype)$/.test(n)));
     return names.includes('word/document.xml') ? '.docx' : names.includes('ppt/presentation.xml') ? '.pptx' : names.some((n) => n.startsWith('xl/')) ? '.xlsx' : '.zip';
@@ -242,6 +242,8 @@ async function cards(bytes: Uint8Array, name: string): Promise<Read> {
   return { kind: 'document', title: stem(name), text: all.join('\n\n') };
 }
 
+const at = (date: string | undefined): { at?: Date } => { const said = date ? momentIn(date) : null; return said ? { at: said } : {}; };
+
 /** Subtitles, one paragraph per turn. Lines by the same speaker in a row are joined. */
 async function transcript(bytes: Uint8Array, name: string): Promise<Read> {
   const turns: { who: string; said: string }[] = [];
@@ -264,7 +266,7 @@ async function transcript(bytes: Uint8Array, name: string): Promise<Read> {
   }
   return {
     kind: 'meeting', title: notes.title ?? stem(name), text: turns.map((t) => (t.who ? `${t.who}: ${t.said}` : t.said)).join('\n\n'),
-    people: [...new Set(turns.map((t) => t.who).filter(Boolean))], ...(notes.date && !Number.isNaN(Date.parse(notes.date)) ? { at: new Date(notes.date) } : {}),
+    people: [...new Set(turns.map((t) => t.who).filter(Boolean))], ...at(notes.date),
   };
 }
 
@@ -274,7 +276,7 @@ async function markdown(bytes: Uint8Array, name: string): Promise<Read> {
   const title = /^#\s+(.+)$/m.exec(text)?.[1]?.trim() ?? stem(name);
   const author = field('author');
   const date = field('date') ?? /\b(\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}|\d{4}-\d{2}-\d{2})\b/.exec(title)?.[1];
-  return { kind: 'document', title, text, ...(author ? { author } : {}), ...(date && !Number.isNaN(Date.parse(date)) ? { at: new Date(/^\d{4}-/.test(date) ? date : `${date} UTC`) } : {}) };
+  return { kind: 'document', title, text, ...(author ? { author } : {}), ...at(date) };
 }
 
 async function toMarkdown(source: string): Promise<string> {
