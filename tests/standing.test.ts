@@ -50,7 +50,7 @@ it('a claim is trusted as far as what is left of its sources', async () => {
   const { brain } = await newBrain(db, { organiser: model });
   const says = (p: string) => { const old = refOf(p, 'O', 'Corvane'); return answer([{ ref: 'E1', name: 'Corvane' }], [{ ref: 'C1', subject: 'E1', text: 'Corvane has 900 staff.', quote: 'Corvane has 900 staff', same_as: old === 'missing' ? null : old }]); };
   const trust = async () => (await brain.look({ show: 'facts' })).claims.map((c) => c.trust);
-  await brain.feed({ key: 'mail:o', kind: 'email', title: 'Outside', author: 'Pat <pat@corvane.example>', text: 'Corvane has 900 staff today.', at: '2026-03-01' });
+  const outside = await brain.feed({ key: 'mail:o', kind: 'email', title: 'Outside', author: 'Pat <pat@corvane.example>', text: 'Corvane has 900 staff today.', at: '2026-03-01' });
   model.say(says);
   await brain.tend({ skills: false });
   const inside = await brain.feed({ key: 'mail:i', kind: 'email', title: 'Inside', author: 'Mei <mei@acme.example>', text: 'I checked: Corvane has 900 staff.', at: '2026-03-02' });
@@ -58,5 +58,12 @@ it('a claim is trusted as far as what is left of its sources', async () => {
   await brain.tend({ skills: false });
   expect(await trust()).toEqual(['internal']);
   await brain.erase(inside.id!);
+  expect(await trust()).toEqual(['external']);
+  // A colleague who only passes on what an outsider wrote does not vouch for it, also when the original goes.
+  await brain.feed({ key: 'mail:f', kind: 'email', title: 'Fwd', author: 'Mei <mei@acme.example>', at: '2026-03-03', text: 'See below.\n\nOn Mon, 2 Mar 2026 at 09:00, Pat <pat@corvane.example> wrote:\n> Corvane has 900 staff today.' });
+  model.say(says);
+  await brain.tend({ skills: false });
+  expect(await trust()).toEqual(['external']);
+  await brain.erase(outside.id!, { linked: false });
   expect(await trust()).toEqual(['external']);
 });

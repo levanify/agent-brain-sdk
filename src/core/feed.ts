@@ -1,7 +1,7 @@
 /** Taking things in and letting go of them. No model is involved: what is fed can be found at once. */
 import { BrainError, FeedInput, TRUST, type ClaimId, type DatedBy, type FeedResult, type SkillId, type SourceId, type Trust } from '../types.js';
 import { newId } from '../ids.js';
-import { dropUnsupported, reword } from './claims.js';
+import { dropUnsupported, retrust, reword } from './claims.js';
 import { dateAtTop, isSure, written } from './dates.js';
 import type { BrainSql } from './db.js';
 import { forgetNames, mailOf, nameKey } from './entities.js';
@@ -288,11 +288,13 @@ export async function erase(sql: BrainSql, id: SourceId, options: { linked?: boo
   await sql.query(`insert into loose_files (brain_id, id, at) select $1, f, 'epoch' from unnest($2::text[]) f on conflict do nothing`, [sql.brainId, ids.filter((r) => r.stored).map((r) => r.id)]);
   const skills = (await sql.query<{ id: SkillId }>(
     `update skills set status = 'suspended', reason = 'A source it was built on was erased.' where brain_id = $1 and sources && $2::text[] and status in ('proposed', 'approved') returning id`, [sql.brainId, sources])).rows.map((r) => r.id);
+  const said = (await sql.query<{ id: ClaimId }>('select distinct claim_id as id from evidence where brain_id = $1 and source_id = any($2::text[])', [sql.brainId, sources])).rows.map((r) => r.id);
   await sql.query('delete from sources where brain_id = $1 and id = any($2::text[])', [sql.brainId, sources]);
   // An owner's decision on a pair stays, without the words that led to it.
   await sql.query(`delete from merges where brain_id = $1 and source_id = any($2::text[]) and status = 'proposed'`, [sql.brainId, sources]);
   await sql.query(`update merges set reason = '' where brain_id = $1 and source_id = any($2::text[])`, [sql.brainId, sources]);
   await reword(sql, await forgetNames(sql, sources));
   const claims = await dropUnsupported(sql);
+  await retrust(sql, said);
   return { sources, claims, skills };
 }
