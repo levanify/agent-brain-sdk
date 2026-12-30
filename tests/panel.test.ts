@@ -11,7 +11,8 @@ afterAll(async () => { await chrome.close(); await db.close(); });
 const { client } = await agent(keys.viewer);
 /** The page as a chat gets it: the address stands at the tool, and the server gives what is there. */
 const { tools } = await client.listTools();
-const uri = (tools.find((t) => t.name === 'search')!._meta!['ui'] as { resourceUri: string }).resourceUri;
+const opens = ({ _meta }: (typeof tools)[number]) => (_meta?.['ui'] as { resourceUri?: string } | undefined)?.resourceUri;
+const uri = opens(tools.find((t) => t.name === 'search')!)!;
 const html = ((await client.readResource({ uri })).contents[0] as { text: string }).text;
 
 type Answers = Record<string, (args: Record<string, unknown>) => unknown>;
@@ -35,7 +36,6 @@ async function shown(args: Shown['args'], answers: Answers, look: (frame: FrameL
 }
 
 it('is shown by the tools that find something, and by no other', () => {
-  const opens = (t: (typeof tools)[number]) => (t._meta?.['ui'] as { resourceUri?: string } | undefined)?.resourceUri;
   expect(tools.filter((t) => opens(t) === uri).map((t) => t.name)).toEqual(['search', 'open', 'related']);
   expect(tools.filter((t) => opens(t) && opens(t) !== uri)).toEqual([]);
 });

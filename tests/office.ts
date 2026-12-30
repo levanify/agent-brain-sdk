@@ -8,17 +8,19 @@ import { createApp } from '../src/server/http.js';
 import { crew, ORIGIN, Scripted, testDb } from './helpers.js';
 
 export type Office = Awaited<ReturnType<typeof office>>;
-export async function office() {
+/** `web` is the folder of the dashboard. Most tests need no more than a page that says hello. */
+export async function office(web?: string) {
   const db = await testDb();
   const model = new Scripted();
   const { people, acme, join: joins } = crew();
-  const [mei, arjun, sofia, zed] = [joins('Mei'), joins('Arjun'), joins('Sofia'), joins('Zed')];
+  const [mei, arjun, olga, sofia, zed] = [joins('Mei'), joins('Arjun'), joins('Olga'), joins('Sofia'), joins('Zed')];
   /** Agents, by what their person may do. */
   const keys = { owner: people.allow(mei.id), editor: people.allow(arjun.id), viewer: people.allow(sofia.id), stranger: people.allow(zed.id) };
-  const webDir = await mkdtemp(join(tmpdir(), 'brain-web-'));
-  await writeFile(join(webDir, 'index.html'), '<h1>hello</h1>');
+  const webDir = web ?? await mkdtemp(join(tmpdir(), 'brain-web-'));
+  if (!web) await writeFile(join(webDir, 'index.html'), '<h1>hello</h1>');
   const log: string[] = [];
-  const app = await createApp({ log: (line) => log.push(line), db, models: { organiser: model, embedder: null, files: filesFrom(await mkdtemp(join(tmpdir(), 'brain-files-'))) }, people, origin: ORIGIN, webDir });
+  const files = filesFrom(await mkdtemp(join(tmpdir(), 'brain-files-')));
+  const app = await createApp({ log: (line) => log.push(line), db, models: { organiser: model, embedder: null, files }, people, origin: ORIGIN, webDir });
 
   const send = (method: string, path: string, headers: Record<string, string> = {}, body?: unknown) =>
     app.request(`${ORIGIN}${path}`, { method, headers: { ...(body instanceof Uint8Array ? {} : { 'content-type': 'application/json' }), ...headers }, ...(body !== undefined ? { body: body instanceof Uint8Array ? new Uint8Array(body) : JSON.stringify(body) } : {}) });
@@ -46,5 +48,5 @@ export async function office() {
   await made(zed, { name: 'Other' });
   /** An address in it. */
   const at = (path: string) => `/v1/brains/${emerging}${path}`;
-  return { db, app, log, model, people, acme, joins, mei, arjun, sofia, zed, keys, emerging, send, as, by, at, made, shares, names, agent };
+  return { db, app, files, log, model, people, acme, joins, mei, arjun, olga, sofia, zed, keys, emerging, send, as, by, at, made, shares, names, agent };
 }
