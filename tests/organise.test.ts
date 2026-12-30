@@ -223,10 +223,10 @@ describe('who is who', () => {
     const model = new Scripted().say(answer([{ ref: 'E1', name: 'Orbis Imaging' }, { ref: 'E2', name: 'Orbis' }], [
       { ref: 'C1', subject: 'E1', text: 'Orbis Imaging is in Oslo.', quote: 'in Oslo' }, { ref: 'C2', subject: 'E2', text: 'Orbis makes cameras.', quote: 'makes cameras' }]));
     const { brain } = await newBrain(db, { organiser: model });
-    await brain.feed(mail(1, MEI, 'Orbis Imaging is in Oslo and makes cameras.'));
+    const { id } = await brain.feed(mail(1, MEI, 'Orbis Imaging is in Oslo and makes cameras.'));
     await brain.tend();
     const [a, b] = await brain.entities();
-    await db.inBrain(brain.caller.brain.id, async (sql) => (await import('../src/core/entities.js')).suggestMerge(sql, a!.id, b!.id, 'test'));
+    await db.inBrain(brain.caller.brain.id, async (sql) => (await import('../src/core/entities.js')).suggestMerge(sql, a!.id, b!.id, 'test', id!));
     await brain.decide({ id: (await brain.review())[0]!.id, approve: true });
     expect(await brain.entities()).toHaveLength(1);
     expect(await claims(brain, 'Orbis')).toHaveLength(2);

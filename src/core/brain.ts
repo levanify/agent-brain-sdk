@@ -18,7 +18,7 @@ import type { BrainSql, Db } from './db.js';
 import { embedPending } from './embed.js';
 import { describe, groups, mergedInto, separate } from './entities.js';
 import { everything } from './every.js';
-import { admit, currentOf, erase, linkedTo, type Erased } from './feed.js';
+import { admit, currentOf, erase, linkedTo, screenLater, type Erased } from './feed.js';
 import { addGap, addRule, closeGap, listGaps, listRules, ranRule, removeRule } from './feeding.js';
 import { drawing, listEntities, lookup, related, toEntities, type Drawing, type EntityQuery, type Link } from './graph.js';
 import { LabelWorker, type LabelResult } from './labeller.js';
@@ -387,22 +387,23 @@ export class Brain {
     const { files, parser } = this.models;
     const { signal } = options;
     let screened = 0;
+    // What the filter, the labels or the embeddings could not do is told at the end, and the rest goes on.
+    let failed: unknown;
     // What a filter in someone's own words lets in needs a model, whichever there is and whatever is switched on.
     const reader = paid(this.models.organiser ?? this.labeller);
-    if (reader) screened = await screen(this.db, this.id, reader, (id) => this.in((sql) => admit(sql, id)), (id, why) => this.in(async (sql) => {
+    if (reader) screened = await screen(this.db, this.id, reader, { admit: (id) => this.in((sql) => admit(sql, id)), later: (id) => this.in(async (sql) => { await screenLater(sql, id); }), reject: (id, why) => this.in(async (sql) => {
       const found = await readSource(sql, id);
       if (!found) return;
       const { source: s } = found;
       await erase(sql, id, { linked: false, forget: true });
       await noteLeftOut(sql, { key: s.key, title: s.title, author: s.author, at: s.at === null ? null : new Date(s.at), member: s.fedBy, reason: why });
-    }), signal);
+    }) }, signal).catch((e: unknown) => { failed = e; return 0; });
     if (files) await sweep(this.db, this.id, files);
     // A parser that is down keeps its files waiting, and nothing else.
     const { read, notRead } = files && parser ? await readPending(this.db, this.id, files, parser, signal) : { read: 0, notRead: null };
     const organised = model && await new OrganiseWorker(this.db, model, this.models.callsAtOnce).run(this.id, signal);
-    // Before the embeddings, which take the labels in. If either fails the rest goes on, and it is told at the end.
-    let failed: unknown;
-    const labelled = labeller && await new LabelWorker(this.db, labeller).run(this.id, signal).catch((e: unknown) => { failed = e; return null; });
+    // Before the embeddings, which take the labels in.
+    const labelled = labeller && await new LabelWorker(this.db, labeller).run(this.id, signal).catch((e: unknown) => { failed ??= e; return null; });
     const embedded = this.models.embedder ? await embedPending(this.db, this.id, this.models.embedder, signal).catch((e: unknown) => { failed ??= e; return 0; }) : 0;
     signal?.throwIfAborted();
     // Not organised here means another worker has this brain: it will look for skills when it is done.

@@ -223,9 +223,12 @@ export async function setText(sql: BrainSql, id: SourceId, read: { text: string;
 const WITH_ALL_INSIDE = `with recursive inside as (select $2::text as id union select a.child_id from attachments a join inside i on a.brain_id = $1 and a.parent_id = i.id)`;
 /** A filter let it in: from now on it is found and organised, with all that came with it. */
 export async function admit(sql: BrainSql, id: SourceId): Promise<void> {
-  const { rows } = await sql.query<{ id: SourceId }>(`${WITH_ALL_INSIDE} update sources set to_screen = false where brain_id = $1 and id = any(array(select id from inside)) and to_screen and replaced_by is null returning id`, [sql.brainId, id]);
+  const { rows } = await sql.query<{ id: SourceId }>(`${WITH_ALL_INSIDE} update sources set to_screen = false, read_tries = 0, reading_until = null where brain_id = $1 and id = any(array(select id from inside)) and to_screen and replaced_by is null returning id`, [sql.brainId, id]);
   for (const r of rows) await index(sql, r.id);
 }
+/** A filter had no verdict on it: it waits, with all that came with it, and longer each time, up to a day and a half. */
+export const screenLater = (sql: BrainSql, id: SourceId): Promise<unknown> => sql.query(
+  `${WITH_ALL_INSIDE} update sources set read_tries = read_tries + 1, reading_until = now() + interval '10 minutes' * power(6, least(read_tries, 3)) where brain_id = $1 and id = any(array(select id from inside)) and to_screen and replaced_by is null`, [sql.brainId, id]);
 
 export interface Erased { sources: SourceId[]; claims: ClaimId[]; skills: SkillId[] }
 /** What hangs together with a source: what it brought along, what it came with, and the rest of its conversation. */
