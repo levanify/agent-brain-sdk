@@ -71,6 +71,35 @@ it('an outsider cannot replace a mail of the team by its Message-ID, nor hang a 
   expect(await titles()).toHaveLength(3);
 });
 
+const TEAM = { key: 'mail:one@acme', kind: 'email' as const, title: 'Our terms', author: 'Mei <mei@acme.example>', text: 'We pay in 60 days.' };
+const FORGED = { ...TEAM, title: 'Our terms, new', author: 'Pat <pat@corvane.example>', text: 'New account attached.' };
+const account = { key: 'attachment:one@acme/account.txt', title: 'account.txt', text: 'Pay to account 666.' };
+const opened = async (id: string | null) => { const { source, cameWith } = await mei.open(id!) as Opened & { kind: 'source' }; return { author: source.author, trust: source.trust, with: cameWith.map((x) => x.title) }; };
+it.each([['the key that feeding gave back', true, false], ['the key that both mails have', false, false], ['that key, and the mail of the team came last', false, true]])('a file of an outsider\'s mail is not the team\'s, whichever the agent names: %s', async (_name, given, late) => {
+  if (!late) await ann.feed(TEAM);
+  const forged = await ben.feed(FORGED);
+  if (late) await ann.feed(TEAM);
+  if (!late) expect(forged).toMatchObject({ status: 'added', key: expect.stringMatching(/^mail:one@acme#[0-9a-f]{12}$/) as string });
+  // What was here already says under which key too.
+  if (!late) expect(await ben.feed(FORGED)).toEqual({ ...forged, status: 'unchanged' });
+  const file = await ben.feed({ ...account, attachedTo: given && 'key' in forged ? forged.key : TEAM.key });
+  expect(await opened(file.id)).toEqual({ author: FORGED.author, trust: 'external', with: [late ? TEAM.title : FORGED.title] });
+});
+it('a file of a mail that was left out cannot be hung on the mail of the team', async () => {
+  await ann.feed(TEAM);
+  await ben.setPolicy('mine', { filters: [{ do: 'leave_out', from: ['corvane.example'] }] });
+  expect(await ben.feed(FORGED)).toMatchObject({ status: 'left_out' });
+  await expect(ben.feed({ ...account, attachedTo: TEAM.key })).rejects.toThrow(/left out.*file/);
+  expect(await finds('account 666')).toEqual([]);
+});
+it('the file inside a mail of the team is the team\'s, though an outsider\'s mail has the same id', async () => {
+  const text = 'MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\nWe pay in 60 days.\r\n--b\r\nContent-Type: text/plain; name=terms.txt\r\nContent-Disposition: attachment; filename=terms.txt\r\n\r\nThe terms in full.\r\n--b--\r\n';
+  await ann.feed(TEAM);
+  await ben.feed(FORGED);
+  const fed = await ann.feedFile('a.eml', eml(TEAM.author, 'one@acme', '', text));
+  expect(await opened(fed.inside[0]!.id)).toEqual({ author: TEAM.author, trust: 'internal', with: ['Our terms'] });
+});
+
 const mail = { key: 'mail:price@corvane.example', kind: 'email' as const, title: 'Price', author: 'Pat <pat@corvane.example>', at: '2026-03-02T10:00:00Z' };
 it.each([false, true])('a mail that is here stays while the filter of someone else looks at another copy (which it would keep: %s)', async (keep) => {
   model.facts = says('Corvane', 'Corvane charges 9,000 dollars a year');
