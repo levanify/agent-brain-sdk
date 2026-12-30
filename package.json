@@ -16,6 +16,11 @@
     "lint": "oxlint --type-aware src tests evals web",
     "test": "vitest run"
   },
+  "bundleDependencies": [
+    "@agent-access/client",
+    "@agent-doc-parser/client",
+    "@agent-kit/product"
+  ],
   "dependencies": {
     "@agent-access/client": "file:vendor/agent-access-client-0.3.0.tgz",
     "@agent-doc-parser/client": "file:vendor/agent-doc-parser-client-0.2.0.tgz",
@@ -62,6 +67,7 @@
     }
   },
   "files": [
+    "CHANGELOG.md",
     "dist",
     "web",
     "plugin"
