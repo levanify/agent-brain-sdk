@@ -59,7 +59,7 @@ it('writes each table in as few files as it does now, so that a rule about it st
   expect(await having('src/server/', /\b(?:insert into|delete from|update [a-z_]+ set)\b/), 'The server goes through Brain.').toEqual([]);
 });
 it('needs nothing of its tests or evals to run', async () => {
-  expect(await having('src/', /from '(?:\.\.\/)+(?:tests|evals)\//), 'Move what both need into src.').toEqual([]);
+  expect(await having('src/', /['"`](?:\.\.\/)+(?:tests|evals)\//), 'Move what both need into src.').toEqual([]);
 });
 
 it('offers agents no way to approve, erase or share', () => {

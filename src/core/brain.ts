@@ -84,9 +84,9 @@ export class Brain {
   constructor(private readonly db: Db, private readonly models: Models, readonly caller: Caller) {
     const { acting, brain } = caller;
     const { record } = models;
-    // Here, and not at a door, so that there is no way for an agent to act without it being told.
     // A link keeps only this much of an agent, which is all that a report reads.
     const who = acting as AgentIdentity | undefined;
+    // Here, and not at a door, so that there is no way for an agent to act without it being told.
     if (who && record) return new Proxy(this, { get(inner, name) {
       const found: unknown = Reflect.get(inner, name, inner);
       if (typeof found !== 'function' || typeof name !== 'string' || !Object.hasOwn(ACTIONS, name)) return found;

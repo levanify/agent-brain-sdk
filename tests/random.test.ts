@@ -1,6 +1,6 @@
 /** Rules that hold for every input, tried on inputs that nobody thought of. A night run tries many more: RANDOM_RUNS=1000. */
 import * as fc from 'fast-check';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { merge, namesAgree, nameKey, maybeSame, nearlySame } from '../src/core/entities.js';
 import { partsOf } from '../src/core/mail.js';
 import { asSource, passages, stretch, wrap } from '../src/core/text.js';
@@ -8,6 +8,7 @@ import { TRUST, type EntityId } from '../src/types.js';
 import { newBrain, testDb } from './helpers.js';
 
 const RUNS = Number(process.env['RANDOM_RUNS'] ?? 100);
+vi.setConfig({ testTimeout: RUNS * 1000 });
 const db = await testDb();
 afterAll(() => db.close());
 
@@ -76,7 +77,7 @@ describe('a brain', () => {
       const { rows } = await db.admin.query<{ source_id: string }>('select distinct source_id from passages where brain_id = $1', [brain.caller.brain.id]);
       expect(rows.map((r) => r.source_id).sort()).toEqual([...now.values()].map((x) => x.id).sort());
     }), FEW);
-  }, RUNS * 1000);
+  });
   it('merged in any order is whole again once every merge is taken back', async () => {
     const ids = ['a', 'b', 'c', 'd', 'e'].map((x) => `e_000000000000000${x}` as EntityId);
     const id = fc.constantFrom(...ids);
@@ -97,5 +98,5 @@ describe('a brain', () => {
       expect((await brain.entities()).map((e) => e.id).sort()).toEqual(ids);
       for (const e of ids) expect(await brain.open(e)).toMatchObject({ entity: { id: e, name: `Project ${e.at(-1)}` } });
     }), FEW);
-  }, RUNS * 1000);
+  });
 });
