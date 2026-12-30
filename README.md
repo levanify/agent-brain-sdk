@@ -155,7 +155,7 @@ Agents search the text and get a link to the original when they need the file it
 
 **Where originals go.** A folder next to the database, unless you set `AGENT_BRAIN_FILES=s3://<bucket>/<folder>`. Keys are found as by any AWS tool. For S3 that is not Amazon's, set `AGENT_BRAIN_S3_ENDPOINT`.
 
-**Scans, pictures and PDF layout** need [agent-doc-parser](https://github.com/levanify/agent-doc-parser-sdk), a service of its own around [Docling](https://docling.ai). Start it, then set `AGENT_DOC_PARSER_URL` and `AGENT_DOC_PARSER_KEY`. Pictures that came before it are read once it is there. While it is down or refuses the key, files wait, and the log of the server says why. A file it does not finish in 5 tries, over about two days, is kept without its text and says so. Old Office files and RTF are read by the brain itself, with or without it.
+**Scans, pictures and PDF layout** need [agent-doc-parser](https://github.com/levanify/agent-doc-parser-sdk), a service of its own around [Docling](https://docling.ai). Start it, then set `AGENT_DOC_PARSER_URL` and `AGENT_DOC_PARSER_KEY`. Pictures that came before it are read once it is there. While it is down or refuses the key, files wait, and the log of the server says why. A file it does not finish in 5 tries, over about two days, is kept without its text and says so; a try counts only if it could read another file in between, and feeding the file again starts over. Old Office files and RTF are read by the brain itself, with or without it.
 
 ## Choose what comes in
 

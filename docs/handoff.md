@@ -79,6 +79,8 @@ In this order:
 
 ## Known and not fixed
 
+- Days are counted in UTC. A mail of 2 March 07:00 in Singapore is stored as 1 March 23:00, and `after: 2026-03-02` does not find it. The day where the sender was is not kept.
+- An outsider's mail can still replace the mail of another outsider with the same Message-ID, because a corrected copy has to make a new version.
 - A small model sometimes words one fact twice (stories F05, F22, L01 in `evals/stress`), or keeps "together with Chloe" after Chloe left (M06).
 - Facts miss 4 to 6 of 30 real changes in `evals/planted`.
 - Once two people with one name are undecided, each new mention without an address makes another entry. On 1,000 emails there were 33 such extra entries, holding 0.9% of the links.
