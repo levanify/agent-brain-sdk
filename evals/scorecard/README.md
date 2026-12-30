@@ -33,7 +33,7 @@ SDK e06f631, Node 24.22.3, search only, no model calls. Across five suites, 549 
 
 ## Reproduce the local scorecard
 
-Run from the repository root with Node 22.12+ and the pinned pnpm 10.11.1. Install once with `pnpm install --frozen-lockfile`. These runs call the actual SDK in a fresh in-memory PGlite database. They use no model, network service, credentials or existing brain.
+Run from the repository root with Node 26 and the pinned pnpm 10.11.1. Install once with `pnpm install --frozen-lockfile`. These runs call the actual SDK in a fresh in-memory PGlite database. They use no model, network service, credentials or existing brain.
 
 ```bash
 S=evals/scorecard

@@ -8,7 +8,7 @@ People bring it emails, meetings, notes and files of any kind. It keeps every or
 
 ## Try it
 
-You need Node 22.12 or newer and pnpm. The database is built in.
+You need Node 26 and pnpm (`npm install --global pnpm@10.11.1`). The database is built in.
 
 ```bash
 git clone https://github.com/levanify/agent-brain-sdk.git && cd agent-brain-sdk

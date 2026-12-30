@@ -6,7 +6,7 @@ This is a local evaluation client. It starts the SDK's HTTP MCP server on loopba
 
 ## Run without API keys
 
-From the repo root with Node 22.12+ and `pnpm install`. A new name protects old transcripts. The default is an embedded database. For the large collection set `PORTFOLIO_DB` to a **disposable** PostgreSQL database with pgvector. The fixture loader creates brains, inserts normalized rows and collects statistics. It must never point at a production database.
+From the repo root with Node 26 and `pnpm install`. A new name protects old transcripts. The default is an embedded database. For the large collection set `PORTFOLIO_DB` to a **disposable** PostgreSQL database with pgvector. The fixture loader creates brains, inserts normalized rows and collects statistics. It must never point at a production database.
 
 ```bash
 export FIRM_RUN="review-$(date +%s)"

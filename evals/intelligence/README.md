@@ -17,7 +17,7 @@ Choose a brain when several are available, for example `{"brain":"Investments","
 
 ## Reproduce locally
 
-Use Node 22.12 or newer. Run from the repository root with `pnpm install --frozen-lockfile` and leave `AGENT_BRAIN_EMBED` unset. The following check uses a fresh embedded database, synthetic data and a loopback HTTP MCP server.
+Use Node 26. Run from the repository root with `pnpm install --frozen-lockfile` and leave `AGENT_BRAIN_EMBED` unset. The following check uses a fresh embedded database, synthetic data and a loopback HTTP MCP server.
 
 ```bash
 node --import tsx evals/intelligence/replay.ts
