@@ -19,4 +19,4 @@ For whoever runs a server:
 - When the parser refuses, for a wrong address or key, the log and `agent-brain tend` say that someone has to change it. The files wait, and are read once it is right. An address or key that can never work stops the server at the start, with the name of the setting.
 - Node.js 26 is needed. The image has it.
 
-The names, inputs and answers of the tools, the addresses and the stored data are as they were in 0.4.0. The table of sources has one new column, which the server adds at its first start.
+The names, inputs and answers of the tools, the addresses and the stored data are as they were in 0.4.0. The table of sources has one new column, which the server adds at its first start. Copy the database before you upgrade: 0.4.0 does not open it afterwards.
