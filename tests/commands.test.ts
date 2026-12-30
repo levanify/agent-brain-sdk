@@ -161,7 +161,7 @@ it.each(Object.keys(COMMANDS))('the command "%s" does what the help says', (name
 it('names every command in the help when there is none of that name, and fails', async () => {
   const out = await cli('dance').then(() => ({ code: 0, stderr: '' }), (e: { code: number; stderr: string }) => e);
   expect(out.code).toBe(2);
-  const named = /It has: (.+)\./.exec(out.stderr)?.[1]?.split(', ');
+  const named = /It has: (.+)\. See/.exec(out.stderr)?.[1]?.split(', ');
   expect(named?.sort()).toEqual(Object.keys(COMMANDS).sort());
   const help = await cli('--help');
   for (const name of named ?? []) expect(help).toMatch(new RegExp(`(^|\\| )\\s*${name}\\b`, 'm'));
