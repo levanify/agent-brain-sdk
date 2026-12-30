@@ -94,7 +94,7 @@ it('a file it never finishes holds up none behind it, is tried less and less, an
   expect(await isDue()).toBe(false);
   expect(await brain.tend()).toMatchObject({ read: 0, notRead: null });
   expect(service.sent).toHaveLength(sent);
-  for (let n = 1; n <= 5; n++) { await later(); expect(await isDue()).toBe(true); await works(n); }
+  for (let n = 1; n <= 5; n++) { await works(n); await later(); expect(await isDue()).toBe(true); await brain.tend(); }
   expect((await open(bad.id)).source).toMatchObject({ waiting: null, unread: expect.stringMatching(/did not finish it in 5 tries.*The worker stopped/) as string });
   const all = service.sent.length;
   await later(); await brain.tend();
@@ -130,7 +130,7 @@ it('an original that the store does not give holds up nothing, waits, and can be
   fault = 'missing'; await later();
   expect(await brain.tend()).toMatchObject({ notRead: expect.stringContaining('missing from the store') as string });
   expect((await open(r.id)).source).toMatchObject({ waiting: 'reading' });
-  for (let n = 1; n <= 5; n++) { await later(); await works(n); }
+  for (let n = 1; n <= 5; n++) { await works(n); await later(); await brain.tend(); }
   expect((await open(r.id)).source).toMatchObject({ waiting: null, unread: 'The original file is missing from the store.' });
   // It is really gone. Whoever has the file feeds it again.
   fault = null; await store.remove(`${brain.caller.brain.id}/${bad}`);
