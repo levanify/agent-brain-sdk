@@ -178,6 +178,13 @@ describe('under one brain', () => {
     if (!name.startsWith('GET')) expect((await use(name, s, { cookie: mei.cookie, origin: 'https://evil.example' }, ask)).status).toBe(403);
     expect(await s.holds()).toEqual(before);
   });
+  it.each(names.filter((n) => ENDPOINTS[n]!.own))('%s is refused to whoever brought it and may only read by now', async (name) => {
+    const ask = await ENDPOINTS[name]!.ask(s);
+    expect((await o.shares(mei, s.id, arjun.in(acme), 'viewer')).status).toBe(200);
+    const before = await s.holds();
+    expect((await use(name, s, as(arjun), ask)).status).toBe(403);
+    expect(await s.holds()).toEqual(before);
+  });
   it.each(names)('%s works for everyone who may', async (name) => {
     const e = ENDPOINTS[name]!;
     for (const [asker, a] of Object.entries(ASKERS)) {

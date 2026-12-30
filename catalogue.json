@@ -225,14 +225,16 @@
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
       "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
-      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does",
+      "tests/endpoints.test.ts: %s is refused to whoever brought it and may only read by now"
     ],
     "DELETE /v1/brains/:brain/claims/:id": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
       "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
-      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does",
+      "tests/endpoints.test.ts: %s is refused to whoever brought it and may only read by now"
     ],
     "GET /v1/brains/:brain/look": [
       "tests/endpoints.test.ts: %s does what it says",
@@ -260,7 +262,8 @@
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
       "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
-      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does",
+      "tests/endpoints.test.ts: %s is refused to whoever brought it and may only read by now"
     ],
     "POST /v1/brains/:brain/claims/:id/correct": [
       "tests/endpoints.test.ts: %s does what it says",
@@ -288,7 +291,8 @@
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
       "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
-      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does",
+      "tests/endpoints.test.ts: %s is refused to whoever brought it and may only read by now"
     ],
     "GET /v1/brains/:brain/review": [
       "tests/endpoints.test.ts: %s does what it says",
