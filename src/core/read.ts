@@ -35,6 +35,8 @@ const READERS: Record<string, Reader> = {
 /** What needs eyes or ears. A document parser may have them. */
 const SEEN = new Set(['.png', '.jpg', '.jpeg', '.gif', '.bmp', '.webp', '.tif', '.tiff', '.heic', '.svg', '.wav', '.mp3', '.m4a', '.mp4', '.mov', '.ogg', '.flac']);
 export const NEEDS_PARSER = 'Its text can only be read by a document parser (Docling), and none has read it yet.';
+/** Old formats that only the simple readers here know. A document parser does not take them. */
+const NEWER: Record<string, string> = { '.doc': '.docx', '.rtf': '.docx', '.xls': '.xlsx', '.ppt': '.pptx' };
 const TYPES: Record<string, string> = {
   '.eml': 'message/rfc822', '.msg': 'application/vnd.ms-outlook', '.mbox': 'application/mbox', '.ics': 'text/calendar', '.vcf': 'text/vcard', '.md': 'text/markdown', '.markdown': 'text/markdown', '.txt': 'text/plain', '.csv': 'text/csv', '.tsv': 'text/tab-separated-values',
   '.html': 'text/html', '.htm': 'text/html', '.json': 'application/json', '.xml': 'application/xml', '.rtf': 'application/rtf', '.pdf': 'application/pdf', '.doc': 'application/msword', '.xls': 'application/vnd.ms-excel', '.ppt': 'application/vnd.ms-powerpoint',
@@ -49,7 +51,11 @@ async function endingOf(name: string, bytes: Uint8Array): Promise<string> {
   const found = kindByBytes(bytes);
   if (found === 'ole') return oleKind(bytes).then((k) => (k === 'ole' ? said : k));
   if (found === 'zip') {
-    if (/^\.(?:docx|docm|dotx|pptx|pptm|ppsx|xlsx|xlsm|xltx|xlsb|odt|ods|odp|epub|numbers)$/.test(said)) return said;
+    if (/^\.(?:docx|docm|dotx|pptx|pptm|ppsx|xlsx|xlsm|xltx|xlsb|odt|ods|odp|epub|numbers)$/.test(said)) {
+      const all: string[] = [];
+      await unzip(bytes, (n) => { all.push(n); return false; });
+      return all.some((n) => /^(?:\[Content_Types\]\.xml|mimetype|content\.xml|META-INF\/|Index[./]|(?:word|ppt|xl)\/)/i.test(n)) ? said : '.zip';
+    }
     const names = Object.keys(await unzip(bytes, (n) => /^(?:word\/document\.xml|ppt\/presentation\.xml|xl\/workbook\.(?:xml|bin)|mimetype)$/.test(n)));
     return names.includes('word/document.xml') ? '.docx' : names.includes('ppt/presentation.xml') ? '.pptx' : names.some((n) => n.startsWith('xl/')) ? '.xlsx' : '.zip';
   }
@@ -97,8 +103,10 @@ export async function readFileAs(name: string, bytes: Uint8Array): Promise<ReadF
       read = text === null ? { ...plain, title: basename(name), unread: `Nothing here can read ${ending ? `"${ending}" files` : 'this kind of file'}.` } : { ...plain, title: basename(name), text };
     }
   } catch (e) { read = { ...plain, unread: `It could not be read: ${(e as Error).message.slice(0, 300)}.`.replace(/\.\.$/, '.') }; }
-  if (read.text.length > MAX_SOURCE_CHARS) read = { ...read, text: '', unread: `It holds more than ${MAX_SOURCE_CHARS / 1e6} million characters.` };
-  if (!read.text.trim()) read = { ...read, text: '', unread: read.unread ?? (ending === '.pdf' ? NEEDS_PARSER : 'It holds no text.') };
+  if (!read.text.trim()) {
+    const why = read.unread ?? (ending === '.pdf' ? NEEDS_PARSER : 'It holds no text.');
+    read = { ...read, text: '', unread: bytes.length && NEWER[ending] ? `${why} If you can open it, save it as ${NEWER[ending]} or PDF and feed that.` : why };
+  } else if (read.text.length > MAX_SOURCE_CHARS) read = { ...read, text: '', unread: `It holds more than ${MAX_SOURCE_CHARS / 1e6} million characters.` };
   return { ...read, ...(await dating(read, name, bytes, ending)), key: read.key ?? `file:${name.replace(/^(?:\.?\/)+/, '')}`, inside: apart(read.inside ?? []), type: TYPES[ending] ?? 'application/octet-stream', ending };
 }
 
