@@ -245,3 +245,16 @@ describe('credits', () => {
     expect((await db.admin.query('select last_error, retry_at, lease_until from brains where id = $1', [id])).rows).toEqual([{ last_error: null, retry_at: null, lease_until: null }]);
   });
 });
+
+it('frees a brain that somebody was having read when the server stops, so that it goes on at once when it is back', async () => {
+  const stop = new AbortController();
+  const slow = new Scripted().say(() => { stop.abort(); return answer([], []); });
+  const start = (signal?: AbortSignal) => createApp({ db, models: { organiser: slow, embedder: null }, people, origin: ORIGIN, webDir: 'web', signal });
+  const id = await made(mei, { name: 'Stopping', facts: true });
+  for (let i = 0; i < 6; i++) await send('POST', `/v1/brains/${id}/feed`, as(mei), { key: `${i}`, title: `${i}`, text: `Crane ${i} came. ${'It lifts boxes all day long. '.repeat(900)}` });
+  const tend = async (signal?: AbortSignal) => { const r = await (await start(signal)).request(`${ORIGIN}/v1/brains/${id}/tend`, { method: 'POST', headers: as(mei) }); return { status: r.status, body: await r.json() as { organised?: { sources: number } } }; };
+  expect((await tend(stop.signal)).status).toBe(409);
+  const again = await tend();
+  expect(again.status).toBe(200);
+  expect(again.body.organised!.sources).toBeGreaterThan(0);
+});
