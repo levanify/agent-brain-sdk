@@ -263,13 +263,17 @@ export async function linkedTo(sql: BrainSql, id: SourceId): Promise<Linked> {
   return { brought: [...brought].filter((x) => x !== id), around: [...all].filter((x) => !brought.has(x)) };
 }
 
+/** The version that counts now of what this is a version of. */
+export const currentOf = async (sql: BrainSql, id: SourceId): Promise<SourceId | null> =>
+  (await sql.query<{ id: SourceId }>('select id from sources where brain_id = $1 and replaced_by is null and key = (select key from sources where brain_id = $1 and id = $2)', [sql.brainId, id])).rows[0]?.id ?? null;
+
 /**
  * Remove a source and everything that rests on it alone: what came with it, its text, every version, its file, claims
  * with no other evidence, entities nothing speaks of any more. Skills built on it stop being served.
  * What it is linked to goes with it, unless `linked` is false.
  */
 export async function erase(sql: BrainSql, id: SourceId, options: { linked?: boolean | undefined; forget?: boolean | undefined } = {}): Promise<Erased> {
-  const current = (await sql.query<{ id: SourceId }>('select id from sources where brain_id = $1 and replaced_by is null and key = (select key from sources where brain_id = $1 and id = $2)', [sql.brainId, id])).rows[0]?.id;
+  const current = await currentOf(sql, id);
   if (!current) throw new BrainError('not_found', `There is no source ${id}.`);
   const { brought, around } = await linkedTo(sql, current);
   const all = [current, ...brought, ...(options.linked === false ? [] : around)];

@@ -18,7 +18,7 @@ import type { BrainSql, Db } from './db.js';
 import { embedPending } from './embed.js';
 import { describe, groups, mergedInto, separate } from './entities.js';
 import { everything } from './every.js';
-import { admit, erase, linkedTo, type Erased } from './feed.js';
+import { admit, currentOf, erase, linkedTo, type Erased } from './feed.js';
 import { addGap, addRule, closeGap, listGaps, listRules, ranRule, removeRule } from './feeding.js';
 import { drawing, listEntities, lookup, related, toEntities, type Drawing, type EntityQuery, type Link } from './graph.js';
 import { LabelWorker, type LabelResult } from './labeller.js';
@@ -235,11 +235,15 @@ export class Brain {
     this.needPerson();
     const id = idOf('source', sourceId);
     const gone = await this.in(async (sql) => {
-      const { brought, around } = await linkedTo(sql, id);
-      for (const x of [id, ...brought, ...(options.linked === false ? [] : around)]) {
-        if (this.may('owner')) break;
-        const found = await readSource(sql, x);
-        if (found && found.source.fedBy !== this.me.id) throw new BrainError('forbidden', x === id ? 'Someone else fed this. Ask an owner to remove it.' : `"${found.source.title}" goes with it, and someone else fed that. Remove this one alone, or ask an owner.`);
+      const current = this.may('owner') ? null : await currentOf(sql, id);
+      if (current) {
+        const { brought, around } = await linkedTo(sql, current);
+        // Every version goes, so every version has to be theirs.
+        const other = (await sql.query<{ title: string; to_screen: boolean; this: boolean }>(
+          `select s.title, s.to_screen, s.key = c.key as this from sources s join sources c on c.brain_id = $1 and c.id = $2
+            where s.brain_id = $1 and s.key = any(array(select key from sources where brain_id = $1 and id = any($3::text[]))) and s.fed_by is distinct from $4 order by 3 desc, s.version desc limit 1`,
+          [sql.brainId, current, [current, ...brought, ...(options.linked === false ? [] : around)], this.me.id])).rows[0];
+        if (other) throw new BrainError('forbidden', other.this ? 'Someone else fed this, or a version of it. Ask an owner to remove it.' : `${other.to_screen ? 'Something' : `"${other.title}"`} goes with it, and someone else fed that. Remove this one alone, or ask an owner.`);
       }
       const erased = await erase(sql, id, options);
       await note(sql, this.me, 'erased', erased.sources);
@@ -253,8 +257,10 @@ export class Brain {
   async linked(sourceId: string): Promise<{ brought: Attached[]; around: Attached[] }> {
     const id = idOf('source', sourceId);
     return this.in(async (sql) => {
-      const { brought, around } = await linkedTo(sql, id);
-      return { brought: await attached(sql, brought), around: await attached(sql, around) };
+      const { brought, around } = await linkedTo(sql, await currentOf(sql, id) ?? id);
+      // What waits for a filter is for whoever fed it, and for owners.
+      const seen = async (ids: SourceId[]) => attached(sql, (await sql.query<{ id: SourceId }>('select id from sources where brain_id = $1 and id = any($2::text[]) and (not to_screen or fed_by = $3 or $4)', [sql.brainId, ids, this.me.id, this.may('owner')])).rows.map((r) => r.id));
+      return { brought: await seen(brought), around: await seen(around) };
     });
   }
   /** Take a claim out as if it had never been said. To say that it is wrong or over, use `correct`: that keeps the history. */
