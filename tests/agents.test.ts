@@ -90,6 +90,12 @@ describe('an agent', () => {
     expect((await call('open', { id: 'Kestrel Robotics' })).text).toContain('## Products');
     expect(found).toMatch(/drones\. \(said 5 Jan 2026\)/);
   });
+  it('is told the key of a mail that is kept under another, for its files', async () => {
+    const { call } = await agent(keys.editor);
+    const terms = { key: 'mail:terms@acme', kind: 'email', title: 'Terms', author: 'Mei <mei@acme.example>', text: 'We pay in 60 days.' };
+    expect((await call('feed', { items: [terms] })).text).not.toContain('attachedTo');
+    expect((await call('feed', { items: [{ ...terms, author: 'Pat <pat@corvane.example>', text: 'We moved.' }] })).text).toMatch(/kept under the key "mail:terms@acme#[0-9a-f]{12}": name that in attachedTo/);
+  });
   it('sees whom an email was written to, and when nobody knows how old something is', async () => {
     const { call } = await agent(keys.editor);
     const fed = (await call('feed', { items: [{ key: 'mail:<you@acme>', kind: 'email', title: 'Corvane', author: 'Mei <mei@acme.example>', to: ['Nadia <nadia@acme.example>'], cc: ['Arjun <arjun@acme.example>'], at: '2026-01-05', text: 'You take over the Corvane account.' },

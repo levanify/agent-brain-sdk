@@ -8,7 +8,7 @@ import { DocParserError, type DocParser } from '@agent-doc-parser/client';
 import { BrainError, FeedInput, TRUST, type FeedResult, type FileResult, type SourceId } from '../types.js';
 import { newId } from '../ids.js';
 import type { BrainSql, Db } from './db.js';
-import { feed, sameKey, setText, type Intake } from './feed.js';
+import { carrierOf, feed, sameKey, setText, type Intake } from './feed.js';
 import type { FileStore } from './files.js';
 import { allowed, keptOut, noteLeftOut, policyFor } from './policy.js';
 import { NEEDS_PARSER, readFileAs, type ReadFile } from './read.js';
@@ -24,14 +24,14 @@ const DEEPEST = 6;
 const blob = (brainId: string, id: string) => `${brainId}/${id}`;
 
 /** The rules, by code. A mail that passes them may still have to wait for a model to apply someone's instructions. */
-async function admission(sql: BrainSql, door: Door, input: FeedInput, file: { name: string; size: number } | null): Promise<{ out: string | null; toScreen: boolean }> {
+async function admission(sql: BrainSql, door: Door, input: FeedInput, file: { name: string; size: number } | null, exact = false): Promise<{ out: string | null; toScreen: boolean }> {
   const key = sameKey(input.key);
   const wanted = await allowed(sql, key);
   if (wanted?.fixed) return { out: null, toScreen: false };
   const policy = await policyFor(sql, door.memberId);
   const kind = input.kind ?? 'document';
   const mail = kind === 'email' && !input.attachedTo;
-  const from = input.attachedTo ? (await sql.query<{ author: string | null; sent_to: string[]; copied_to: string[] }>('select author, sent_to, copied_to from sources where brain_id = $1 and key = $2 and replaced_by is null', [sql.brainId, sameKey(input.attachedTo)])).rows[0] : undefined;
+  const from = input.attachedTo ? await carrierOf(sql, input.attachedTo, exact, door.domains) : undefined;
   // The rules are for mail. A document someone picked by hand, and what a mail that was let in brought along, are
   // only stopped by a rule that speaks of files or kinds, not by "leave out everything else".
   const own = mail ? policy.filters : policy.filters.filter((f) => f.file || f.largerThanMb !== undefined || f.kind);
@@ -74,7 +74,7 @@ export async function takeFile(door: Door, name: string, bytes: Uint8Array, opti
   const file = { name: name.split(/[\\/]/).at(-1)!, type: read.type, size: bytes.length };
   const better = bytes.length > 0 && betterRead(door.parser, read, file.name);
   const r = await door.db.inBrain(door.brainId, async (sql) => {
-    const { out, toScreen } = await admission(sql, door, input, { name, size: bytes.length });
+    const { out, toScreen } = await admission(sql, door, input, { name, size: bytes.length }, depth > 0);
     if (out) return { status: 'left_out', id: null, reason: out } as const;
     // Nothing is stored for a file that is here already.
     const here = (await sql.query<{ id: SourceId; read_tries: number }>(
@@ -94,7 +94,7 @@ export async function takeFile(door: Door, name: string, bytes: Uint8Array, opti
     if (r.id) await door.files!.put(blob(door.brainId, r.id), bytes, read.type);
     // The parser gave it up, or the store lost it.
     else if (r.status === 'feed' && r.again && better) await tryAgain(door, r.again, bytes, read.type);
-    done = await door.db.inBrain(door.brainId, (sql) => write(sql, door, { toScreen: r.toScreen, unread: read.unread, datedBy: read.datedBy, file: { id: r.id, hash, ...file }, toRead: better && r.id !== null }, input));
+    done = await door.db.inBrain(door.brainId, (sql) => write(sql, door, { toScreen: r.toScreen, exact: depth > 0, unread: read.unread, datedBy: read.datedBy, file: { id: r.id, hash, ...file }, toRead: better && r.id !== null }, input));
     if (r.id && done.id !== r.id) {
       // Here since before originals were kept: now it has one.
       if (done.status === 'unchanged') await keepOriginal(door, done.id, bytes, { ...file, hash });

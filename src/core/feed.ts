@@ -13,6 +13,8 @@ import { clean, oneLine, passages, sha, toVector, wordNumber, wordPrefix } from 
 
 /** A message id is the same in everyone's mailbox, so two people feeding one email feed it once. Agents write it with or without its angle brackets. */
 export const mailKey = (messageId: string): string => `mail:${messageId.trim().replace(/^<|>$/g, '')}`;
+/** The keys of mails and invitations that came from outside with the id of one of the team. */
+const BESIDE = `key ~ '^(event|mail):.*#[0-9a-f]{12}$'`;
 export const sameKey = (key: string): string => key.trim().replace(/^mail:(.+)$/i, (_, id: string) => mailKey(id));
 
 /** What the caller already did or decided about a file or a text, that its content cannot say. */
@@ -28,6 +30,8 @@ export interface Intake {
   toRead?: boolean | undefined;
   /** Someone's instructions have to be applied first. Until then nobody finds it. */
   toScreen?: boolean | undefined;
+  /** It was taken out of the very mail it is attached to, not only sent with its key. */
+  exact?: boolean | undefined;
 }
 
 const REPLY = /^\s*(?:(?:re|aw|antw|sv|vs|r|rép|ré|回复|答复|回覆|答覆)\s*(?:\[\d+\])?\s*[:：]\s*)+/i;
@@ -55,6 +59,23 @@ export async function redate(sql: BrainSql, id: SourceId, at: Date): Promise<voi
   await sql.query(`update sources set at = $3, dated_by = 'text' where brain_id = $1 and id = $2`, [sql.brainId, id, at]);
 }
 
+interface Carrier { id: SourceId; author: string | null; people: string[]; sent_to: string[]; copied_to: string[]; at: Date; dated_by: DatedBy; trust: Trust; to_screen: boolean }
+/**
+ * What a file came with. An outsider's mail with the id of the team's is kept beside it, or was replaced by it, and a
+ * file that only names that id may be from either: then it is of the least trusted one. `exact`: it was taken out of this very mail.
+ */
+export async function carrierOf(sql: BrainSql, attachedTo: string, exact: boolean, domains: string[]): Promise<Carrier> {
+  const key = sameKey(attachedTo);
+  const either = `brain_id = $1 and (key = $2 or (${BESIDE} and left(key, -13) = $2))`;
+  const { rows: [found] } = await sql.query<Carrier>(
+    `select p.id, s.author, s.people, s.sent_to, s.copied_to, s.at, s.dated_by, s.trust, p.to_screen from (select * from sources where ${exact ? 'brain_id = $1 and key = $2 and replaced_by is null' : either} order by trust, replaced_by is not null, fed_at desc limit 1) s
+       join sources p on p.brain_id = $1 and p.key = s.key and p.replaced_by is null`, [sql.brainId, key]);
+  if (!found) throw new BrainError('not_found', `Nothing with the key "${oneLine(attachedTo, 80)}" is here to attach this to. Feed that first.`);
+  const left = exact ? [] : (await sql.query<{ author: string | null }>(`select author from left_out where ${either} and not allowed`, [sql.brainId, key])).rows;
+  if (left.some((l) => trustOf({ kind: 'email', author: l.author ?? undefined, external: false }, domains) < found.trust)) throw new BrainError('conflict', `Another mail with the key "${oneLine(attachedTo, 80)}" was left out, and this file may be from that one. Feed the mail whole, as a file.`);
+  return found;
+}
+
 const isErased = async (sql: BrainSql, key: string): Promise<boolean> => (await sql.query('select 1 from tombstones where brain_id = $1 and key_hash = $2', [sql.brainId, sha(key)])).count > 0;
 
 export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<FeedResult> {
@@ -68,9 +89,7 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
   await sql.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`${brainId}:${input.key}`]);
   if (await isErased(sql, input.key)) return { id: null, status: 'erased' };
 
-  const carrier = input.attachedTo ? (await sql.query<{ id: SourceId; author: string | null; people: string[]; at: Date; dated_by: DatedBy; trust: Trust; to_screen: boolean }>(
-    'select id, author, people, at, dated_by, trust, to_screen from sources where brain_id = $1 and key = $2 and replaced_by is null', [sql.brainId, sameKey(input.attachedTo)])).rows[0] : undefined;
-  if (input.attachedTo && !carrier) throw new BrainError('not_found', `Nothing with the key "${oneLine(input.attachedTo, 80)}" is here to attach this to. Feed that first.`);
+  const carrier = input.attachedTo ? await carrierOf(sql, input.attachedTo, ctx.exact ?? false, ctx.domains) : undefined;
   const attach = (child: SourceId, brought: boolean) => carrier && carrier.id !== child ? sql.query(
     'insert into attachments (brain_id, parent_id, child_id, name, brought) values ($1, $2, $3, $4, $5) on conflict do nothing', [sql.brainId, carrier.id, child, ctx.file?.name ?? input.title, brought]) : null;
 
@@ -105,7 +124,7 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
     if (!carrier) await sql.query('update attachments set brought = false where brain_id = $1 and child_id = $2', [sql.brainId, same.id]);
     // Something let in by hand or by another route no longer waits for a filter that only holds for the mail it also came with.
     if (same.to_screen && !ctx.toScreen && !carrier?.to_screen) await admit(sql, same.id);
-    return { id: same.id, status: 'unchanged' };
+    return { id: same.id, status: 'unchanged', key: same.key };
   }
 
   const current = async (key: string) => (await sql.query<{ id: SourceId; version: number; at: Date; trust: Trust; text_hash: string; to_screen: boolean; fed_by: string | null }>(
@@ -125,11 +144,11 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
   if (old && trust < old.trust && /^(?:event|mail):/.test(key)) {
     key = `${key}#${hash.slice(0, 12)}`;
     old = await current(key);
-    if (old) { await attach(old.id, true); return { id: old.id, status: 'unchanged' }; }
+    if (old) { await attach(old.id, true); return { id: old.id, status: 'unchanged', key }; }
     if (await isErased(sql, key)) return { id: null, status: 'erased' };
   }
   // An invitation that came late says what was planned before.
-  if (old && key.startsWith('event:') && at < old.at) { await attach(old.id, true); return { id: old.id, status: 'unchanged' }; }
+  if (old && key.startsWith('event:') && at < old.at) { await attach(old.id, true); return { id: old.id, status: 'unchanged', key }; }
   // A filter still has to look at this copy, and what it says must not take away what is here.
   if (old && toScreen && (!old.to_screen || old.fed_by !== ctx.memberId)) {
     const reason = 'It is here already, and a filter would first have to look at this copy.';
@@ -162,7 +181,7 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
   }
   await attach(id, true);
   if (!toScreen) await index(sql, id);
-  return { id, status: old ? 'updated' : 'added' };
+  return { id, status: old ? 'updated' : 'added', key };
 }
 
 /** So many passages share one entry in the index of documents. A long document is found by its parts, or a fact deep inside would drown in its length. */

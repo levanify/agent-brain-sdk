@@ -120,7 +120,8 @@ export const FeedInput = z.object({
 export type FeedInput = z.input<typeof FeedInput>;
 
 export type FeedResult =
-  | { status: 'added' | 'updated' | 'unchanged'; id: SourceId }
+  /** `key`: what it is kept under, which can be another than it was fed with. Its files name that in `attachedTo`. */
+  | { status: 'added' | 'updated' | 'unchanged'; id: SourceId; key: string }
   /** Someone removed it from this brain on purpose, so it is not taken back. */
   | { status: 'erased'; id: null }
   /** A filter of this brain, or of whoever feeds it, keeps it out. */

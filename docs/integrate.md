@@ -51,7 +51,7 @@ The rest is about one brain, under `/v1/brains/:brain`:
 | `GET /sources/:id/linked` | what goes with it when it is removed | viewer |
 | `GET /entities?type=&words=&offset=&limit=` | people and things, the most frequent first, with `total` | viewer |
 | `GET /sources` `/skills` `/graph` `/gaps` `/terms` `/rules` `/export` | lists | viewer |
-| `POST /feed` `{key, kind, title, text, author?, people?, at?, url?, external?, why?}` | one source | editor |
+| `POST /feed` `{key, kind, title, text, author?, people?, at?, url?, external?, why?}` | one source. The answer has the `key` it is kept under, which can be another than yours: name that in `attachedTo` for its files | editor |
 | `POST /files?name=&external=&attachedTo=` with the file as the body | one file of any type, and everything inside it. `attachedTo` is the key of the mail it came with | editor |
 | `POST /claims/:id/correct` `{text}` or `{wrong: true}` | correct a claim | editor |
 | `POST /rules`, `DELETE /rules/:id`, `DELETE /gaps/:id` | feeding | editor |

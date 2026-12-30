@@ -416,9 +416,11 @@ $$;
 revoke all on function sources_by(text[]) from public;
 grant execute on function sources_by(text[]) to agent_brain_app;
 `, `
--- When the document parser last had this file, and how often it did not finish it though it finished others.
-alter table sources add column read_tries int not null default 0, add column tried_at timestamptz;
-create index on sources (brain_id, tried_at) where tried_at is not null;
+-- When the document parser last had this file, how often it did not finish it, and how often though it finished others.
+alter table sources add column reads_failed int not null default 0, add column read_tries int not null default 0, add column tried_at timestamptz;
+create index on sources (tried_at) where tried_at is not null;
+-- Mails and invitations from outside with the id of one of the team.
+create index on sources (brain_id, left(key, -13)) where key ~ '^(event|mail):.*#[0-9a-f]{12}$';
 -- The source a question quotes, so that it goes with it.
 alter table merges add column source_id text;
 -- Kept out by a fixed rule, which only an owner may set aside.

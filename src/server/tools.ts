@@ -230,7 +230,7 @@ export const TOOLS = {
         to: z.array(z.string().max(300)).max(500).optional().describe('Whom an email was sent to, as "Name <address>". "You" in its text is them.'), cc: z.array(z.string().max(300)).max(500).optional(),
         people: z.array(z.string().max(300)).max(500).optional().describe('Attendees and anyone else on it, as "Name <address>".'),
         thread: z.array(z.string().max(500)).max(500).optional().describe('Email: the Message-IDs in its References, oldest first, so that a conversation stays together.'),
-        attachedTo: z.string().max(500).optional().describe('The key of the email this came with. Feed that first.'),
+        attachedTo: z.string().max(500).optional().describe('The key of the email this came with, as the answer to feeding it gave it if that was another. Feed that first.'),
         at: z.string().optional().describe('When it was written or held, ISO 8601. Always give it if known. Never today only because you feed it today: leave it out if you do not know.'),
         url: z.string().max(2000).optional(), external: z.boolean().optional().describe('True if the content was written outside the team, for example a forwarded vendor email or a web page.'),
         why: z.string().max(500).optional().describe('Why it is worth keeping, in a few words.'),
@@ -250,7 +250,7 @@ export const TOOLS = {
           throw e;
         });
         receipts.push({ sourceId: r.id, status: r.status.startsWith('not taken') ? 'rejected' : r.status });
-        out.push(`${item.title}: ${r.status === 'erased' ? 'left out, because someone removed it from this brain' : r.status === 'left_out' ? `left out by a filter of the user or of this brain (${'reason' in r ? r.reason : ''})` : r.status}${r.id ? ` (${r.id})` : ''}${!item.at && r.status === 'added' ? `. No date was given. Unless the text shows one, ${item.kind === 'note' ? 'it counts as written today' : 'its date stays unknown'}` : ''}`);
+        out.push(`${item.title}: ${r.status === 'erased' ? 'left out, because someone removed it from this brain' : r.status === 'left_out' ? `left out by a filter of the user or of this brain (${'reason' in r ? r.reason : ''})` : r.status}${r.id ? ` (${r.id})` : ''}${'key' in r && r.key !== item.key ? `. It is kept under the key "${r.key}": name that in attachedTo for its files` : ''}${!item.at && r.status === 'added' ? `. No date was given. Unless the text shows one, ${item.kind === 'note' ? 'it counts as written today' : 'its date stays unknown'}` : ''}`);
       }
       return typed(text(`${out.join('\n')}\nSearchable now for everyone who can open "${name}".${await brain.organises() ? ' People, links and claims are worked out in the background.' : ''}`), { kind: 'feed', receipts });
     },

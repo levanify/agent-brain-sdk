@@ -20,8 +20,8 @@ describe('feeding', () => {
   it('takes the same thing once, and a changed one as a new version', async () => {
     const first = await give({ key: 'doc:1', title: 'Plan', text: 'Version one.' });
     expect(first.status).toBe('added');
-    expect(await give({ key: 'doc:1', title: 'Plan', text: 'Version one.' })).toEqual({ id: first.id, status: 'unchanged' });
-    expect(await give({ key: 'elsewhere:9', title: 'Plan', text: 'Version one.' })).toEqual({ id: first.id, status: 'unchanged' });
+    expect(await give({ key: 'doc:1', title: 'Plan', text: 'Version one.' })).toEqual({ id: first.id, status: 'unchanged', key: 'doc:1' });
+    expect(await give({ key: 'elsewhere:9', title: 'Plan', text: 'Version one.' })).toEqual({ id: first.id, status: 'unchanged', key: 'doc:1' });
     const second = await give({ key: 'doc:1', title: 'Plan', text: 'Version two.' });
     expect(second.status).toBe('updated');
     const found = await db.inBrain(A, (sql) => sql.query<{ source_id: string }>('select source_id from passages'));
