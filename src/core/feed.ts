@@ -7,6 +7,7 @@ import type { BrainSql } from './db.js';
 import { mailOf, nameKey } from './entities.js';
 import { labelsOf, unlabel } from './labels.js';
 import { withoutRepeats, type Kept } from './mail.js';
+import { noteLeftOut } from './policy.js';
 import { trustOf } from './trust.js';
 import { clean, oneLine, passages, sha, toVector, wordNumber, wordPrefix } from './text.js';
 
@@ -55,6 +56,8 @@ export async function redate(sql: BrainSql, id: SourceId, at: Date): Promise<voi
 }
 
 export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<FeedResult> {
+const isErased = async (sql: BrainSql, key: string): Promise<boolean> => (await sql.query('select 1 from tombstones where brain_id = $1 and key_hash = $2', [sql.brainId, sha(key)])).count > 0;
+
   const input = FeedInput.parse({ ...raw, text: raw.text || (ctx.unread ? '-' : raw.text) });
   input.key = sameKey(input.key);
   let text = ctx.unread && !raw.text.trim() ? '' : clean(input.text, Infinity);
@@ -63,7 +66,7 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
   const { brainId } = sql;
   // One feed at a time per key, so two people feeding the same email at once feed it once.
   await sql.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`${brainId}:${input.key}`]);
-  if ((await sql.query('select 1 from tombstones where brain_id = $1 and key_hash = $2', [sql.brainId, sha(input.key)])).count) return { id: null, status: 'erased' };
+  if (await isErased(sql, input.key)) return { id: null, status: 'erased' };
 
   const carrier = input.attachedTo ? (await sql.query<{ id: SourceId; author: string | null; people: string[]; at: Date; dated_by: DatedBy; trust: Trust; to_screen: boolean }>(
     'select id, author, people, at, dated_by, trust, to_screen from sources where brain_id = $1 and key = $2 and replaced_by is null', [sql.brainId, sameKey(input.attachedTo)])).rows[0] : undefined;
@@ -104,7 +107,9 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
     return { id: same.id, status: 'unchanged' };
   }
 
-  let old = (await sql.query<{ id: SourceId; version: number; at: Date; trust: Trust }>(`select id, version, at, trust from sources where brain_id = $1 and key = $2 and replaced_by is null`, [sql.brainId, input.key])).rows[0];
+  const current = async (key: string) => (await sql.query<{ id: SourceId; version: number; at: Date; trust: Trust; text_hash: string; to_screen: boolean; fed_by: string | null }>(
+    'select id, version, at, trust, text_hash, to_screen, fed_by from sources where brain_id = $1 and key = $2 and replaced_by is null', [sql.brainId, key])).rows[0];
+  let old = await current(input.key);
   const id = ctx.file?.id ?? newId('source');
   // What someone notes down is of today. Anything else may be years old, so without a date it has none.
   const day = datedBy(input.at, ctx.datedBy, input.kind, input.at || !text ? null : dateAtTop(text), carrier);
@@ -114,21 +119,31 @@ export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<
   const own = trustOf({ ...input, author: author ?? undefined }, ctx.domains);
   const trust = carrier ? Math.min(carrier.trust, external || input.kind === 'email' ? own : carrier.trust) as Trust : own;
   let { key } = input;
-  if (old && key.startsWith('event:')) {
-    // An invitation that came late says what was planned before. And an outsider who knows of a meeting cannot move the team's.
-    if (trust < old.trust) { key = `${key}#${hash.slice(0, 12)}`; old = undefined; }
-    else if (at < old.at) { await attach(old.id, true); return { id: old.id, status: 'unchanged' }; }
+  const toScreen = Boolean(ctx.toScreen || carrier?.to_screen);
+  // Whoever writes a mail or an invitation chooses its id. An outsider who knows that of the team's cannot replace it.
+  if (old && trust < old.trust && /^(?:event|mail):/.test(key)) {
+    key = `${key}#${hash.slice(0, 12)}`;
+    old = await current(key);
+    if (old) { await attach(old.id, true); return { id: old.id, status: 'unchanged' }; }
+    if (await isErased(sql, key)) return { id: null, status: 'erased' };
+  }
+  // An invitation that came late says what was planned before.
+  if (old && key.startsWith('event:') && at < old.at) { await attach(old.id, true); return { id: old.id, status: 'unchanged' }; }
+  // A filter still has to look at this copy, and what it says must not take away what is here.
+  if (old && toScreen && (!old.to_screen || old.fed_by !== ctx.memberId)) {
+    const reason = 'It is here already, and a filter would first have to look at this copy.';
+    await noteLeftOut(sql, { key, title, author, at: input.at ? at : null, member: ctx.memberId, reason });
+    return { status: 'left_out', id: null, reason };
   }
   let thread: string | null = null;
   if (input.kind === 'email' && input.key.startsWith('mail:')) {
     const refs = input.thread.map(mailKey);
     // Mail programs cut long lists of references, so whichever earlier mail is here says where the conversation began.
-    thread = (await sql.query<{ thread: string }>('select thread from sources where brain_id = $1 and key = any($2::text[]) and thread is not null and replaced_by is null order by at limit 1', [sql.brainId, refs])).rows[0]?.thread ?? refs[0] ?? (await answered(sql, title, people, at)) ?? input.key;
+    thread = (await sql.query<{ thread: string }>('select thread from sources where brain_id = $1 and key = any($2::text[]) and thread is not null and replaced_by is null order by at limit 1', [sql.brainId, refs])).rows[0]?.thread ?? refs[0] ?? (await answered(sql, title, people, at)) ?? key;
     // Only where the original is kept: what is taken out of the text must still be there for whoever needs it.
     if (ctx.file?.id && text) text = withoutRepeats({ kind: input.kind, text, author, people, trust, at }, (await sql.query<Kept>(
       'select id, author, at, text from sources where brain_id = $1 and thread = $2 and key <> $3 and replaced_by is null and not to_screen order by at desc limit 200', [sql.brainId, thread, input.key])).rows, ctx.domains);
   }
-  const toScreen = Boolean(ctx.toScreen || carrier?.to_screen);
   await sql.query(
     `insert into sources (brain_id, id, key, version, kind, title, author, people, at, url, text, text_hash, trust, why, fed_by, sent_to, copied_to, thread, file_name, media_type, file_size, file_hash, stored, unread, to_read, to_screen, dated_by, organised_at, metadata)
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, case when $28 then now() end, $29::jsonb)`,
