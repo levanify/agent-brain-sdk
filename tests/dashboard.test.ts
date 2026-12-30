@@ -3,12 +3,12 @@ import { fileURLToPath } from 'node:url';
 import type { Page } from 'playwright';
 import { afterAll, beforeEach, expect, it } from 'vitest';
 import { browser } from './browser.js';
-import { answer, ORIGIN } from './helpers.js';
+import { ORIGIN } from './helpers.js';
 import { office } from './office.js';
 import { stock } from './stock.js';
 
 const [chrome, o] = await Promise.all([browser(), office(fileURLToPath(new URL('../web', import.meta.url)))]);
-const { db, app, model, mei, sofia, made } = o;
+const { db, app, mei, sofia } = o;
 const s = await stock(o);
 beforeEach(() => s.back());
 afterAll(async () => { await chrome.close(); await db.close(); });
@@ -38,4 +38,153 @@ const said = (page: Page, text: string) => page.locator('#toast').getByText(text
 
 it('says what is wrong with an address instead of staying empty', () => visit(mei, '#/%', async (page) => {
   await page.getByText('This did not work').waitFor();
+}));
+
+it('asks who you are, and brings you back to the page you wanted', () => visit(null, here('review'), async (page) => {
+  const door = page.getByRole('link', { name: 'Sign in' });
+  await door.waitFor();
+  expect(await door.getAttribute('href')).toBe(`/access/signin?return=${encodeURIComponent(`/#/${s.id}/review`)}`);
+}));
+
+const text = (page: Page, words: string | RegExp) => page.getByText(words).first().waitFor();
+/** The pages about one brain: what each shows, and what is different on the server after its buttons were used. */
+const PAGES: Record<string, (page: Page) => Promise<void>> = {
+  '': async (page) => {
+    await text(page, 'Latest sources');
+    await page.getByLabel('Ask the brain').fill('Kestrel supplies cranes');
+    await button(page, 'Ask').click();
+    await text(page, 'What the brain knows');
+    await text(page, 'Kestrel supplies the cranes.');
+    // Put right where it stands, with the reason.
+    await button(page, 'Correct').first().click();
+    const form = page.locator('li.claim form').filter({ visible: true });
+    await form.getByLabel('What is true').fill('Kestrel leases the cranes.');
+    await form.getByRole('button', { name: 'Correct', exact: true }).click();
+    await said(page, 'Corrected.');
+    expect(JSON.stringify(await s.ask(mei, 'POST', '/search', { query: 'Kestrel leases' }))).toContain('Kestrel leases the cranes.');
+  },
+  map: async (page) => {
+    await page.getByLabel('Show links with').selectOption('1');
+    await page.locator('svg').getByText('Kestrel').waitFor();
+    await page.getByLabel('Find').fill('Kestrel');
+    await page.getByLabel(/How is it linked to/).fill('cranes');
+    await button(page, 'Show').click();
+    await text(page, '1 step');
+    await text(page, 'Kestrel supplies the cranes.');
+  },
+  things: async (page) => {
+    await page.getByRole('link', { name: 'Skylark' }).waitFor();
+    await page.getByLabel('Show').selectOption('product');
+    await page.getByRole('link', { name: 'Skylark' }).waitFor({ state: 'detached' });
+    await page.getByRole('link', { name: 'cranes' }).waitFor();
+  },
+  thing: async (page) => {
+    await text(page, 'Includes');
+    await button(page, 'Separate').click();
+    await said(page, 'Separated.');
+    expect(await s.ask(mei, 'GET', `/entities/${s.ids.kestrel}/merged`)).toEqual({ merged: [] });
+  },
+  sources: async (page) => {
+    await page.getByLabel('Choose Quote 1').check();
+    await button(page, 'Remove 1').click();
+    // What is linked is shown first, and stays if they say so.
+    const asked = page.getByRole('dialog');
+    await asked.getByText('Quote 2').waitFor();
+    await asked.getByRole('checkbox').uncheck();
+    await asked.getByRole('button', { name: 'Remove' }).click();
+    await said(page, 'Removed 1 source');
+    expect((await s.ask<{ sources: { title: string }[] }>(mei, 'GET', '/sources')).sources.map((x) => x.title).sort()).toEqual(['Cranes', 'Quote 2']);
+  },
+  filters: async (page) => {
+    const mine = page.locator('form').first();
+    await mine.getByRole('button', { name: 'Add a rule' }).click();
+    await mine.getByLabel('is from').fill('osprey.example');
+    await mine.getByRole('button', { name: 'Save' }).click();
+    await said(page, 'Saved.');
+    expect(await s.ask(mei, 'GET', '/policies')).toMatchObject({ mine: { filters: [{ do: 'leave_out', from: ['osprey.example'] }] } });
+  },
+  source: async (page) => {
+    await page.locator('.original').getByText('Quote 1 is S$9,000.').waitFor();
+    await page.getByRole('link', { name: 'Quote 2' }).waitFor();
+    expect(await page.getByRole('link', { name: /^Original/ }).getAttribute('href')).toBe(s.at(`/sources/${s.ids.file}/file`));
+    await button(page, 'Remove').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Keep' }).click();
+    expect(await s.ask(mei, 'GET', `/open/${s.ids.file}`)).toMatchObject({ kind: 'source' });
+  },
+  feeding: async (page) => {
+    await page.locator('input[type=file]').setInputFiles({ name: 'gate.txt', mimeType: 'text/plain', buffer: Buffer.from('The gate opens at nine.') });
+    await text(page, ': added');
+    await page.getByLabel('Title').fill('Tea with Mei');
+    await page.getByLabel('What happened').fill('<img src=x onerror=alert(1)> The heron is grey.');
+    await button(page, 'Add the note').click();
+    await said(page, 'Added.');
+    await button(page, 'Dismiss').click();
+    await text(page, 'No open questions.');
+    expect((await s.ask<{ sources: { title: string }[] }>(mei, 'GET', '/sources')).sources.map((x) => x.title)).toEqual(expect.arrayContaining(['gate', 'Tea with Mei']));
+  },
+  review: async (page) => {
+    await text(page, 'Are "Kestrel" and "Skylark" the same organisation?');
+    await button(page, 'They are different').click();
+    await text(page, 'Nothing is waiting.');
+    expect((await s.holds()).filter((r) => r.startsWith('merges') && r.includes('"rejected"'))).toHaveLength(1);
+  },
+  skill: async (page) => { await text(page, 'Use when a crane arrives.'); await text(page, 'Look at it.'); },
+  settings: async (page) => {
+    await page.getByLabel('Name', { exact: true }).first().fill('Renamed');
+    await button(page, 'Save').click();
+    await said(page, 'Saved.');
+    await text(page, 'Renamed');
+    expect(await s.ask(mei, 'GET', '/overview')).toMatchObject({ brain: { name: 'Renamed' } });
+    await page.getByLabel('Type its name to delete it').fill('Stock');
+    await button(page, 'Delete it').click();
+    await said(page, 'That is not its name.');
+    await page.getByLabel('Type its name to delete it').fill('Renamed');
+    await button(page, 'Delete it').click();
+    await page.getByRole('heading', { name: 'Your brains' }).waitFor();
+    expect(await s.holds()).toEqual([]);
+  },
+};
+const ID: Record<string, string> = { thing: s.ids.kestrel, source: s.ids.file, skill: s.ids.skill };
+
+it('has every page of a brain in the table', () => visit(mei, '#/', async (page) => {
+  const pages = await page.evaluate<string[]>('import("/brain.js").then(({ pagesOf }) => Object.keys(pagesOf({ me: { role: "owner" }, brain: { id: "" }, model: {}, on: {} }, () => {})))');
+  expect(pages.sort()).toEqual(Object.keys(PAGES).sort());
+}));
+it.each(Object.keys(PAGES))('page "%s" shows what it is for, and its buttons work', (name) => visit(mei, here(ID[name] ? `${name}/${ID[name]}` : name), PAGES[name]!));
+
+it('makes a brain, and shows how to connect an agent to it', () => visit(sofia, '#/', async (page) => {
+  await page.getByLabel('Name').fill('Sofia keeps this');
+  await button(page, 'Create the brain').click();
+  await text(page, 'This brain is empty.');
+  await page.getByRole('link', { name: 'Agents' }).click();
+  await text(page, `claude mcp add --transport http brain ${ORIGIN}/mcp`);
+}));
+it('offers a viewer nothing that they may not do', async () => {
+  for (const name of ['', 'sources', 'feeding', 'settings', `source/${s.ids.file}`, `thing/${s.ids.kestrel}`]) await visit(sofia, here(name), async (page) => {
+    await page.locator('main').waitFor();
+    expect(await page.locator('main').getByRole('button', { name: /Correct|Remove|Save|Add|Separate|Dismiss|Delete|Switch|Read/ }).count(), name).toBe(0);
+    expect(await page.getByRole('link', { name: 'Review' }).count()).toBe(0);
+  });
+});
+it('shows what was fed as text, never as markup', async () => {
+  const markup = '<img src=x onerror="window.ran = true"> the heron';
+  await s.ask(mei, 'POST', '/feed', { key: 'x', title: markup, text: markup });
+  for (const name of ['sources', '?q=heron']) await visit(mei, here(name), async (page) => {
+    await page.getByText('<img src=x').first().waitFor();
+    expect(await page.locator('main img').count()).toBe(0);
+  });
+});
+it('keeps the page that was opened last when an earlier one is slow', () => visit(mei, here('review'), async (page) => {
+  await text(page, 'Are "Kestrel"');
+  let go = () => {};
+  const held = new Promise<void>((done) => { go = done; });
+  await page.route('**/terms', async (route) => { await held; await route.fallback(); });
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('link', { name: 'Sources' }).click();
+  await page.getByRole('heading', { name: 'Sources' }).waitFor();
+  const answered = page.waitForResponse('**/terms');
+  go();
+  await answered;
+  await page.evaluate(() => new Promise((done) => { setTimeout(done, 50); }));
+  expect(await page.locator('h1').textContent()).toBe('Sources');
 }));

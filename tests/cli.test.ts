@@ -1,22 +1,18 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { freePort } from './helpers.js';
 
 const node = ['--import', 'tsx', fileURLToPath(new URL('../src/cli.ts', import.meta.url))];
 let env: NodeJS.ProcessEnv;
 let server: ChildProcess | undefined;
 beforeAll(async () => {
-  const free = createServer().listen(0, '127.0.0.1');
-  await new Promise((done) => free.once('listening', done));
-  const address = free.address();
-  await new Promise((done) => free.close(done));
   // Nothing of the person running the tests: not their brain, their key or their model.
-  env = { PATH: process.env.PATH, AGENT_BRAIN_HOME: await mkdtemp(join(tmpdir(), 'brain-cli-')), PORT: String(typeof address === 'object' && address ? address.port : 0) };
+  env = { PATH: process.env.PATH, AGENT_BRAIN_HOME: await mkdtemp(join(tmpdir(), 'brain-cli-')), PORT: String(await freePort()) };
 });
 afterAll(() => { server?.kill(); });
 
