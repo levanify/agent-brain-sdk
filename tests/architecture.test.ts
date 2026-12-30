@@ -19,8 +19,8 @@ async function code(folder: string): Promise<{ file: string; text: string }[]> {
 const having = async (folder: string, pattern: RegExp) => (await code(folder)).filter((f) => pattern.test(f.text)).map((f) => f.file).sort();
 
 it('never changes a migration that has been released: databases that ran it would not get the change', () => {
-  const released = ['5879696cfac7e6f0', '3756f45ba43303d3', 'ec5d5c0a96fa1c56', '39b0882d8822e5b1'];
-  expect(MIGRATIONS.slice(0, released.length).map((m) => sha(m).slice(0, 16)), 'Add a new migration at the end instead. Once it is released, add its hash here.').toEqual(released);
+  const released = ['5879696cfac7e6f0', '3756f45ba43303d3', 'ec5d5c0a96fa1c56', '39b0882d8822e5b1', 'b8bf64b052fbfefc', 'acec267c80382479', 'f70abd01077cc5a9', 'fd54d0414174ee9d', '3c58e42cbc64a59d', 'f2a6d521343cc46c', 'bc3e1f64723694e0', '3161b1e04976f9ed', '6832575b9a58fe9c'];
+  expect(MIGRATIONS.map((m) => sha(m).slice(0, 16)), 'Never change one that a release had: add a new migration at the end, and its hash here.').toEqual(released);
 });
 
 it('keeps the rows of one brain from another in every table that has a brain', async () => {
@@ -44,6 +44,49 @@ it('never turns text into markup in the dashboard', async () => {
   expect(await having('web/', /\b(?:innerHTML|outerHTML|insertAdjacentHTML|document\.write)\b/), 'Use h() from dom.js: what was fed is always text.').toEqual([]);
 });
 
+it('writes each table in as few files as it does now, so that a rule about it stands in one place', async () => {
+  const writers: Record<string, string[]> = {};
+  for (const { file, text } of await code('src/core/')) {
+    if (/\/(?:schema|db)\.ts$/.test(file)) continue;
+    for (const [, table] of text.matchAll(/\b(?:insert into|update|delete from) ([a-z_]+)(?= (?:as [a-z]+ |[a-z] )?(?:\(|set\b|where\b|using\b))/g)) if (table && table !== 'set') (writers[table] ??= []).push(file.slice('src/core/'.length, -3));
+  }
+  expect(Object.fromEntries(Object.entries(writers).map(([t, files]) => [t, [...new Set(files)].sort()])), 'Call the module that owns the table. If another really has to write it, say so here.').toEqual(WRITERS);
+  expect(await having('src/server/', /\b(?:insert into|delete from|update [a-z_]+ set)\b/), 'The server goes through Brain.').toEqual([]);
+});
+it('needs nothing of its tests or evals to run', async () => {
+  expect(await having('src/', /from '(?:\.\.\/)+(?:tests|evals)\//), 'Move what both need into src.').toEqual([]);
+});
+
 it('offers agents no way to approve, erase or share', () => {
   expect(Object.keys(TOOLS), 'An agent reads mail written by strangers. Each tool also costs tokens in every conversation. See docs/design.md.').toEqual(['search', 'entities', 'open', 'related', 'feed', 'feeding_plan', 'correct']);
 });
+
+/** Which files of src/core write each table. */
+const WRITERS: Record<string, string[]> = {
+  attachments: ['feed'],
+  audit: ['audit'],
+  brains: ['access', 'brain', 'organise'],
+  claim_entities: ['claims'],
+  claims: ['claims', 'correct'],
+  entities: ['claims', 'entities', 'labeller'],
+  evidence: ['claims', 'feed'],
+  gaps: ['feeding'],
+  labels: ['labeller', 'labels'],
+  left_out: ['policy'],
+  loose_files: ['feed', 'intake'],
+  merges: ['entities', 'review'],
+  model_usage: ['usage'],
+  names: ['entities', 'labeller'],
+  passages: ['feed'],
+  people: ['audit'],
+  policies: ['policy'],
+  rules: ['feeding'],
+  shares: ['access'],
+  skills: ['feed', 'skills'],
+  source_parts: ['feed'],
+  source_words: ['feed'],
+  sources: ['correct', 'feed', 'intake', 'labeller', 'labels', 'record'],
+  terms: ['access', 'labeller', 'labels', 'record', 'review', 'terms'],
+  tickets: ['access'],
+  tombstones: ['feed'],
+};
