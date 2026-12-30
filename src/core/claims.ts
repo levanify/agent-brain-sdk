@@ -18,13 +18,27 @@ const CLAIMS_ON_PAGE = 300;
 
 export interface NewClaim { subject: EntityId; relation: string; object: EntityId | null; also?: EntityId[]; text: string; from: Date | null; until: Date | null; trust: Trust; source: SourceId; quote: string; /** The day the source said it, if that is known. */ said: Date | null }
 
+/** What a claim is about is searched along with what it says, under every name it goes by. */
+async function termsOf(sql: BrainSql, text: string, things: EntityId[]): Promise<{ vector: string; length: number }> {
+  const names = (await describe(sql, things)).flatMap((e) => [e.name, ...e.names]).filter((n) => !text.includes(n));
+  return toVector(wordPrefix(sql.brainId), [text, ...names].join('\n'));
+}
+/** These things lost a name, so what is said of them is no longer found by it. */
+export async function reword(sql: BrainSql, things: EntityId[]): Promise<void> {
+  const { rows } = await sql.query<{ id: ClaimId; text: string; things: EntityId[] }>(
+    `select c.id, c.text, (select array_agg(l.entity_id) from claim_entities l where l.brain_id = $1 and l.claim_id = c.id) as things from claims c
+      where c.brain_id = $1 and c.id = any(array(select claim_id from claim_entities where brain_id = $1 and entity_id = any($2::text[])))`, [sql.brainId, things]);
+  for (const c of rows) {
+    const { vector, length } = await termsOf(sql, c.text, c.things);
+    await sql.query('update claims set terms = $3::tsvector, length = $4 where brain_id = $1 and id = $2', [sql.brainId, c.id, vector, length]);
+  }
+}
+
 /** A claim and the words it rests on are written together: there is no claim without evidence. */
 export async function addClaim(sql: BrainSql, c: NewClaim): Promise<ClaimId> {
   const id = newId('claim');
-  // What it is about is searched along with what it says, under every name it goes by.
   const things = [...new Set([c.subject, ...(c.object ? [c.object] : []), ...(c.also ?? [])])];
-  const names = (await describe(sql, things)).flatMap((e) => [e.name, ...e.names]).filter((n) => !c.text.includes(n));
-  const { vector, length } = toVector(wordPrefix(sql.brainId), [c.text, ...names].join('\n'));
+  const { vector, length } = await termsOf(sql, c.text, things);
   await sql.query(
     `insert into claims (brain_id, id, subject, relation, object, text, valid_from, valid_until, trust, terms, length) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::tsvector, $11)`,
     [sql.brainId, id, c.subject, c.relation, c.object, c.text, c.from, c.until, c.trust, vector, length]);

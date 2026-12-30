@@ -1,10 +1,10 @@
 /** Taking things in and letting go of them. No model is involved: what is fed can be found at once. */
 import { BrainError, FeedInput, TRUST, type ClaimId, type DatedBy, type FeedResult, type SkillId, type SourceId, type Trust } from '../types.js';
 import { newId } from '../ids.js';
-import { dropUnsupported } from './claims.js';
+import { dropUnsupported, reword } from './claims.js';
 import { dateAtTop, isSure, written } from './dates.js';
 import type { BrainSql } from './db.js';
-import { mailOf, nameKey } from './entities.js';
+import { forgetNames, mailOf, nameKey } from './entities.js';
 import { labelsOf, unlabel } from './labels.js';
 import { withoutRepeats, type Kept } from './mail.js';
 import { noteLeftOut } from './policy.js';
@@ -55,9 +55,9 @@ export async function redate(sql: BrainSql, id: SourceId, at: Date): Promise<voi
   await sql.query(`update sources set at = $3, dated_by = 'text' where brain_id = $1 and id = $2`, [sql.brainId, id, at]);
 }
 
-export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<FeedResult> {
 const isErased = async (sql: BrainSql, key: string): Promise<boolean> => (await sql.query('select 1 from tombstones where brain_id = $1 and key_hash = $2', [sql.brainId, sha(key)])).count > 0;
 
+export async function feed(sql: BrainSql, ctx: Intake, raw: FeedInput): Promise<FeedResult> {
   const input = FeedInput.parse({ ...raw, text: raw.text || (ctx.unread ? '-' : raw.text) });
   input.key = sameKey(input.key);
   let text = ctx.unread && !raw.text.trim() ? '' : clean(input.text, Infinity);
@@ -119,8 +119,8 @@ const isErased = async (sql: BrainSql, key: string): Promise<boolean> => (await 
   // A file is no better known than the mail it came with, whoever its own properties name.
   const own = trustOf({ ...input, author: author ?? undefined }, ctx.domains);
   const trust = carrier ? Math.min(carrier.trust, external || input.kind === 'email' ? own : carrier.trust) as Trust : own;
-  let { key } = input;
   const toScreen = Boolean(ctx.toScreen || carrier?.to_screen);
+  let { key } = input;
   // Whoever writes a mail or an invitation chooses its id. An outsider who knows that of the team's cannot replace it.
   if (old && trust < old.trust && /^(?:event|mail):/.test(key)) {
     key = `${key}#${hash.slice(0, 12)}`;
@@ -286,6 +286,10 @@ export async function erase(sql: BrainSql, id: SourceId, options: { linked?: boo
   const skills = (await sql.query<{ id: SkillId }>(
     `update skills set status = 'suspended', reason = 'A source it was built on was erased.' where brain_id = $1 and sources && $2::text[] and status in ('proposed', 'approved') returning id`, [sql.brainId, sources])).rows.map((r) => r.id);
   await sql.query('delete from sources where brain_id = $1 and id = any($2::text[])', [sql.brainId, sources]);
+  // An owner's decision on a pair stays, without the words that led to it.
+  await sql.query(`delete from merges where brain_id = $1 and source_id = any($2::text[]) and status = 'proposed'`, [sql.brainId, sources]);
+  await sql.query(`update merges set reason = '' where brain_id = $1 and source_id = any($2::text[])`, [sql.brainId, sources]);
+  await reword(sql, await forgetNames(sql, sources));
   const claims = await dropUnsupported(sql);
   return { sources, claims, skills };
 }

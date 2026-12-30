@@ -419,6 +419,10 @@ grant execute on function sources_by(text[]) to agent_brain_app;
 -- When the document parser last had this file, and how often it did not finish it though it finished others.
 alter table sources add column read_tries int not null default 0, add column tried_at timestamptz;
 create index on sources (brain_id, tried_at) where tried_at is not null;
+-- The source a question quotes, so that it goes with it.
+alter table merges add column source_id text;
+-- Kept out by a fixed rule, which only an owner may set aside.
+alter table left_out add column fixed boolean not null default false;
 `];
 
 /** Where every brain starts. Small on purpose: what does not fit is proposed, with examples, not invented. */
