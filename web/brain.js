@@ -177,13 +177,14 @@ export function pagesOf(me, show) {
       const [{ rules }, { gaps }] = await Promise.all([api('GET', '/rules'), api('GET', '/gaps')]);
       const done = h('ul.list');
       const outside = h('input', { type: 'checkbox' });
-      const take = async (files) => {
+      const send = async (files) => {
         for (const f of files) {
           const line = h('li', `${f.name}: sending`);
           done.append(line);
           try { const r = await api('POST', `/files?name=${encodeURIComponent(f.name)}${outside.checked ? '&external=true' : ''}`, f); line.replaceChildren(...became(r)); } catch (e) { line.replaceChildren(`${f.name}: ${e.message}`); }
         }
       };
+      const take = (files) => { send(files).catch((e) => toast(e.message, true)); };
       const became = (r) => [r.id ? sourceLink(r.id, r.title) : r.title, `: ${r.status === 'left_out' ? `left out. ${r.reason}` : spaced(r.status)}${r.unread ? `, not read: ${r.unread}` : ''}`, r.inside?.length > 0 && h('ul.list.small', r.inside.map((x) => h('li', became(x))))].filter(Boolean);
       const drop = h('label.drop', { ondragover: (e) => { e.preventDefault(); drop.classList.add('over'); }, ondragleave: () => drop.classList.remove('over'), ondrop: (e) => { e.preventDefault(); drop.classList.remove('over'); take(e.dataTransfer.files); } },
         h('input', { type: 'file', multiple: true, onchange: (e) => { take([...e.target.files]); e.target.value = ''; } }), h('strong', 'Drop files here, or choose them'), h('div.soft.small', 'Any file: emails with what is attached to them, PDF, scans, pictures, Word, Excel, PowerPoint, archives'));

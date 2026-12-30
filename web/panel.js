@@ -12,9 +12,9 @@ const asked = () => ({
 function show(content) {
   const q = input("Search sources", current?.query.query ?? "");
   const search = () => open("search", { query: q.value, history: true });
-  q.onkeydown = (e) => {
+  q.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.isComposing) run(search);
-  };
+  });
   draw(
     row(
       q,

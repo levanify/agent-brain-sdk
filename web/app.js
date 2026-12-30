@@ -42,30 +42,31 @@ const link = (href, label, current, count = 0) => h('a', { href, 'aria-current':
 const share = (brain) => h('agent-share', { src: `/v1/brains/${brain.id}/sharing` });
 
 let asked = 0;
-async function show() {
+function show() {
   const mine = ++asked;
+  draw(mine).catch((e) => {
+    if (mine !== asked) return;
+    if (e instanceof Problem && e.status === 401) { door(); return; }
+    app.replaceChildren(h('div.door', h('div', h('h1', 'This did not work'), h('p', e.message), h('p', h('a', { href: '#/' }, 'Your brains')))));
+  });
+}
+async function draw(mine) {
   const [path, search] = location.hash.replace(/^#\/?/, '').split('?');
   const [place, page = '', id] = path.split('/').map(decodeURIComponent);
-  try {
-    const us = await api('GET', '/me');
-    const inside = place !== '' && place !== 'agents';
-    const me = inside ? await api('GET', `/brains/${encodeURIComponent(place)}/overview`) : null;
-    const pages = inside ? pagesOf(me, show) : null;
-    const view = await (!inside ? (place ? agents : yourBrains)(us) : (Object.hasOwn(pages, page) ? pages[page] : pages[''])(new URLSearchParams(search), id));
-    // A slower page must not replace the one opened after it.
-    if (mine !== asked) return;
-    app.replaceChildren(h('div.frame', h('nav.side', { 'aria-label': 'Pages' },
-      inside && [h('div.name', me.brain.name, belongs(me.brain, us) && h('div.soft.small', belongs(me.brain, us))), !us.alone && me.brain.organization !== null && share(me.brain),
-        NAV.filter(([to]) => to !== 'review' || me.me.role === 'owner').map(([to, label]) => link(home(place) + to, label, to === (UNDER[page] ?? page), to === 'review' ? me.review : 0)), h('hr')],
-      link('#/', inside ? 'All brains' : 'Your brains', place === ''), link('#/agents', 'Agents', place === 'agents'),
-      h('form.me', { method: 'post', action: '/access/signout' }, h('div.soft.small', us.person.name), h('button.quiet', 'Sign out'))), h('main', view.flat().filter(Boolean))));
-    document.title = [app.querySelector('h1')?.textContent ?? 'Ask', me?.brain.name ?? 'Agent Brain'].join(', ');
-    scrollTo(0, 0);
-  } catch (e) {
-    if (mine !== asked) return;
-    if (e instanceof Problem && e.status === 401) return door();
-    app.replaceChildren(h('div.door', h('div', h('h1', 'This did not work'), h('p', e.message), h('p', h('a', { href: '#/' }, 'Your brains')))));
-  }
+  const us = await api('GET', '/me');
+  const inside = place !== '' && place !== 'agents';
+  const me = inside ? await api('GET', `/brains/${encodeURIComponent(place)}/overview`) : null;
+  const pages = inside ? pagesOf(me, show) : null;
+  const view = await (!inside ? (place ? agents : yourBrains)(us) : (Object.hasOwn(pages, page) ? pages[page] : pages[''])(new URLSearchParams(search), id));
+  // A slower page must not replace the one opened after it.
+  if (mine !== asked) return;
+  app.replaceChildren(h('div.frame', h('nav.side', { 'aria-label': 'Pages' },
+    inside && [h('div.name', me.brain.name, belongs(me.brain, us) && h('div.soft.small', belongs(me.brain, us))), !us.alone && me.brain.organization !== null && share(me.brain),
+      NAV.filter(([to]) => to !== 'review' || me.me.role === 'owner').map(([to, label]) => link(home(place) + to, label, to === (UNDER[page] ?? page), to === 'review' ? me.review : 0)), h('hr')],
+    link('#/', inside ? 'All brains' : 'Your brains', place === ''), link('#/agents', 'Agents', place === 'agents'),
+    h('form.me', { method: 'post', action: '/access/signout' }, h('div.soft.small', us.person.name), h('button.quiet', 'Sign out'))), h('main', view.flat().filter(Boolean))));
+  document.title = [app.querySelector('h1')?.textContent ?? 'Ask', me?.brain.name ?? 'Agent Brain'].join(', ');
+  scrollTo(0, 0);
 }
 
 /** Signing in brings them back to the page they asked for. It waits for a click, or signing out would sign them in again. */
