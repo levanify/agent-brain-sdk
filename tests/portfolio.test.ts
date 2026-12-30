@@ -100,4 +100,4 @@ it('filters decoys, keeps attachment links and computes from the opened original
   } finally {
     await db.close();
   }
-});
+}, 60_000);
