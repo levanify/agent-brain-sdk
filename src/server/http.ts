@@ -28,6 +28,8 @@ export interface HttpOptions {
   /** The largest file or text that is taken. A file is held in memory while it is read. Default 200 MB. */
   maxFileBytes?: number | undefined;
   log?: (message: string) => void;
+  /** The server is stopping: a reading that somebody asked for ends after what it is busy with, and the rest waits. */
+  signal?: AbortSignal | undefined;
 }
 
 const STATUS = { invalid: 400, unauthorized: 401, forbidden: 403, not_found: 404, conflict: 409 } as const;
@@ -198,7 +200,7 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
   one.post('/review', async (c) => { await c.var.brain.decide(await body(c, Decision)); return c.json(ok); });
   one.get('/entities/:id/merged', async (c) => c.json({ merged: await c.var.brain.merged(c.req.param('id')) }));
   one.post('/entities/:id/separate', async (c) => { await c.var.brain.separate(c.req.param('id')); return c.json(ok); });
-  one.post('/tend', async (c) => c.json(await c.var.brain.tend({ payer: payerOf(c.var) }).catch((e: Error) => { throw e instanceof BrainError || e instanceof AccessError ? e : new BrainError('conflict', `Not finished: ${e.message}`); })));
+  one.post('/tend', async (c) => c.json(await c.var.brain.tend({ payer: payerOf(c.var), signal: o.signal }).catch((e: Error) => { throw e instanceof BrainError || e instanceof AccessError ? e : new BrainError('conflict', `Not finished: ${e.message}`); })));
   one.get('/export', async (c) => c.json({ files: await c.var.brain.export() }));
 
   app.route('/v1/brains/:brain', one);

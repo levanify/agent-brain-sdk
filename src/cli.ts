@@ -167,7 +167,8 @@ const COMMANDS: Record<string, () => Promise<void>> = {
     const models = { organiser: organiserFrom(set.organiser), labeller: organiserFrom(set.labeller), embedder: embedderFrom(set.embedder), files: filesFrom(set.files, set.s3), parser: set.localOcr ? localOcr(set.localOcr) : set.parser && docParser(set.parser), monthlyTokenLimit: set.monthlyTokenLimit, callsAtOnce: set.callsAtOnce };
     const log = (m: string) => process.stderr.write(`${new Date().toISOString()} ${m}\n`);
     const db = await openDb(set.db, { pool: set.dbPool });
-    const app = await createApp({ db, models, people, creditsPerMillionTokens: set.creditsPerMillionTokens, maxFileBytes: set.maxFileBytes, origin: ORIGIN, webDir: join(dirname(fileURLToPath(import.meta.url)), '..', 'web'), log });
+    const ending = new AbortController();
+    const app = await createApp({ signal: ending.signal, db, models, people, creditsPerMillionTokens: set.creditsPerMillionTokens, maxFileBytes: set.maxFileBytes, origin: ORIGIN, webDir: join(dirname(fileURLToPath(import.meta.url)), '..', 'web'), log });
     const server = serve({ fetch: app.fetch, hostname: HOST, port: set.port }, () => {
       say(`Brain server on ${ORIGIN}${key ? `\n  owner key  ${key}   (to sign in, kept in ${OWNER_KEY})` : ''}\n  agents     ${ORIGIN}/mcp\n  model      ${models.organiser?.name ?? models.labeller?.name ?? 'none: everything can be searched. For labels or facts, set AGENT_BRAIN_LLM.'}${models.labeller && models.organiser ? `\n  labels     ${models.labeller.name}` : ''}\n  originals  ${models.files.name}\n  parser     ${set.localOcr ? 'local OCR ' + set.localOcr : set.parser?.url ?? 'none: scans and pictures are kept, without their text. Set AGENT_DOC_PARSER_URL.'}`);
     });
@@ -176,8 +177,11 @@ const COMMANDS: Record<string, () => Promise<void>> = {
     const stop = async () => {
       if (stopping) return;
       stopping = true;
-      server.close();
+      // A reading that was cut off would keep its brain from everybody for ten minutes.
+      const answered = new Promise<void>((done) => { server.close(() => { done(); }); });
+      ending.abort();
       await stopWorker();
+      await Promise.race([answered, new Promise((done) => { setTimeout(done, 30_000); })]);
       await people.recorded();
       await db.close();
       process.exit(0);
