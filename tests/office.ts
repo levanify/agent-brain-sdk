@@ -17,7 +17,8 @@ export async function office() {
   const keys = { owner: people.allow(mei.id), editor: people.allow(arjun.id), viewer: people.allow(sofia.id), stranger: people.allow(zed.id) };
   const webDir = await mkdtemp(join(tmpdir(), 'brain-web-'));
   await writeFile(join(webDir, 'index.html'), '<h1>hello</h1>');
-  const app = await createApp({ db, models: { organiser: model, embedder: null, files: filesFrom(await mkdtemp(join(tmpdir(), 'brain-files-'))) }, people, origin: ORIGIN, webDir });
+  const log: string[] = [];
+  const app = await createApp({ log: (line) => log.push(line), db, models: { organiser: model, embedder: null, files: filesFrom(await mkdtemp(join(tmpdir(), 'brain-files-'))) }, people, origin: ORIGIN, webDir });
 
   const send = (method: string, path: string, headers: Record<string, string> = {}, body?: unknown) =>
     app.request(`${ORIGIN}${path}`, { method, headers: { ...(body instanceof Uint8Array ? {} : { 'content-type': 'application/json' }), ...headers }, ...(body !== undefined ? { body: body instanceof Uint8Array ? new Uint8Array(body) : JSON.stringify(body) } : {}) });
@@ -45,5 +46,5 @@ export async function office() {
   await made(zed, { name: 'Other' });
   /** An address in it. */
   const at = (path: string) => `/v1/brains/${emerging}${path}`;
-  return { db, app, model, people, acme, joins, mei, arjun, sofia, zed, keys, emerging, send, as, by, at, made, shares, names, agent };
+  return { db, app, log, model, people, acme, joins, mei, arjun, sofia, zed, keys, emerging, send, as, by, at, made, shares, names, agent };
 }
