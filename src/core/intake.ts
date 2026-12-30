@@ -116,7 +116,7 @@ const attachmentKey = (parent: string, name: string): string => `attachment:${sa
 const short = (key: string): string => (key.length <= 480 ? key : `${/^[a-z]+:/.exec(key)?.[0] ?? ''}${createHash('sha256').update(key).digest('hex')}/${key.slice(-200)}`);
 async function tryAgain(door: Door, id: SourceId, bytes: Uint8Array, type: string): Promise<void> {
   await door.files!.put(blob(door.brainId, id), bytes, type);
-  await door.db.inBrain(door.brainId, (sql) => sql.query('update sources set to_read = true, read_tries = 0, tried_at = null, reading_until = null where brain_id = $1 and id = $2 and replaced_by is null', [sql.brainId, id]));
+  await door.db.inBrain(door.brainId, (sql) => sql.query('update sources set to_read = true, read_tries = 0, reads_failed = 0, tried_at = null, reading_until = null where brain_id = $1 and id = $2 and replaced_by is null', [sql.brainId, id]));
 }
 async function keepOriginal(door: Door, id: SourceId, bytes: Uint8Array, f: { name: string; type: string; size: number; hash: string }): Promise<void> {
   const wanted = await door.db.inBrain(door.brainId, (sql) => sql.query('insert into loose_files (brain_id, id) select brain_id, id from sources where brain_id = $1 and id = $2 and not stored on conflict do nothing', [sql.brainId, id]));
@@ -134,15 +134,15 @@ const betterRead = (parser: DocParser | null, read: ReadFile, name: string): boo
 
 const READ_AT_ONCE = 8;
 const READING = '90 minutes';
-/** Files in one brain that fail while others go well. The waits between are 10 minutes, 1, 6 and 36 hours. */
-const TRIES = 5;
+/** A file that fails while others go well. */
+export const TRIES = 5;
 /** The store failed, or has no such file. */
 class NotStored extends Error {}
 /** What older versions said of these, though no parser of theirs could read them. */
 const WRONGLY_BLAMED = `unread like 'The document parser could not read it:%' and media_type in ('application/msword', 'application/rtf', 'application/vnd.ms-excel', 'application/vnd.ms-powerpoint')`;
 
-/** Files a document parser has still to read. Those from before there was one are read now too. `notRead` says why some are still waiting. */
-export async function readPending(db: Db, brainId: string, files: FileStore, parser: DocParser, signal?: AbortSignal): Promise<{ read: number; notRead: string | null }> {
+/** Files a document parser has still to read. Those from before there was one are read now too. `notRead` says why some are still waiting. `lastRead`: when this parser last finished a file, of any brain. */
+export async function readPending(db: Db, brainId: string, files: FileStore, parser: DocParser, lastRead: () => Promise<string | null>, signal?: AbortSignal): Promise<{ read: number; notRead: string | null }> {
   let read = 0;
   let notRead: string | null = null;
   const putBack = (ids: SourceId[]) => db.inBrain(brainId, (sql) => sql.query('update sources set reading_until = null where brain_id = $1 and id = any($2::text[])', [sql.brainId, ids]));
@@ -167,7 +167,8 @@ export async function readPending(db: Db, brainId: string, files: FileStore, par
         found = await parsed(parser, file_name, bytes, signal);
       } catch (e) {
         if (signal?.aborted || (!(e instanceof NotStored) && ((e instanceof DocParserError && e.code === 'refused') || !await parser.ready()))) { await putBack([id]); throw e; }
-        if (await db.inBrain(brainId, (sql) => failed(sql, id, e as Error))) notRead = (e as Error).message;
+        const last = await lastRead();
+        if (await db.inBrain(brainId, (sql) => failed(sql, id, e as Error, last))) notRead = (e as Error).message;
         return;
       }
       await db.inBrain(brainId, async (sql) => {
@@ -187,15 +188,15 @@ export async function readPending(db: Db, brainId: string, files: FileStore, par
 }
 /**
  * One file could not be read, though the parser is up. The others go on, and it comes back later and not with the same
- * ones: it may be what brings them down. It is to blame only if the parser finished another file of this brain since
+ * ones, longer each time: it may be what brings them down. It is to blame only if the parser finished another file since
  * the last try, and after enough of those it is given up until someone feeds it again. False if that is now.
  */
-async function failed(sql: BrainSql, id: SourceId, why: Error): Promise<boolean> {
-  const { rows: [r] } = await sql.query<{ read_tries: number }>(
-    `update sources s set tried_at = now(), read_tries = read_tries + (exists (select 1 from sources o where o.brain_id = $1 and o.tried_at > coalesce(s.tried_at, s.fed_at) and not o.to_read and o.read_tries < ${TRIES}))::int
-      where brain_id = $1 and id = $2 returning read_tries`, [sql.brainId, id]);
+async function failed(sql: BrainSql, id: SourceId, why: Error, lastRead: string | null): Promise<boolean> {
+  const { rows: [r] } = await sql.query<{ read_tries: number; reads_failed: number }>(
+    `update sources s set tried_at = now(), reads_failed = reads_failed + 1, read_tries = read_tries + coalesce($3::timestamptz > coalesce(s.tried_at, s.fed_at), false)::int
+      where brain_id = $1 and id = $2 returning read_tries, reads_failed`, [sql.brainId, id, lastRead]);
   const tries = r?.read_tries ?? 0;
-  if (tries < TRIES) await sql.query(`update sources set reading_until = now() + interval '10 minutes' * 6 ^ greatest($3::int - 1, 0) * (1 + random() / 2) where brain_id = $1 and id = $2`, [sql.brainId, id, tries]);
+  if (tries < TRIES) await sql.query(`update sources set reading_until = now() + interval '10 minutes' * 6 ^ least($3::int - 1, 3) * (1 + random() / 2) where brain_id = $1 and id = $2`, [sql.brainId, id, r?.reads_failed ?? 1]);
   else await setText(sql, id, { unread: why instanceof NotStored ? why.message : `The document parser did not finish it in ${TRIES} tries: ${why.message}` });
   return tries < TRIES;
 }

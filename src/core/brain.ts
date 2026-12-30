@@ -25,7 +25,7 @@ import { LabelWorker, type LabelResult } from './labeller.js';
 import { labelAgain, naming, together } from './labels.js';
 import type { Embedder, Organiser } from './models.js';
 import type { FileStore } from './files.js';
-import { original, readPending, sweep, takeFile, takeText, type Door, type FileOptions } from './intake.js';
+import { TRIES, original, readPending, sweep, takeFile, takeText, type Door, type FileOptions } from './intake.js';
 import { look } from './look.js';
 import { OrganiseWorker, waitAfter, type OrganiseResult } from './organise.js';
 import { holdings, lastError, type Overview } from './overview.js';
@@ -400,7 +400,7 @@ export class Brain {
     }) }, signal).catch((e: unknown) => { failed = e; return 0; });
     if (files) await sweep(this.db, this.id, files);
     // A parser that is down keeps its files waiting, and nothing else.
-    const { read, notRead } = files && parser ? await readPending(this.db, this.id, files, parser, signal) : { read: 0, notRead: null };
+    const { read, notRead } = files && parser ? await readPending(this.db, this.id, files, parser, () => parserLastRead(this.db), signal) : { read: 0, notRead: null };
     const organised = model && await new OrganiseWorker(this.db, model, this.models.callsAtOnce).run(this.id, signal);
     // Before the embeddings, which take the labels in.
     const labelled = labeller && await new LabelWorker(this.db, labeller).run(this.id, signal).catch((e: unknown) => { failed ??= e; return null; });
@@ -432,6 +432,10 @@ export class Brain {
     return files;
   }
 }
+
+/** One parser serves all brains: a file of any of them shows that it works. */
+const parserLastRead = async (db: Db): Promise<string | null> =>
+  (await db.admin.query<{ at: string | null }>('select max(tried_at)::text as at from sources where not to_read and read_tries < $1', [TRIES])).rows[0]?.at ?? null;
 
 // Opening one thing, by what kind of thing it is
 
