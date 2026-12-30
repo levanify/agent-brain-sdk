@@ -1,53 +1,79 @@
 # Working on agent-brain-sdk
 
-Read [docs/design.md](docs/design.md) first: it says what was decided and why.
-
-To continue the work, start at [docs/handoff.md](docs/handoff.md): where it stands, what is undecided, what to do next. What was tried already, with the scores, is in [docs/experiments.md](docs/experiments.md). Add yours there, also when it did not help.
+A brain that a team feeds on purpose, and that any AI agent can ask: a server with a dashboard, tools, a command line and a package. Read [docs/design.md](docs/design.md) first: it says what was decided and why. To continue earlier work, start at [docs/handoff.md](docs/handoff.md). What was tried, with the scores, is in [docs/experiments.md](docs/experiments.md). Add yours there, also when it did not help.
 
 ```bash
-pnpm typecheck && pnpm lint && pnpm test
+npm install --global pnpm@10.11.1   # with Node 26
+pnpm install
+pnpm check                          # what the pull request runs: standard, lint, types, tests
+pnpm vitest run tests/feed.test.ts  # one file, while you work
+node --import tsx src/cli.ts serve    # the server and dashboard on http://localhost:4747
 ```
 
-All three must pass. When one fails, its message says what to do. Do not silence it.
+`pnpm check` must pass before you are done. When it fails, its message says what to do.
 
 ## Where things go
 
 | To add | Go to |
 |---|---|
-| something someone can do in a brain | a method in `src/core/brain.ts`: check the role, call a module, note it. Then a route, tool or command. |
-| a table | a new migration at the end of `src/core/schema.ts`, never a change to a released one |
+| something someone can do in a brain | a method in `src/core/brain.ts`: check the role, call a module, note it. Then a route, tool or command, and its lines in `catalogue.json` |
+| a tool | an entry in `TOOLS` in `src/server/tools.ts`. What it says to the agent is in `src/server/say.ts` |
+| an address | `src/server/http.ts` |
+| a command | `src/cli.ts` |
+| a table | a new migration at the end of `src/core/schema.ts` |
 | a kind of id | `src/ids.ts` |
 | something an owner decides | an entry in `KINDS` in `src/core/review.ts` |
 | a setting | `src/config.ts`, passed in as an argument |
 | a model provider | `src/core/models.ts`, with a zod schema for its reply |
 | a file format | `src/core/read.ts` |
 | something a label can say | nothing in code: an owner adds a kind. What the model may answer is in `src/core/labeller.ts` |
+| a page of the dashboard | `web/brain.js`, or `web/audit.js` for what an owner checks |
+| the panel in a chat | `web/panel.js` |
 
-## Rules a check cannot see
+## Rules
+
+| Rule | Enforced by |
+|---|---|
+| The core knows nothing of servers, settings or the command line. The server goes through `Brain`. | lint, `no-restricted-imports` |
+| No `any`, no lost promise, no circular import | lint |
+| Nothing in `src` needs tests or evals | `tests/architecture.test.ts` |
+| A released migration never changes | `tests/architecture.test.ts` |
+| Each table is written by the files that own it, and each hides one brain from another | `tests/architecture.test.ts`, `tests/db.test.ts` |
+| Settings are read in one place, few files see every brain at once, and a server makes its brains in one place | `tests/architecture.test.ts` |
+| What was fed is always text in the dashboard, never markup | `tests/architecture.test.ts` |
+| Agents have no tool that approves, erases or shares | `tests/architecture.test.ts` |
+| A released tool keeps its name, input and place in Agent Kit | `tests/contract.test.ts` |
+| What an agent does is reported to Agent Access once, by any door: a method of `Brain` needs its name in `ACTIONS` | types, `tests/endpoints.test.ts`, `tests/tools.test.ts` |
+| A tool that breaks tells the agent no internals | `tests/tools.test.ts` |
+| Every address says who may use it, and gives nothing of another brain | `tests/endpoints.test.ts` |
+| Every tool, address, function, command and panel is in `catalogue.json` with its tests | `tests/catalogue.test.ts` |
+| All manifests name one release, and `CHANGELOG.md` has it | `tests/catalogue.test.ts` |
+| A file has at most 500 lines, or its limit in `standard.json`, which only falls | `scripts/standard.mjs` |
+
+`scripts/standard.mjs` and `.github/workflows/guard.yml` are copies from agent-kit. Never change them here.
+
+## Judgment
+
+No check sees these.
 
 - `src/types.ts` is the contract. Who may open a brain is decided by `callerOf` in `src/core/access.ts` only, and roles are checked in `src/core/brain.ts` only. `src/server` and `src/cli.ts` hold no rules.
-- A principal is compared, never read or put together, except for the owner of a new brain. Accounts, groups and invitations belong in `@agent-access/client`, which is in `vendor/` until it is published.
+- A principal is compared, never read or put together, except for the owner of a new brain. Accounts, groups and invitations belong in `@agent-access/client`, which is in `vendor/`.
 - The model proposes, code decides. A new kind of model output needs a check in code and a test that feeds it something wrong.
 - Everything a model or agent reads from the brain goes through `wrap()`.
-- Never ask a model or an embedding server for anything inside a transaction.
-- A bug gets a failing test first.
+- Never ask a model or an embedding server for anything inside a transaction. No test may call a real one.
+- A bug gets a failing test first, in a commit of its own.
+- A test must fail when what it is named for breaks. Break it once and look.
 - Embedded Postgres keeps no statistics, so look rows up by key instead of joining large tables. After changing a query, run `pnpm tsx evals/speed.ts`.
-- `web/` is plain JavaScript with no build step.
+- When a test or a rule looks wrong, or after three tries that failed, stop and say so in the pull request. Do not change the check.
 
 ## More checks
 
-```bash
-AGENT_BRAIN_TEST_DB=postgres://postgres:check@127.0.0.1:5432/postgres pnpm test
-```
+The pull request also runs the tests on Postgres 18 and starts the image. At night they run on Postgres 16, with 1000 random inputs for each rule in `tests/random.test.ts` (`RANDOM_RUNS`), and with the replay of ten years of mail.
 
-Runs the same tests on a real server with pgvector. It makes a database per test file and leaves it there.
+- `AGENT_BRAIN_TEST_DB=postgres://…` runs the tests on a real server with pgvector. It makes a database for each test file and leaves it there.
+- `AGENT_BRAIN_TEST_S3=s3://<bucket>/<folder>` with `AGENT_BRAIN_TEST_S3_ENDPOINT` runs `tests/files.test.ts` on a real blob store too.
+- The evals spend real model tokens, so nothing runs them for you. Which one to run after which change, and what each scored last: [evals/README.md](evals/README.md).
 
-`AGENT_BRAIN_TEST_S3=s3://<bucket>/<folder>` with `AGENT_BRAIN_TEST_S3_ENDPOINT` runs `tests/files.test.ts` on a real blob store too.
+## Release
 
-These spend real model tokens. How to run each and what it scored last: [evals/README.md](evals/README.md).
-
-- `evals/ask.ts`: after changing search, the organiser's prompt or the tools.
-- `evals/corners/run.ts`: after changing how files are read, the organiser's prompt or the tools. Hard cases with known answers, asked by a small model through the MCP server. Look at the claims too: an agent that opens the originals hides wrong ones.
-- `evals/mailbox.ts` and `evals/longmem.ts`: after larger changes to the organiser. A real mailbox that grows, and chats in which facts change. Their data is not ours, so neither it nor the answers are kept here.
-- `evals/stress/run.ts <model> [runs]`: after changing how facts are kept, joined or replaced. 72 short stories, checked by code.
-- `evals/people.ts <model> [runs]`: after changing `src/core/entities.ts` or what the prompt says about people. No joined pair may be wrong.
+Raise the version in `src/version.ts`, `package.json` and the three manifests in `plugin/`, and say in `CHANGELOG.md` what changes for users. Plain numbers only. Publishing a GitHub release with the tag `v<version>` attaches the package file.
