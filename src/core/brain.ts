@@ -378,10 +378,10 @@ export class Brain {
   // Learning
 
   /** One round of upkeep: end what has ended, read files, apply filters, understand what is new, label it, embed it, and unless told not to, look for skills. Cheap when nothing changed. */
-  async tend(options: { skills?: boolean; payer?: Payer | null; /** Stops it after what it is busy with. The rest keeps waiting. */ signal?: AbortSignal | undefined } = {}): Promise<TendResult> {
+  async tend(options: { skills?: boolean; payer?: Payer | null; /** Stops it at once, and frees the brain. What was not saved keeps waiting. */ signal?: AbortSignal | undefined } = {}): Promise<TendResult> {
     this.need('editor');
     const suspended = await this.in(async (sql) => { await expire(sql); return suspendStale(sql); });
-    const paid = (m: Organiser | null | undefined) => (m ? metered(this.db, this.id, m, this.models.monthlyTokenLimit ?? null, options.payer) : null);
+    const paid = (m: Organiser | null | undefined) => (m ? metered(this.db, this.id, m, this.models.monthlyTokenLimit ?? null, options.payer, options.signal) : null);
     const on = await switchesOf(this.db.admin, this.id);
     const [model, labeller] = [on.facts ? paid(this.models.organiser) : null, on.labels ? paid(this.labeller) : null];
     const { files, parser } = this.models;
@@ -398,6 +398,7 @@ export class Brain {
       await erase(sql, id, { linked: false, forget: true });
       await noteLeftOut(sql, { key: s.key, title: s.title, author: s.author, at: s.at === null ? null : new Date(s.at), member: s.fedBy, reason: why });
     }) }, signal).catch((e: unknown) => { failed = e; return 0; });
+    signal?.throwIfAborted();
     if (files) await sweep(this.db, this.id, files);
     // A parser that is down keeps its files waiting, and nothing else.
     const { read, notRead } = files && parser ? await readPending(this.db, this.id, files, parser, () => parserLastRead(this.db), signal) : { read: 0, notRead: null };

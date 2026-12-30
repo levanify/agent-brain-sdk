@@ -43,6 +43,6 @@ export function startWorker(db: Db, models: Models, log: (message: string) => vo
     }
   };
   const timer = setInterval(() => { running ??= round().catch((e: Error) => log(e.message)).finally(() => { running = null; }); }, EVERY_MS);
-  // Hosts kill what does not stop soon, so it finishes what it is busy with and no more.
+  // Hosts kill what does not stop soon, so it does not wait for an answer of a model.
   return async () => { clearInterval(timer); stop.abort(); await running; };
 }

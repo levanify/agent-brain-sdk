@@ -28,7 +28,7 @@ For whoever runs a server:
 - It works with Agent Doc Parser 0.3.0. A parser that is down no longer holds up the brains of a server, and a file it cannot finish no longer holds up the files behind it.
 - An answer of the model that was cut off or is not JSON counts for `AGENT_BRAIN_MONTHLY_TOKENS`, since the provider bills it. A person who pays with credits is not charged for it.
 - A filter that gives no usable answer holds up nothing else. Those emails wait 10 minutes, then an hour, then longer, instead of being asked about, and paid for, every round.
-- A server that stops in the middle of "Read now" ends the reading and frees the brain, which stayed closed for ten minutes before.
+- A server that is asked to stop does so in under ten seconds, whatever is still open: requests get three. A reading that is under way ends at once and frees its brain, which stayed closed for ten minutes before.
 - One original that the file store refuses no longer stops the reading of a brain. A store that has no file for a while, such as a folder that is not mounted, no longer marks files as missing for good.
 - When the file store fails while a brain is deleted, the brain stays, and deleting it again finishes the work.
 - When the parser refuses, for a wrong address or key, the log and `agent-brain tend` say that someone has to change it. The files wait, and are read once it is right. An address or key that can never work stops the server at the start, with the name of the setting.

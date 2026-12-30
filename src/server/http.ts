@@ -28,7 +28,7 @@ export interface HttpOptions {
   /** The largest file or text that is taken. A file is held in memory while it is read. Default 200 MB. */
   maxFileBytes?: number | undefined;
   log?: (message: string) => void;
-  /** The server is stopping: a reading that somebody asked for ends after what it is busy with, and the rest waits. */
+  /** The server is stopping: a reading that somebody asked for ends at once, and the rest waits. */
   signal?: AbortSignal | undefined;
 }
 

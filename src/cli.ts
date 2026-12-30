@@ -177,11 +177,11 @@ const COMMANDS: Record<string, () => Promise<void>> = {
     const stop = async () => {
       if (stopping) return;
       stopping = true;
-      // A reading that was cut off would keep its brain from everybody for ten minutes.
+      // Docker kills it after ten seconds. What is open gets three, and "recorded" takes five at most.
       const answered = new Promise<void>((done) => { server.close(() => { done(); }); });
       ending.abort();
-      await stopWorker();
-      await Promise.race([answered, new Promise((done) => { setTimeout(done, 30_000); })]);
+      await Promise.race([Promise.all([answered, stopWorker()]), new Promise((done) => { setTimeout(done, 3000); })]);
+      if ('closeAllConnections' in server) server.closeAllConnections();
       await people.recorded();
       await db.close();
       process.exit(0);
