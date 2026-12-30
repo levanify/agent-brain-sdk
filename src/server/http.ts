@@ -2,8 +2,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AccessError, answerSharing, type People } from '@agent-access/client';
-import { createMcpHandler, type AuthInfo } from '@modelcontextprotocol/server';
+import { AccessError, answerSharing, traceOf, type AgentIdentity, type People } from '@agent-access/client';
+import { createMcpHandler } from '@modelcontextprotocol/server';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
@@ -112,7 +112,7 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
     if (signed) return agentAsks(request);
     throw new BrainError('unauthorized', 'Sign in first.');
   }
-  async function agentAsks(request: Request): Promise<Who | Response> {
+  async function agentAsks(request: Request): Promise<AgentIdentity | Response> {
     const agent = await people.agent(request);
     if (agent instanceof Response || agent.scopes.includes('read')) return agent;
     throw new BrainError('forbidden', 'This agent may not read brains. Its person can connect it again and let it.');
@@ -207,8 +207,6 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
 
   // -- MCP, for agents. `/mcp` has every brain of the agent's person, `/mcp/<id>` only that one.
 
-  // Nothing is ever announced, so there is no line to keep open past the moment someone loses a brain.
-  const mcp = createMcpHandler(({ authInfo }) => mcpServer(authInfo!.extra!.brains as Brain[], origin), { maxSubscriptions: 0, onerror: (e) => o.log?.(`mcp: ${e.message}`) });
   app.all('/mcp/:brain?', async (c) => {
     // A browser page on another site must not drive a local server through someone's key.
     const from = c.req.header('origin');
@@ -217,8 +215,11 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
     if (who instanceof Response) return who;
     const only = c.req.param('brain');
     const callers = only ? [await openBrain(o.db, who, only)] : await listBrains(o.db, who);
-    const authInfo: AuthInfo = { token: '', clientId: who.person.id, scopes: [], extra: { brains: callers.map((caller) => new Brain(o.db, o.models, caller)) } };
-    return mcp.fetch(c.req.raw, { authInfo });
+    const brains = callers.map((caller) => new Brain(o.db, o.models, caller));
+    const trace = traceOf(c.req.raw);
+    // Nothing is ever announced, so there is no line to keep open past the moment someone loses a brain.
+    return createMcpHandler(() => mcpServer(brains, origin, { log: o.log, report: (done) => people.record(who, { ...done, trace }) }),
+      { maxSubscriptions: 0, onerror: (e) => o.log?.(`mcp: ${e.message}`) }).fetch(c.req.raw);
   });
 
   // -- the dashboard: a fixed set of files, read once, so no request path ever reaches the disk

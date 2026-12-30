@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import type { Db } from '../src/core/db.js';
 import { MIGRATIONS } from '../src/core/schema.js';
 import { sha } from '../src/core/text.js';
+import { TOOLS } from '../src/server/tools.js';
 import { testDb } from './helpers.js';
 
 let db: Db;
@@ -43,7 +44,6 @@ it('never turns text into markup in the dashboard', async () => {
   expect(await having('web/', /\b(?:innerHTML|outerHTML|insertAdjacentHTML|document\.write)\b/), 'Use h() from dom.js: what was fed is always text.').toEqual([]);
 });
 
-it('offers agents no way to approve, erase or share', async () => {
-  const tools = [...(await readFile(new URL('src/server/mcp.ts', root), 'utf8')).matchAll(/registerTool\('([^']+)'/g)].map((m) => m[1]);
-  expect(tools, 'An agent reads mail written by strangers. Each tool also costs tokens in every conversation. See docs/design.md.').toEqual(['search', 'entities', 'open', 'related', 'feed', 'feeding_plan', 'correct']);
+it('offers agents no way to approve, erase or share', () => {
+  expect(Object.keys(TOOLS), 'An agent reads mail written by strangers. Each tool also costs tokens in every conversation. See docs/design.md.').toEqual(['search', 'entities', 'open', 'related', 'feed', 'feeding_plan', 'correct']);
 });

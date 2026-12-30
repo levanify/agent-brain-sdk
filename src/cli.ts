@@ -178,6 +178,7 @@ const COMMANDS: Record<string, () => Promise<void>> = {
       stopping = true;
       server.close();
       await stopWorker();
+      await people.recorded();
       await db.close();
       process.exit(0);
     };

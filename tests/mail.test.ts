@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '../src/core/db.js';
 import { partsOf, saidIn, type Mail } from '../src/core/mail.js';
-import { claimLine } from '../src/server/mcp.js';
+import { claimLine } from '../src/server/say.js';
 import { TRUST } from '../src/types.js';
 import { answer, newBrain, refOf, Scripted, testDb } from './helpers.js';
 
