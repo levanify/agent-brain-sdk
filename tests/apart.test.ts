@@ -92,6 +92,16 @@ it('a file of a mail that was left out cannot be hung on the mail of the team', 
   await expect(ben.feed({ ...account, attachedTo: TEAM.key })).rejects.toThrow(/left out.*file/);
   expect(await finds('account 666')).toEqual([]);
 });
+it('nor on it when the mail it came with was removed on purpose', async () => {
+  const team = await ann.feed(TEAM);
+  const forged = await ben.feed(FORGED);
+  await mei.erase(forged.id!, { linked: false });
+  expect(await ben.feed(FORGED)).toMatchObject({ status: 'erased' });
+  await expect(ben.feed({ ...account, attachedTo: TEAM.key })).rejects.toThrow(/removed.*file/);
+  // The mail of the team is not what was removed.
+  expect(await ann.feed(TEAM)).toEqual({ ...team, status: 'unchanged' });
+  expect(await ann.feed({ ...TEAM, text: 'We pay in 90 days.' })).toMatchObject({ status: 'updated' });
+});
 it('the file inside a mail of the team is the team\'s, though an outsider\'s mail has the same id', async () => {
   const text = 'MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\nWe pay in 60 days.\r\n--b\r\nContent-Type: text/plain; name=terms.txt\r\nContent-Disposition: attachment; filename=terms.txt\r\n\r\nThe terms in full.\r\n--b--\r\n';
   await ann.feed(TEAM);
