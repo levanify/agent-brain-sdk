@@ -415,6 +415,9 @@ language sql stable security definer set search_path from current as $$
 $$;
 revoke all on function sources_by(text[]) from public;
 grant execute on function sources_by(text[]) to agent_brain_app;
+`, `
+-- How often a document parser that was up did not finish this file.
+alter table sources add column read_tries int not null default 0;
 `];
 
 /** Where every brain starts. Small on purpose: what does not fit is proposed, with examples, not invented. */

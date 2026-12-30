@@ -66,7 +66,7 @@ it('a service that is down is not waited for, and holds up nothing else', async 
   const r = await brain.feedFile('scan.png', picture('Permit PX-7731'));
   await brain.feed({ key: 'n', title: 'Note', text: 'Kestrel sells cranes.' });
   model.say(answer([{ ref: 'E1', name: 'Kestrel' }], [{ ref: 'C1', subject: 'E1', text: 'Kestrel sells cranes.', quote: 'Kestrel sells cranes' }]));
-  expect(await brain.tend()).toMatchObject({ read: 0, notRead: expect.stringMatching(/not ready.*down.*address/), organised: { sources: 1 } });
+  expect(await brain.tend()).toMatchObject({ read: 0, notRead: expect.stringMatching(/not ready.*down.*address/) as string, organised: { sources: 1 } });
   expect((await open(r.id)).source).toMatchObject({ waiting: 'reading' });
   service.up = true;
   expect(await brain.tend()).toMatchObject({ read: 1, notRead: null });
@@ -74,7 +74,7 @@ it('a service that is down is not waited for, and holds up nothing else', async 
 it('a key that is refused is told as something to change, and with the right one the files are read', async () => {
   service.key = 'changed';
   const r = await brain.feedFile('scan.png', picture('Permit PX-7731'));
-  for (let n = 0; n < 7; n++) expect(await brain.tend()).toMatchObject({ read: 0, notRead: expect.stringMatching(/does not accept the key.*Someone has to change/) });
+  for (let n = 0; n < 7; n++) expect(await brain.tend()).toMatchObject({ read: 0, notRead: expect.stringMatching(/does not accept the key.*Someone has to change/) as string });
   expect((await open(r.id)).source).toMatchObject({ waiting: 'reading' });
   const right = new Brain(db, { organiser: null, embedder: null, files: filesFrom(folder), parser: parserFor('changed') }, brain.caller);
   expect(await right.tend()).toMatchObject({ read: 1, notRead: null });
@@ -83,7 +83,7 @@ it('a key that is refused is told as something to change, and with the right one
 it('a file it never finishes holds up none behind it, is tried less and less, and is then given up', async () => {
   const bad = await brain.feedFile('budget.ods', poison);
   for (let n = 0; n < 9; n++) await brain.feedFile(`scan ${n}.png`, picture(`Permit number ${n}`));
-  expect(await brain.tend()).toMatchObject({ read: 9, notRead: expect.stringContaining('The worker stopped.') });
+  expect(await brain.tend()).toMatchObject({ read: 9, notRead: expect.stringContaining('The worker stopped.') as string });
   expect((await open(bad.id)).source).toMatchObject({ waiting: 'reading' });
   const sent = service.sent.length;
   await db.admin.query(`update sources set fed_at = now() - interval '1 hour', labelled_at = now(), organised_at = case when to_read then null else now() end where brain_id = $1`, [brain.caller.brain.id]);
@@ -91,7 +91,7 @@ it('a file it never finishes holds up none behind it, is tried less and less, an
   expect(await brain.tend()).toMatchObject({ read: 0, notRead: null });
   expect(service.sent).toHaveLength(sent);
   for (let n = 2; n <= 5; n++) { await later(); expect(await isDue()).toBe(true); await brain.tend(); }
-  expect((await open(bad.id)).source).toMatchObject({ waiting: null, unread: expect.stringMatching(/did not finish it in 5 tries.*The worker stopped/) });
+  expect((await open(bad.id)).source).toMatchObject({ waiting: null, unread: expect.stringMatching(/did not finish it in 5 tries.*The worker stopped/) as string });
   const all = service.sent.length;
   await later(); await brain.tend();
   expect(service.sent).toHaveLength(all);
@@ -122,8 +122,9 @@ it('an archive with the name of a document is unpacked', async () => {
   // As an older version left it: still waiting for the parser, which can only say no.
   await db.admin.query(`update sources set text = '', to_read = true where brain_id = $1 and id = $2`, [brain.caller.brain.id, r.id]);
   await brain.tend();
-  expect((await open(r.id)).source).toMatchObject({ waiting: null, unread: null });
+  expect((await open(r.id)).source).toMatchObject({ waiting: null, unread: null, readWarning: expect.stringContaining('Feed the file again') as string });
   expect(service.sent).toEqual([]);
+  expect((await brain.feedFile('both.docx', zip)).inside).toHaveLength(2);
 });
 it('a recording is kept without a parser that cannot hear', async () => {
   const r = await brain.feedFile('call.mp3', new Uint8Array([0x49, 0x44, 0x33, 0, 0, 0]));

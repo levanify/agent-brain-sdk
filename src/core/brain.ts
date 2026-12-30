@@ -11,7 +11,7 @@ import { AccessError, type AgentIdentity, type Done, type Principal, type Share 
 import { isId, type Kind } from '../ids.js';
 import { deleteBrain, linkFor, share, sharesOf, switchesOf, turn, unshare, type Caller, type Member } from './access.js';
 import { note } from './audit.js';
-import { DocParserError, type DocParser } from '@agent-doc-parser/client';
+import type { DocParser } from '@agent-doc-parser/client';
 import { claimsAbout, claimsBefore, claimsFrom, changes, expire, loadClaims, removeClaim } from './claims.js';
 import { correctClaim, type Correction } from './correct.js';
 import type { BrainSql, Db } from './db.js';
@@ -378,7 +378,7 @@ export class Brain {
     const [model, labeller] = [on.facts ? paid(this.models.organiser) : null, on.labels ? paid(this.labeller) : null];
     const { files, parser } = this.models;
     const { signal } = options;
-    let [read, screened, notRead]: [number, number, string | null] = [0, 0, null];
+    let screened = 0;
     // What a filter in someone's own words lets in needs a model, whichever there is and whatever is switched on.
     const reader = paid(this.models.organiser ?? this.labeller);
     if (reader) screened = await screen(this.db, this.id, reader, (id) => this.in((sql) => admit(sql, id)), (id, why) => this.in(async (sql) => {
@@ -390,7 +390,7 @@ export class Brain {
     }), signal);
     if (files) await sweep(this.db, this.id, files);
     // A parser that is down keeps its files waiting, and nothing else.
-    if (files && parser) read = await readPending(this.db, this.id, files, parser, signal).catch((e: unknown) => { if (!(e instanceof DocParserError)) throw e; notRead = e.message; return 0; });
+    const { read, notRead } = files && parser ? await readPending(this.db, this.id, files, parser, signal) : { read: 0, notRead: null };
     const organised = model && await new OrganiseWorker(this.db, model, this.models.callsAtOnce).run(this.id, signal);
     // Before the embeddings, which take the labels in. If either fails the rest goes on, and it is told at the end.
     let failed: unknown;

@@ -19,7 +19,7 @@ async function code(folder: string): Promise<{ file: string; text: string }[]> {
 const having = async (folder: string, pattern: RegExp) => (await code(folder)).filter((f) => pattern.test(f.text)).map((f) => f.file).sort();
 
 it('never changes a migration that has been released: databases that ran it would not get the change', () => {
-  const released = ['5879696cfac7e6f0', '3756f45ba43303d3', 'ec5d5c0a96fa1c56', '39b0882d8822e5b1', 'b8bf64b052fbfefc', 'acec267c80382479', 'f70abd01077cc5a9', 'fd54d0414174ee9d', '3c58e42cbc64a59d', 'f2a6d521343cc46c', 'bc3e1f64723694e0', '3161b1e04976f9ed', '6832575b9a58fe9c'];
+  const released = ['5879696cfac7e6f0', '3756f45ba43303d3', 'ec5d5c0a96fa1c56', '39b0882d8822e5b1', 'b8bf64b052fbfefc', 'acec267c80382479', 'f70abd01077cc5a9', 'fd54d0414174ee9d', '3c58e42cbc64a59d', 'f2a6d521343cc46c', 'bc3e1f64723694e0', '3161b1e04976f9ed', '6832575b9a58fe9c', 'b2d72b803b52b9cf'];
   expect(MIGRATIONS.map((m) => sha(m).slice(0, 16)), 'Never change one that a release had: add a new migration at the end, and its hash here.').toEqual(released);
 });
 
