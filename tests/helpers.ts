@@ -22,7 +22,7 @@ import { pretendPeople } from '@agent-access/client/testing';
 import { createBrain, type Caller } from '../src/core/access.js';
 import { Brain, type Models } from '../src/core/brain.js';
 import type { Organiser, Request } from '../src/core/models.js';
-import type { Answer } from '../src/core/organise.js';
+import type { Answer } from '../src/core/reading.js';
 import { projectOf } from '../src/server/http.js';
 import type { Role } from '../src/types.js';
 
