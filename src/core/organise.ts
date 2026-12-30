@@ -218,9 +218,9 @@ export class OrganiseWorker {
   private async around(sql: BrainSql, source: SourceRow): Promise<string> {
     const say = (what: string, m: { title: string; author: string | null; at: Date; text: string }) => `${what}: "${m.title}"${m.author ? `, from ${m.author}` : ''}, ${day(m.at)}\n${clip(m.text, AROUND_CHARS)}`;
     const carrier = (await sql.query<{ title: string; author: string | null; at: Date; text: string }>(
-      'select s.title, s.author, s.at, s.text from attachments a join sources s on s.brain_id = a.brain_id and s.id = a.parent_id where a.brain_id = $1 and a.child_id = $2 order by s.at limit 1', [sql.brainId, source.id])).rows;
+      'select s.title, s.author, s.at, s.text from attachments a join sources s on s.brain_id = a.brain_id and s.id = a.parent_id where a.brain_id = $1 and a.child_id = $2 and not s.to_screen order by s.at limit 1', [sql.brainId, source.id])).rows;
     const earlier = source.thread ? (await sql.query<{ title: string; author: string | null; at: Date; text: string }>(
-      `select title, author, at, text from sources where brain_id = $1 and thread = $2 and id <> $3 and at <= $4 and replaced_by is null order by at desc, id limit ${AROUND_MESSAGES}`, [sql.brainId, source.thread, source.id, source.at])).rows.reverse() : [];
+      `select title, author, at, text from sources where brain_id = $1 and thread = $2 and id <> $3 and at <= $4 and replaced_by is null and not to_screen order by at desc, id limit ${AROUND_MESSAGES}`, [sql.brainId, source.thread, source.id, source.at])).rows.reverse() : [];
     return [...carrier.map((m) => say('This was attached to', m)), ...earlier.map((m) => say('Earlier in this conversation', m))].join('\n\n');
   }
 }
