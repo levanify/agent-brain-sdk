@@ -36,6 +36,11 @@ it('uses the connection that sees every brain in few places', async () => {
   expect(await having('src/', /\.admin\b|adminTx/), 'Use db.inBrain: it sees one brain only.').toEqual(['src/core/access.ts', 'src/core/brain.ts', 'src/core/db.ts', 'src/core/organise.ts', 'src/server/http.ts', 'src/server/worker.ts']);
 });
 
+it('makes the brains of a server in one place, which tells Agent Access what agents do with them', async () => {
+  const made = (await code('src/')).flatMap(({ file, text }) => (text.match(/new Brain\(/g) ?? []).map(() => file));
+  expect(made, 'Use brainOf in http.ts. Upkeep makes its own, because nobody asks for it.').toEqual(['src/server/http.ts', 'src/server/worker.ts']);
+});
+
 it('reads settings in one place', async () => {
   expect(await having('src/', /process\.env/), 'Add the setting to config.ts and pass it in.').toEqual(['src/config.ts', 'src/core/models.ts']);
 });

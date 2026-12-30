@@ -6,6 +6,7 @@ import type { KitTool } from '@agent-kit/product';
 import type { ToolAnnotations } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { Brain } from '../core/brain.js';
+import { idIn } from '../core/report.js';
 import { day, oneLine, wrap } from '../core/text.js';
 import { BatchInput, BrainError, MAX_SOURCE_CHARS, SourceKind, type Role, type SearchScopeInput } from '../types.js';
 import { guideName, guideUri } from './guide.js';
@@ -42,7 +43,6 @@ function tool<Input extends z.ZodRawShape>({ input, item, run, ...said }: Tool<I
     },
   };
 }
-const idIn = (text: string | undefined): string | undefined => /^[sceks]_[0-9a-f]{16}(?=#|$)/.exec(text ?? '')?.[0];
 
 const contract: KitTool = { v: 1, actionVersion: 1 };
 const ENTITIES_A_PAGE = 50;

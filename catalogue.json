@@ -49,259 +49,303 @@
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "POST /v1/brains/:brain/switches": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "DELETE /v1/brains/:brain": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/sharing": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "POST /v1/brains/:brain/sharing": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "DELETE /v1/brains/:brain/sharing": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/overview": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "POST /v1/brains/:brain/search": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "POST /v1/brains/:brain/every": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "POST /v1/brains/:brain/open": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/open/:id": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/related": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/entities": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/graph": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/sources": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/skills": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/gaps": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "DELETE /v1/brains/:brain/gaps/:id": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/terms": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "POST /v1/brains/:brain/terms": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "POST /v1/brains/:brain/relabel": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "POST /v1/brains/:brain/feed": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "POST /v1/brains/:brain/files": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/sources/:id/file": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/sources/:id/linked": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "DELETE /v1/brains/:brain/sources/:id": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "DELETE /v1/brains/:brain/claims/:id": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/look": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/policies": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "PUT /v1/brains/:brain/policies/:whose": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "POST /v1/brains/:brain/allow": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "POST /v1/brains/:brain/claims/:id/correct": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/rules": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "POST /v1/brains/:brain/rules": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "DELETE /v1/brains/:brain/rules/:id": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/review": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "POST /v1/brains/:brain/review": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/entities/:id/merged": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "POST /v1/brains/:brain/entities/:id/separate": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "POST /v1/brains/:brain/tend": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /v1/brains/:brain/export": [
       "tests/endpoints.test.ts: %s does what it says",
       "tests/endpoints.test.ts: %s is refused to everyone who may not, and changes nothing for them",
       "tests/endpoints.test.ts: %s works for everyone who may",
-      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there"
+      "tests/endpoints.test.ts: %s gives nothing of another brain, and changes nothing there",
+      "tests/endpoints.test.ts: %s is told to Agent Access once when an agent asks, and never when a person does"
     ],
     "GET /healthz": [
       "tests/endpoints.test.ts: %s stands by itself, and does what it says"
     ],
     "GET /files/:token": [
-      "tests/endpoints.test.ts: %s stands by itself, and does what it says"
+      "tests/endpoints.test.ts: %s stands by itself, and does what it says",
+      "tests/endpoints.test.ts: what an agent does with a link it was given is told as what it did"
     ],
     "POST /files/:token": [
-      "tests/endpoints.test.ts: %s stands by itself, and does what it says"
+      "tests/endpoints.test.ts: %s stands by itself, and does what it says",
+      "tests/endpoints.test.ts: what an agent does with a link it was given is told as what it did"
     ],
     "PUT /files/:token": [
-      "tests/endpoints.test.ts: %s stands by itself, and does what it says"
+      "tests/endpoints.test.ts: %s stands by itself, and does what it says",
+      "tests/endpoints.test.ts: what an agent does with a link it was given is told as what it did"
     ],
     "GET /v1/me": [
       "tests/endpoints.test.ts: %s stands by itself, and does what it says"

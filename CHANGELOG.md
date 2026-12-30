@@ -10,7 +10,7 @@ For people:
 
 For whoever runs a server:
 
-- Every call of a tool is reported to Agent Access, with how it ended, how long it took and the id of what it was about. Never with a title, a question or an answer. Calls of `/v1` and links to files are not calls of a tool, and are not in the list.
+- What an agent does is reported to Agent Access, whether through a tool, `/v1` or a link to a file: each action once, with how it ended, how long it took and the id of what it was about. Never with a title, a question or an answer. What people do in the dashboard is not in that list.
 - When a tool fails inside the server, the agent is told only that. The reason is in the log of the server, where it was missing before.
 - Node.js 26 is needed. The image has it.
 

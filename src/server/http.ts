@@ -8,7 +8,7 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-import { createBrain, listBrains, openBrain, openLink, type Who } from '../core/access.js';
+import { createBrain, listBrains, openBrain, openLink, type Caller, type Who } from '../core/access.js';
 import { Brain, type Models } from '../core/brain.js';
 import type { Db } from '../core/db.js';
 import { BatchInput, BrainError, BrainInput, Decision, EveryInput, FeedInput, LookInput, PolicyInput, RuleInput, SearchInput, Switches, TermInput } from '../types.js';
@@ -51,6 +51,12 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
     o.log?.(`${c.req.method} ${c.req.path} failed: ${e.stack ?? e.message}`);
     return c.json({ error: { code: 'internal', message: 'Something went wrong on the server.' } }, 500);
   });
+  /** Every brain here is made by this, so whatever an agent does with one, by any address, is told to Agent Access. */
+  const brainOf = (asked: Request, caller: Caller) => {
+    const trace = traceOf(asked);
+    // It reads no more of an agent than `Acting` has.
+    return new Brain(o.db, { ...o.models, record: (who, done) => people.record(who as AgentIdentity, { ...done, trace }) }, caller);
+  };
   const maxSize = o.maxFileBytes ?? 200 * MB;
   app.use(bodyLimit({ maxSize, onError: () => { throw new HTTPException(413, { message: `This server takes files up to ${Math.floor(maxSize / MB)} MB. Whoever runs it can raise that with AGENT_BRAIN_MAX_FILE_MB.` }); } }), async (c, next) => {
     await next();
@@ -69,12 +75,12 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
   app.get('/files/:token', async (c) => {
     const { caller, errand } = await openLink(o.db, c.req.param('token'));
     if (!('fetch' in errand)) throw new BrainError('invalid', 'This link is for sending files: POST the bytes to it, with ?name=<file name>.');
-    return original(await new Brain(o.db, o.models, caller).file(errand.fetch));
+    return original(await brainOf(c.req.raw, caller).file(errand.fetch));
   });
   app.on(['POST', 'PUT'], '/files/:token', async (c) => {
     const { caller, errand } = await openLink(o.db, c.req.param('token'));
     if (!('feed' in errand)) throw new BrainError('invalid', 'This link is for fetching a file.');
-    return c.json(await takeFile(new Brain(o.db, o.models, caller), c));
+    return c.json(await takeFile(brainOf(c.req.raw, caller), c));
   });
   /** Always saved, never shown: a page someone was mailed must not run as one of ours. */
   function original(f: { name: string; type: string; bytes: Uint8Array }): Response {
@@ -142,7 +148,7 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
 
   const one = new Hono<Env>();
   app.use('/v1/brains/:brain/*', async (c, next) => {
-    c.set('brain', new Brain(o.db, o.models, await openBrain(o.db, c.var.who, c.req.param('brain'))));
+    c.set('brain', brainOf(c.req.raw, await openBrain(o.db, c.var.who, c.req.param('brain'))));
     return next();
   });
   one.patch('/', async (c) => { await c.var.brain.update(await body(c, z.object({ name: z.string().optional(), purpose: z.string().optional(), domains: z.array(z.string()).optional() }))); return c.json(ok); });
@@ -215,7 +221,7 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
     if (who instanceof Response) return who;
     const only = c.req.param('brain');
     const callers = only ? [await openBrain(o.db, who, only)] : await listBrains(o.db, who);
-    const brains = callers.map((caller) => new Brain(o.db, o.models, caller));
+    const brains = callers.map((caller) => brainOf(c.req.raw, caller));
     const trace = traceOf(c.req.raw);
     // Nothing is ever announced, so there is no line to keep open past the moment someone loses a brain.
     return createMcpHandler(() => mcpServer(brains, origin, { log: o.log, report: (done) => people.record(who, { ...done, trace }) }),
