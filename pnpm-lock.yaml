@@ -81,6 +81,9 @@ importers:
       '@types/turndown':
         specifier: ^5.0.6
         version: 5.0.6
+      fast-check:
+        specifier: ^5.0.1
+        version: 5.0.1
       hyparquet:
         specifier: ^1.35.3
         version: 1.35.3
@@ -90,6 +93,9 @@ importers:
       oxlint-tsgolint:
         specifier: ^7.1.2000
         version: 7.1.2000
+      playwright:
+        specifier: 1.66.1
+        version: 1.66.1
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
@@ -958,6 +964,10 @@ packages:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
 
+  fast-check@5.0.1:
+    resolution: {integrity: sha512-QhqzI5HwDBlYie0+RelgFvb/M8vadSaq23nAGsVU8KDYrVAog+2xMJ7OOLLhQEsCR4hjQ+UMSNMXaBBnKjZ7fA==}
+    engines: {node: '>=22.12.0'}
+
   fd-slicer@1.1.0:
     resolution: {integrity: sha512-cE1qsB/VwyQozZ+q1dGxR8LBYNZeofhEdUNGSMbQD3Gw2lAzX9Zb3uIU6Ebc/Fmyjo9AWWfnn0AUCHqtevs/8g==}
 
@@ -1181,6 +1191,16 @@ packages:
     resolution: {integrity: sha512-vCc54+qyIfKC5e2UN28AZKElwqjLINgiIV3RKI8pDu93TjaAJoB3QrgMzEBouy8yOKsXVXdAinO1QArJf9x5WA==}
     engines: {node: '>=16.20.0'}
 
+  playwright-core@1.66.1:
+    resolution: {integrity: sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==}
+    engines: {node: '>=20'}
+    hasBin: true
+
+  playwright@1.66.1:
+    resolution: {integrity: sha512-dc9JMi1mUPTn0lNKkxLZQBFbFV3pU2xJjjCKx6mNi20ipII36WjWGsf+Yh/J7HrL5dxl4QtR3G892K/FLabMPw==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   postal-mime@4.3.0:
     resolution: {integrity: sha512-RWFFAuKoC0VT8o13xIEwZSUO96xF3/H0Ig1rZ9hJX/RVU4BTWihTYrSR7zGbZHzIfEJPutFb6ideC7n+w3oA+A==}
     engines: {node: '>=20'}
@@ -1207,6 +1227,9 @@ packages:
 
   process-nextick-args@2.0.1:
     resolution: {integrity: sha512-3ouUOpQhtgrbOa17J7+uxOTpITYWaGP7/AhoR3+A+/1e9skrzelGi/dXzEYyvbxubEF6Wn2ypscTKiKJFFn1ag==}
+
+  pure-rand@8.4.2:
+    resolution: {integrity: sha512-vvuOGgcuPJAirlHvuQw1TrOiw7ptaIXXmIbNuiNOY6lNGJJH49PQ1Kj4nd783nPdQhQdicgOjVI2yI/9BD6/Ng==}
 
   readable-stream@2.3.8:
     resolution: {integrity: sha512-8p0AUk4XODgIewSi0l8Epjs+EVnWiK7NoDIEGU0HhE7+ZyY8D1IMY7odu5lRrFXGg71L15KG8QrPmum45RTtdA==}
@@ -2101,6 +2124,10 @@ snapshots:
 
   expect-type@1.4.0: {}
 
+  fast-check@5.0.1:
+    dependencies:
+      pure-rand: 8.4.2
+
   fd-slicer@1.1.0:
     dependencies:
       pend: 1.2.0
@@ -2301,6 +2328,12 @@ snapshots:
 
   pkce-challenge@5.0.2: {}
 
+  playwright-core@1.66.1: {}
+
+  playwright@1.66.1:
+    dependencies:
+      playwright-core: 1.66.1
+
   postal-mime@4.3.0: {}
 
   postcss@8.5.35:
@@ -2320,6 +2353,8 @@ snapshots:
       xtend: 4.0.2
 
   process-nextick-args@2.0.1: {}
+
+  pure-rand@8.4.2: {}
 
   readable-stream@2.3.8:
     dependencies:
