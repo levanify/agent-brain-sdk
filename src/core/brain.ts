@@ -356,6 +356,8 @@ export class Brain {
     this.need('owner');
     await deleteBrain(this.db, this.id);
     await this.models.files?.removeAll(this.id);
+    await deleteBrain(this.db, this.id);
+    await this.models.files?.removeAll(this.id).catch(() => {});
   }
 
   // Sharing
