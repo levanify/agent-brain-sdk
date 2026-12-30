@@ -2,11 +2,10 @@
 
 December 2026. This is the experiment behind [labels](../../../docs/experiments.md#11-could-labels-and-context-lines-replace-facts). Labels were then built into the product in another way. Context and holds were left out. **Do not merge this.** It is kept so that the numbers can be checked and the idea tried again, for example with reranking.
 
-It fits commit `54e8a4d` and nothing later.
+It fits commit `54e8a4d` and nothing later, so its three scripts are in the patch too.
 
 ```bash
 git worktree add ../brain-lab 54e8a4d
-cp research_notes/prototypes/chunk_notes/lab-*.ts ../brain-lab/
 git -C ../brain-lab apply "$PWD/research_notes/prototypes/chunk_notes/prototype.patch"
 cd ../brain-lab && pnpm install
 ```
