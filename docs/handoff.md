@@ -25,7 +25,7 @@ and [the SDK guide](analysis.md) for the current behavior. The earlier branch no
 starting point. Database startup adds metadata, read warnings, version lookup and an indexed sender mailbox.
 Plan the sender column rewrite before deploying to a large database. OCR and linked searches are opt-in.
 The agent skill and MCP instructions now distinguish lookups, linked evidence and population reviews.
-Run `pnpm typecheck && pnpm lint && pnpm test && pnpm build`. See [the keyless protocols](../evals/review/README.md)
+Run `pnpm check`. See [the keyless protocols](../evals/review/README.md)
 to generate a new case and repeat development comparisons. Keep the generator and key away from an independent reader.
 
 ## Earlier handoff

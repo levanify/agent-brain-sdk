@@ -54,8 +54,7 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
   /** Every brain here is made by this, so whatever an agent does with one, by any address, is told to Agent Access. */
   const brainOf = (asked: Request, caller: Caller) => {
     const trace = traceOf(asked);
-    // It reads no more of an agent than `Acting` has.
-    return new Brain(o.db, { ...o.models, record: (who, done) => people.record(who as AgentIdentity, { ...done, trace }) }, caller);
+    return new Brain(o.db, { ...o.models, record: (who, done) => people.record(who, { ...done, trace }) }, caller);
   };
   const maxSize = o.maxFileBytes ?? 200 * MB;
   app.use(bodyLimit({ maxSize, onError: () => { throw new HTTPException(413, { message: `This server takes files up to ${Math.floor(maxSize / MB)} MB. Whoever runs it can raise that with AGENT_BRAIN_MAX_FILE_MB.` }); } }), async (c, next) => {

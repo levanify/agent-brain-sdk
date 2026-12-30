@@ -7,7 +7,7 @@
  */
 import { openBatch } from './batch.js';
 import { type BatchInput, type Batch, BrainError, BrainInput, Decision, EveryInput, LookInput, RANK, Role, RuleInput, SCOPE, SearchInput, Switches, TermInput, TRUST, type Attached, type Claim, type ClaimId, type Entity, type EntityId, type EntityRef, type Everything, type FeedInput, type FeedResult, type FileResult, type Gap, type Id, type Look, type Outline, type Policy, type PolicyInput, type ReviewItem, type Rule, type SearchResult, type Skill, type SkillId, type Source, type SourceId, type Term } from '../types.js';
-import { AccessError, type Done, type Principal, type Share } from '@agent-access/client';
+import { AccessError, type AgentIdentity, type Done, type Principal, type Share } from '@agent-access/client';
 import { isId, type Kind } from '../ids.js';
 import { deleteBrain, linkFor, share, sharesOf, switchesOf, turn, unshare, type Caller, type Member } from './access.js';
 import { note } from './audit.js';
@@ -31,7 +31,7 @@ import { OrganiseWorker, waitAfter, type OrganiseResult } from './organise.js';
 import { holdings, lastError, type Overview } from './overview.js';
 import { entityPage, exportPage, exportPath } from './pages.js';
 import { allow, noteLeftOut, policyOf, screen, setPolicy } from './policy.js';
-import { idIn, telling, type Acting } from './report.js';
+import { idIn, telling } from './report.js';
 import { decide, waiting } from './review.js';
 import { LONG, search } from './search.js';
 import { listSkills, seekSkills, suspendStale } from './skills.js';
@@ -43,7 +43,7 @@ import { LimitReached, metered, type Payer } from './usage.js';
 /** What a brain works with. All of it is optional: without a model there are no facts and no labels, without a store no originals are kept, without a parser scans have no text. */
 export interface Models { organiser: Organiser | null; /** A small model that says whom and what each part is about. Without one, `organiser` does it. */ labeller?: Organiser | null; embedder: Embedder | null; files?: FileStore | null; parser?: DocParser | null; monthlyTokenLimit?: number | null; callsAtOnce?: number | undefined;
   /** Hears of each thing that an agent did with the brain, however it ended. For `people.record` of `@agent-access/client`. */
-  record?: ((who: Acting, done: Done) => void) | undefined }
+  record?: ((who: AgentIdentity, done: Done) => void) | undefined }
 export interface TendResult { /** Files a document parser read. */ read: number; /** Mails a filter looked at. */ screened: number; /** Why files are still waiting for the parser. */ notRead: string | null; labelled: LabelResult | null; organised: OrganiseResult | null; embedded: number; skillsProposed: number; skillsSuspended: number }
 export type Opened =
   | { kind: 'source'; source: Source; text: string; claims: Claim[]; changed: { quote: string; now: string }[]; disputed: { quote: string; now: string }[];
@@ -85,10 +85,12 @@ export class Brain {
     const { acting, brain } = caller;
     const { record } = models;
     // Here, and not at a door, so that there is no way for an agent to act without it being told.
-    if (acting && record) return new Proxy(this, { get(inner, name) {
+    // A link keeps only this much of an agent, which is all that a report reads.
+    const who = acting as AgentIdentity | undefined;
+    if (who && record) return new Proxy(this, { get(inner, name) {
       const found: unknown = Reflect.get(inner, name, inner);
       if (typeof found !== 'function' || typeof name !== 'string' || !Object.hasOwn(ACTIONS, name)) return found;
-      return (...sent: unknown[]) => telling((done) => record(acting, done), ACTIONS[name as keyof typeof ACTIONS], () => aboutWhat(sent[0]) ?? brain.id, async () => found.apply(inner, sent) as unknown);
+      return (...sent: unknown[]) => telling((done) => record(who, done), ACTIONS[name as keyof typeof ACTIONS], () => aboutWhat(sent[0]) ?? brain.id, async () => found.apply(inner, sent) as unknown);
     } });
   }
 

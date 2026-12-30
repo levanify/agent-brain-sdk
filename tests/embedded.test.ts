@@ -101,6 +101,16 @@ describe('a brain in your own server', () => {
     await expect(openBrain(db, await who(zed), s.id)).rejects.toMatchObject({ code: 'not_found' });
     expect((await listBrains(db, await who(sofia))).map((c) => c.brain.name)).toEqual(['Emerging tech', 'Stock']);
   });
+  it('tells Agent Access what an agent does with it, given `record`, and nothing of a person or of upkeep', async () => {
+    const telling: Models = { ...models, record: (agent, done) => people.record(agent, done) };
+    const agent = await agentOf(arjun);
+    people.actions.length = 0;
+    // One of these uses the other. Only what was asked for is told.
+    await new Brain(db, telling, agent.caller).openMany({ ids: [ids.note, ids.file] });
+    await new Brain(db, telling, (await as(mei)).caller).open(ids.note);
+    await new Brain(db, telling, await systemCaller(db, s.id)).tend();
+    expect(people.actions).toEqual([{ action: 'open', outcome: 'ok', item: ids.note, person: arjun.id, organization: agent.caller.brain.organization, ms: expect.any(Number) as unknown }]);
+  });
   it('is tended in the background by a caller that may edit and never decides', async () => {
     const upkeep = new Brain(db, models, await systemCaller(db, s.id));
     await expect(upkeep.review()).rejects.toMatchObject({ code: 'forbidden' });
