@@ -416,8 +416,9 @@ $$;
 revoke all on function sources_by(text[]) from public;
 grant execute on function sources_by(text[]) to agent_brain_app;
 `, `
--- How often a document parser that was up did not finish this file.
-alter table sources add column read_tries int not null default 0;
+-- When the document parser last had this file, and how often it did not finish it though it finished others.
+alter table sources add column read_tries int not null default 0, add column tried_at timestamptz;
+create index on sources (brain_id, tried_at) where tried_at is not null;
 `];
 
 /** Where every brain starts. Small on purpose: what does not fit is proposed, with examples, not invented. */

@@ -74,21 +74,23 @@ export async function takeFile(door: Door, name: string, bytes: Uint8Array, opti
     const { out, toScreen } = await admission(sql, door, input, { name, size: bytes.length });
     if (out) return { status: 'left_out', id: null, reason: out } as const;
     // Nothing is stored for a file that is here already.
-    const here = (await sql.query<{ id: SourceId }>(
-      `select id from sources where brain_id = $1 and file_hash = $2 and stored and replaced_by is null
+    const here = (await sql.query<{ id: SourceId; read_tries: number }>(
+      `select id, read_tries from sources where brain_id = $1 and file_hash = $2 and stored and replaced_by is null
          and metadata = $3::jsonb and key = $4 and (not $5 or trust = ${TRUST.external})`,
-      [sql.brainId, hash, JSON.stringify(input.metadata ?? {}), key, input.external || input.kind === 'web'])).count > 0;
+      [sql.brainId, hash, JSON.stringify(input.metadata ?? {}), key, input.external || input.kind === 'web'])).rows[0];
     if (door.files && !here) {
       const id = newId('source');
       await sql.query('insert into loose_files (brain_id, id) values ($1, $2)', [sql.brainId, id]);
       return { id, toScreen, status: 'store' } as const;
     }
-    return { id: null, toScreen, status: 'feed' } as const;
+    return { id: null, toScreen, status: 'feed', again: here && here.read_tries >= TRIES ? here.id : null } as const;
   });
   let done: FeedResult;
   if (r.status === 'left_out') done = r;
   else {
     if (r.id) await door.files!.put(blob(door.brainId, r.id), bytes, read.type);
+    // The parser gave it up, or the store lost it.
+    else if (r.status === 'feed' && r.again && better) await tryAgain(door, r.again, bytes, read.type);
     done = await door.db.inBrain(door.brainId, (sql) => write(sql, door, { toScreen: r.toScreen, unread: read.unread, datedBy: read.datedBy, file: { id: r.id, hash, ...file }, toRead: better && r.id !== null }, input));
     if (r.id && done.id !== r.id) {
       // Here since before originals were kept: now it has one.
@@ -109,6 +111,10 @@ export async function takeFile(door: Door, name: string, bytes: Uint8Array, opti
 const attachmentKey = (parent: string, name: string): string => `attachment:${sameKey(parent).replace(/^(?:mail|attachment|file):/, '')}/${name}`;
 /** Files in files in files have long names. */
 const short = (key: string): string => (key.length <= 480 ? key : `${/^[a-z]+:/.exec(key)?.[0] ?? ''}${createHash('sha256').update(key).digest('hex')}/${key.slice(-200)}`);
+async function tryAgain(door: Door, id: SourceId, bytes: Uint8Array, type: string): Promise<void> {
+  await door.files!.put(blob(door.brainId, id), bytes, type);
+  await door.db.inBrain(door.brainId, (sql) => sql.query('update sources set to_read = true, read_tries = 0, tried_at = null, reading_until = null where brain_id = $1 and id = $2 and replaced_by is null', [sql.brainId, id]));
+}
 async function keepOriginal(door: Door, id: SourceId, bytes: Uint8Array, f: { name: string; type: string; size: number; hash: string }): Promise<void> {
   const wanted = await door.db.inBrain(door.brainId, (sql) => sql.query('insert into loose_files (brain_id, id) select brain_id, id from sources where brain_id = $1 and id = $2 and not stored on conflict do nothing', [sql.brainId, id]));
   if (!wanted.count) return;
@@ -125,8 +131,10 @@ const betterRead = (parser: DocParser | null, read: ReadFile, name: string): boo
 
 const READ_AT_ONCE = 8;
 const READING = '90 minutes';
-/** The waits between them are 10 minutes, 1, 6 and 36 hours: long enough for someone to mend the service. */
+/** Files in one brain that fail while others go well. The waits between are 10 minutes, 1, 6 and 36 hours. */
 const TRIES = 5;
+/** The store failed, or has no such file. */
+class NotStored extends Error {}
 /** What older versions said of these, though no parser of theirs could read them. */
 const WRONGLY_BLAMED = `unread like 'The document parser could not read it:%' and media_type in ('application/msword', 'application/rtf', 'application/vnd.ms-excel', 'application/vnd.ms-powerpoint')`;
 
@@ -136,11 +144,11 @@ export async function readPending(db: Db, brainId: string, files: FileStore, par
   let notRead: string | null = null;
   const putBack = (ids: SourceId[]) => db.inBrain(brainId, (sql) => sql.query('update sources set reading_until = null where brain_id = $1 and id = any($2::text[])', [sql.brainId, ids]));
   for (;;) {
-    interface Row { id: SourceId; file_name: string; read_tries: number }
+    interface Row { id: SourceId; file_name: string }
     const rows = await db.inBrain(brainId, async (sql) => {
       await sql.query(`update sources set to_read = true, organised_at = null where brain_id = $1 and (unread = $2 or (${WRONGLY_BLAMED})) and stored and not to_read and replaced_by is null`, [sql.brainId, NEEDS_PARSER]);
       return (await sql.query<Row>(`update sources set reading_until = now() + interval '${READING}' where brain_id = $1 and id = any(array(
-        select id from sources where brain_id = $1 and to_read and not to_screen and replaced_by is null and (reading_until is null or reading_until < now()) order by fed_at, id limit ${READ_AT_ONCE} for update skip locked)) returning id, file_name, read_tries`, [sql.brainId])).rows;
+        select id from sources where brain_id = $1 and to_read and not to_screen and replaced_by is null and (reading_until is null or reading_until < now()) order by fed_at, id limit ${READ_AT_ONCE} for update skip locked)) returning id, file_name`, [sql.brainId])).rows;
     });
     if (!rows.length) return { read, notRead };
     // Asked first, because `parse` waits up to an hour for a service that is down.
@@ -148,34 +156,49 @@ export async function readPending(db: Db, brainId: string, files: FileStore, par
       await putBack(rows.map((r) => r.id));
       return { read, notRead: 'It is not ready. It is down or still starting, or its address is wrong.' };
     }
-    const all = await Promise.allSettled(rows.map(async ({ id, file_name, read_tries }) => {
+    const all = await Promise.allSettled(rows.map(async ({ id, file_name }) => {
+      let found: Found;
       try {
-        const bytes = await files.get(blob(brainId, id));
-        const found = !bytes ? { unread: 'The original file is missing from the store.' } : await parsed(parser, file_name, bytes, signal);
-        await db.inBrain(brainId, (sql) => setText(sql, id, found));
-        read++;
+        const bytes = await files.get(blob(brainId, id)).catch((e: Error) => { throw new NotStored(`The file store did not give the original: ${e.message}`); });
+        if (!bytes) throw new NotStored('The original file is missing from the store.');
+        found = await parsed(parser, file_name, bytes, signal);
       } catch (e) {
-        if (!(e instanceof DocParserError) || e.code === 'refused' || !await parser.ready()) { await putBack([id]); throw e; }
-        // The service is up, so it may be this file. The others go on, and it comes back later and not with the same
-        // ones: it may be what brings them down.
-        const tries = read_tries + 1;
-        if (tries < TRIES) notRead = e.message;
-        await db.inBrain(brainId, async (sql) => {
-          if (tries < TRIES) await sql.query(`update sources set read_tries = $3, reading_until = now() + interval '10 minutes' * 6 ^ ($3 - 1) * (1 + random() / 2) where brain_id = $1 and id = $2`, [sql.brainId, id, tries]);
-          else await setText(sql, id, { unread: `The document parser did not finish it in ${TRIES} tries: ${e.message}` });
-        });
+        if (signal?.aborted || (!(e instanceof NotStored) && ((e instanceof DocParserError && e.code === 'refused') || !await parser.ready()))) { await putBack([id]); throw e; }
+        if (await db.inBrain(brainId, (sql) => failed(sql, id, e as Error))) notRead = (e as Error).message;
+        return;
       }
+      await db.inBrain(brainId, async (sql) => {
+        await setText(sql, id, found);
+        if (found.finished) await sql.query('update sources set tried_at = now() where brain_id = $1 and id = $2', [sql.brainId, id]);
+      });
+      read++;
     }));
     // The parser is down or refuses everything: all that is left keeps waiting, and the reason is told.
-    const failed = all.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []));
-    const other = failed.find((e) => !(e instanceof DocParserError));
+    const stopped = all.flatMap((r) => (r.status === 'rejected' ? [r.reason as unknown] : []));
+    const other = stopped.find((e) => !(e instanceof DocParserError));
     if (other) throw other;
-    const refused = (failed as DocParserError[]).find((e) => e.code === 'refused');
+    const refused = (stopped as DocParserError[]).find((e) => e.code === 'refused');
     if (refused) return { read, notRead: `${refused.message} Someone has to change its address, key or settings.` };
-    if (failed.length) return { read, notRead: (failed[0] as DocParserError).message };
+    if (stopped.length) return { read, notRead: (stopped[0] as DocParserError).message };
   }
 }
-async function parsed(parser: DocParser, name: string, bytes: Uint8Array, signal?: AbortSignal): Promise<{ text: string; warning: string | null } | { unread: string }> {
+/**
+ * One file could not be read, though the parser is up. The others go on, and it comes back later and not with the same
+ * ones: it may be what brings them down. It is to blame only if the parser finished another file of this brain since
+ * the last try, and after enough of those it is given up until someone feeds it again. False if that is now.
+ */
+async function failed(sql: BrainSql, id: SourceId, why: Error): Promise<boolean> {
+  const { rows: [r] } = await sql.query<{ read_tries: number }>(
+    `update sources s set tried_at = now(), read_tries = read_tries + (exists (select 1 from sources o where o.brain_id = $1 and o.tried_at > coalesce(s.tried_at, s.fed_at) and not o.to_read and o.read_tries < ${TRIES}))::int
+      where brain_id = $1 and id = $2 returning read_tries`, [sql.brainId, id]);
+  const tries = r?.read_tries ?? 0;
+  if (tries < TRIES) await sql.query(`update sources set reading_until = now() + interval '10 minutes' * 6 ^ greatest($3::int - 1, 0) * (1 + random() / 2) where brain_id = $1 and id = $2`, [sql.brainId, id, tries]);
+  else await setText(sql, id, { unread: why instanceof NotStored ? why.message : `The document parser did not finish it in ${TRIES} tries: ${why.message}` });
+  return tries < TRIES;
+}
+
+type Found = ({ text: string; warning: string | null } | { unread: string }) & { /** The parser took a text from it. */ finished?: boolean };
+async function parsed(parser: DocParser, name: string, bytes: Uint8Array, signal?: AbortSignal): Promise<Found> {
   // A file without an ending, or with a wrong one, is sent under the one it should have.
   const own = await readFileAs(name, bytes);
   const right = name.toLowerCase().endsWith(own.ending) ? name : `${name}${own.ending}`;
@@ -186,7 +209,7 @@ async function parsed(parser: DocParser, name: string, bytes: Uint8Array, signal
   try {
     const { text, pages, missing } = await parser.parse(right, bytes, signal);
     // The page is what a person looks for in the original.
-    return { warning: missing, text: pages && pages.length > 1 ? pages.map((p, i) => (p ? `# Page ${i + 1}\n\n${p.replace(/^# /gm, '## ')}` : '')).filter(Boolean).join('\n\n') : text };
+    return { finished: true, warning: missing, text: pages && pages.length > 1 ? pages.map((p, i) => (p ? `# Page ${i + 1}\n\n${p.replace(/^# /gm, '## ')}` : '')).filter(Boolean).join('\n\n') : text };
   } catch (e) {
     if (e instanceof DocParserError && e.code === 'unreadable') return { unread: `The document parser could not read it: ${e.message}` };
     throw e;
