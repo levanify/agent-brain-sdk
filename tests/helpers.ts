@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
 import pg from 'pg';
 import { inject } from 'vitest';
 import { openDb, type Db } from '../src/core/db.js';
@@ -18,11 +19,20 @@ export async function testDb(): Promise<Db> {
   return openDb(url.href);
 }
 
+/** A port that nothing uses now. */
+export async function freePort(): Promise<number> {
+  const free = createServer().listen(0, '127.0.0.1');
+  await new Promise((done) => free.once('listening', done));
+  const address = free.address();
+  await new Promise((done) => free.close(done));
+  return typeof address === 'object' && address ? address.port : 0;
+}
+
 import { pretendPeople } from '@agent-access/client/testing';
 import { createBrain, type Caller } from '../src/core/access.js';
 import { Brain, type Models } from '../src/core/brain.js';
 import type { Organiser, Request } from '../src/core/models.js';
-import type { Answer } from '../src/core/organise.js';
+import type { Answer } from '../src/core/reading.js';
 import { projectOf } from '../src/server/http.js';
 import type { Role } from '../src/types.js';
 

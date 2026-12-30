@@ -57,8 +57,6 @@
         "typescript/no-unsafe-member-access": "off",
         "typescript/no-unsafe-return": "off",
         "typescript/restrict-template-expressions": "off",
-        "typescript/no-floating-promises": "off",
-        "typescript/no-misused-promises": "off",
         "typescript/unbound-method": "off",
         "typescript/no-base-to-string": "off"
       }
@@ -120,7 +118,6 @@
         "evals/**"
       ],
       "rules": {
-        "typescript/no-explicit-any": "off",
         "typescript/restrict-template-expressions": "off",
         "typescript/no-base-to-string": "off"
       }

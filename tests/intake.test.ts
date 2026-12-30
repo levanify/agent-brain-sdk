@@ -218,7 +218,7 @@ describe('files a parser has to read', () => {
     const scan = await brain.feedFile('scan.png', png('Permit number PX-7731'));
     await brain.feed({ key: 'n', title: 'Note', text: 'Kestrel sells cranes.' });
     model.say(answer([{ ref: 'E1', name: 'Kestrel' }], [{ ref: 'C1', subject: 'E1', text: 'Kestrel sells cranes.', quote: 'Kestrel sells cranes' }]));
-    expect(await brain.tend()).toMatchObject({ read: 0, notRead: 'No answer from the service.', organised: { sources: 1 } });
+    expect(await brain.tend()).toMatchObject({ read: 0, notRead: expect.stringContaining('not ready') as string, organised: { sources: 1 } });
     expect((await opened(scan.id!)).source).toMatchObject({ waiting: 'reading', organised: false });
     expect(await finds('scan.png')).toEqual(['scan.png']);
     parser.down = false;

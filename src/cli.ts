@@ -167,7 +167,8 @@ const COMMANDS: Record<string, () => Promise<void>> = {
     const models = { organiser: organiserFrom(set.organiser), labeller: organiserFrom(set.labeller), embedder: embedderFrom(set.embedder), files: filesFrom(set.files, set.s3), parser: set.localOcr ? localOcr(set.localOcr) : set.parser && docParser(set.parser), monthlyTokenLimit: set.monthlyTokenLimit, callsAtOnce: set.callsAtOnce };
     const log = (m: string) => process.stderr.write(`${new Date().toISOString()} ${m}\n`);
     const db = await openDb(set.db, { pool: set.dbPool });
-    const app = await createApp({ db, models, people, creditsPerMillionTokens: set.creditsPerMillionTokens, maxFileBytes: set.maxFileBytes, origin: ORIGIN, webDir: join(dirname(fileURLToPath(import.meta.url)), '..', 'web'), log });
+    const ending = new AbortController();
+    const app = await createApp({ signal: ending.signal, db, models, people, creditsPerMillionTokens: set.creditsPerMillionTokens, maxFileBytes: set.maxFileBytes, origin: ORIGIN, webDir: join(dirname(fileURLToPath(import.meta.url)), '..', 'web'), log });
     const server = serve({ fetch: app.fetch, hostname: HOST, port: set.port }, () => {
       say(`Brain server on ${ORIGIN}${key ? `\n  owner key  ${key}   (to sign in, kept in ${OWNER_KEY})` : ''}\n  agents     ${ORIGIN}/mcp\n  model      ${models.organiser?.name ?? models.labeller?.name ?? 'none: everything can be searched. For labels or facts, set AGENT_BRAIN_LLM.'}${models.labeller && models.organiser ? `\n  labels     ${models.labeller.name}` : ''}\n  originals  ${models.files.name}\n  parser     ${set.localOcr ? 'local OCR ' + set.localOcr : set.parser?.url ?? 'none: scans and pictures are kept, without their text. Set AGENT_DOC_PARSER_URL.'}`);
     });
@@ -176,8 +177,12 @@ const COMMANDS: Record<string, () => Promise<void>> = {
     const stop = async () => {
       if (stopping) return;
       stopping = true;
-      server.close();
-      await stopWorker();
+      // Docker kills it after ten seconds. What is open gets three, and "recorded" takes five at most.
+      const answered = new Promise<void>((done) => { server.close(() => { done(); }); });
+      ending.abort();
+      await Promise.race([Promise.all([answered, stopWorker()]), new Promise((done) => { setTimeout(done, 3000); })]);
+      if ('closeAllConnections' in server) server.closeAllConnections();
+      await people.recorded();
       await db.close();
       process.exit(0);
     };
@@ -296,9 +301,11 @@ async function tool(name: string, input: object): Promise<string> {
   const key = set.key ?? (await call<Connecting>('GET', '/connecting')).key;
   const res = await reach(url, `/mcp/${await brain()}`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: input } }) });
   const raw = await res.text();
-  const reply = JSON.parse(raw.startsWith('{') ? raw : /^data: (.+)$/m.exec(raw)?.[1] ?? '{}') as { result?: { content: { text: string }[] }; error?: { message: string } | string };
+  const reply = JSON.parse(raw.startsWith('{') ? raw : /^data: (.+)$/m.exec(raw)?.[1] ?? '{}') as { result?: { content: { text: string }[]; isError?: boolean }; error?: { message: string } | string };
   if (!reply.result) throw new Error(typeof reply.error === 'object' ? reply.error.message : `The server answered ${res.status}.`);
-  return reply.result.content.map((c) => c.text).join('\n').replace(/<\/?agent-brain>\n?/g, '');
+  const text = reply.result.content.map((c) => c.text).join('\n').replace(/<\/?agent-brain>\n?/g, '');
+  if (reply.result.isError) throw new Error(text);
+  return text;
 }
 
 /** Alone on this computer it starts without any setting: a key is made once, and kept beside the brains. */
@@ -314,6 +321,6 @@ if (flags.version) say(VERSION);
 else if (flags.help || !args[0]) say(HELP);
 else {
   const run = Object.hasOwn(COMMANDS, args[0]) ? COMMANDS[args[0]] : undefined;
-  if (!run) { process.stderr.write(`There is no command "${args[0]}". See \`agent-brain --help\`.\n`); process.exitCode = 2; }
+  if (!run) { process.stderr.write(`There is no command "${args[0]}". It has: ${Object.keys(COMMANDS).join(', ')}. See \`agent-brain --help\`.\n`); process.exitCode = 2; }
   else await run().catch((e: Error) => { process.stderr.write(`${e.message}\n`); process.exitCode = 1; });
 }

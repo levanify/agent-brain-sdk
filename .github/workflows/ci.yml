@@ -1,42 +1,61 @@
-name: ci
+name: CI
 on:
-  push: { branches: [main] }
   pull_request:
-permissions: { contents: read }
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        database: [embedded, pg16, pg18]
+  check:
+    # The name that branch protection asks for.
+    name: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      # Exactly what an agent runs before it is done.
+      - run: pnpm check
+
+  # One job for both: a job more waits longer for a machine than this takes.
+  server:
+    name: Postgres and image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     services:
       postgres:
-        image: pgvector/pgvector:${{ matrix.database == 'pg16' && 'pg16' || 'pg18' }}
-        env: { POSTGRES_PASSWORD: test }
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_PASSWORD: test
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
-      - run: corepack enable
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: pnpm typecheck && pnpm lint
-      - run: pnpm run build
-      - name: Replay the ten-year research fixture over MCP
-        if: matrix.database == 'embedded'
-        run: node --import tsx evals/intelligence/replay.ts
-      - run: pnpm test
+      # The browser asks the same server, so it is tried once, in `check`.
+      - run: pnpm test --exclude tests/dashboard.test.ts --exclude tests/panel.test.ts
         env:
-          AGENT_BRAIN_TEST_DB: ${{ matrix.database != 'embedded' && 'postgres://postgres:test@localhost:5432/postgres' || '' }}
-  image:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: docker build -t agent-brain .
-      - name: Start it and make a brain
+          AGENT_BRAIN_TEST_DB: postgres://postgres:test@localhost:5432/postgres
+      - run: docker build --tag agent-brain .
+      - name: The image starts, answers and makes a brain
         run: |
-          docker run -d --name brain -p 4747:4747 -e OWNER_KEY="$(openssl rand -hex 24)" agent-brain
-          for i in $(seq 40); do curl -fs localhost:4747/healthz && docker exec brain agent-brain create Test && exit 0; sleep 1; done
-          docker logs brain; exit 1
+          docker run --detach --name brain --publish 4747:4747 --env OWNER_KEY="$(openssl rand -hex 24)" agent-brain
+          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors http://localhost:4747/healthz \
+            && docker exec brain agent-brain create Test || { docker logs brain; exit 1; }

@@ -2,13 +2,13 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AccessError, answerSharing, type People } from '@agent-access/client';
-import { createMcpHandler, type AuthInfo } from '@modelcontextprotocol/server';
+import { AccessError, answerSharing, traceOf, type AgentIdentity, type People } from '@agent-access/client';
+import { createMcpHandler } from '@modelcontextprotocol/server';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
-import { createBrain, listBrains, openBrain, openLink, type Who } from '../core/access.js';
+import { createBrain, listBrains, openBrain, openLink, type Caller, type Who } from '../core/access.js';
 import { Brain, type Models } from '../core/brain.js';
 import type { Db } from '../core/db.js';
 import { BatchInput, BrainError, BrainInput, Decision, EveryInput, FeedInput, LookInput, PolicyInput, RuleInput, SearchInput, Switches, TermInput } from '../types.js';
@@ -28,6 +28,8 @@ export interface HttpOptions {
   /** The largest file or text that is taken. A file is held in memory while it is read. Default 200 MB. */
   maxFileBytes?: number | undefined;
   log?: (message: string) => void;
+  /** The server is stopping: a reading that somebody asked for ends at once, and the rest waits. */
+  signal?: AbortSignal | undefined;
 }
 
 const STATUS = { invalid: 400, unauthorized: 401, forbidden: 403, not_found: 404, conflict: 409 } as const;
@@ -51,6 +53,11 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
     o.log?.(`${c.req.method} ${c.req.path} failed: ${e.stack ?? e.message}`);
     return c.json({ error: { code: 'internal', message: 'Something went wrong on the server.' } }, 500);
   });
+  /** Every brain here is made by this, so whatever an agent does with one, by any address, is told to Agent Access. */
+  const brainOf = (asked: Request, caller: Caller) => {
+    const trace = traceOf(asked);
+    return new Brain(o.db, { ...o.models, record: (who, done) => people.record(who, { ...done, trace }) }, caller);
+  };
   const maxSize = o.maxFileBytes ?? 200 * MB;
   app.use(bodyLimit({ maxSize, onError: () => { throw new HTTPException(413, { message: `This server takes files up to ${Math.floor(maxSize / MB)} MB. Whoever runs it can raise that with AGENT_BRAIN_MAX_FILE_MB.` }); } }), async (c, next) => {
     await next();
@@ -69,12 +76,12 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
   app.get('/files/:token', async (c) => {
     const { caller, errand } = await openLink(o.db, c.req.param('token'));
     if (!('fetch' in errand)) throw new BrainError('invalid', 'This link is for sending files: POST the bytes to it, with ?name=<file name>.');
-    return original(await new Brain(o.db, o.models, caller).file(errand.fetch));
+    return original(await brainOf(c.req.raw, caller).file(errand.fetch));
   });
   app.on(['POST', 'PUT'], '/files/:token', async (c) => {
     const { caller, errand } = await openLink(o.db, c.req.param('token'));
     if (!('feed' in errand)) throw new BrainError('invalid', 'This link is for fetching a file.');
-    return c.json(await takeFile(new Brain(o.db, o.models, caller), c));
+    return c.json(await takeFile(brainOf(c.req.raw, caller), c));
   });
   /** Always saved, never shown: a page someone was mailed must not run as one of ours. */
   function original(f: { name: string; type: string; bytes: Uint8Array }): Response {
@@ -112,7 +119,7 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
     if (signed) return agentAsks(request);
     throw new BrainError('unauthorized', 'Sign in first.');
   }
-  async function agentAsks(request: Request): Promise<Who | Response> {
+  async function agentAsks(request: Request): Promise<AgentIdentity | Response> {
     const agent = await people.agent(request);
     if (agent instanceof Response || agent.scopes.includes('read')) return agent;
     throw new BrainError('forbidden', 'This agent may not read brains. Its person can connect it again and let it.');
@@ -142,7 +149,7 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
 
   const one = new Hono<Env>();
   app.use('/v1/brains/:brain/*', async (c, next) => {
-    c.set('brain', new Brain(o.db, o.models, await openBrain(o.db, c.var.who, c.req.param('brain'))));
+    c.set('brain', brainOf(c.req.raw, await openBrain(o.db, c.var.who, c.req.param('brain'))));
     return next();
   });
   one.patch('/', async (c) => { await c.var.brain.update(await body(c, z.object({ name: z.string().optional(), purpose: z.string().optional(), domains: z.array(z.string()).optional() }))); return c.json(ok); });
@@ -193,7 +200,7 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
   one.post('/review', async (c) => { await c.var.brain.decide(await body(c, Decision)); return c.json(ok); });
   one.get('/entities/:id/merged', async (c) => c.json({ merged: await c.var.brain.merged(c.req.param('id')) }));
   one.post('/entities/:id/separate', async (c) => { await c.var.brain.separate(c.req.param('id')); return c.json(ok); });
-  one.post('/tend', async (c) => c.json(await c.var.brain.tend({ payer: payerOf(c.var) }).catch((e: Error) => { throw e instanceof BrainError || e instanceof AccessError ? e : new BrainError('conflict', `Not finished: ${e.message}`); })));
+  one.post('/tend', async (c) => c.json(await c.var.brain.tend({ payer: payerOf(c.var), signal: o.signal }).catch((e: Error) => { throw e instanceof BrainError || e instanceof AccessError ? e : new BrainError('conflict', `Not finished: ${e.message}`); })));
   one.get('/export', async (c) => c.json({ files: await c.var.brain.export() }));
 
   app.route('/v1/brains/:brain', one);
@@ -207,8 +214,6 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
 
   // -- MCP, for agents. `/mcp` has every brain of the agent's person, `/mcp/<id>` only that one.
 
-  // Nothing is ever announced, so there is no line to keep open past the moment someone loses a brain.
-  const mcp = createMcpHandler(({ authInfo }) => mcpServer(authInfo!.extra!.brains as Brain[], origin), { maxSubscriptions: 0, onerror: (e) => o.log?.(`mcp: ${e.message}`) });
   app.all('/mcp/:brain?', async (c) => {
     // A browser page on another site must not drive a local server through someone's key.
     const from = c.req.header('origin');
@@ -217,8 +222,11 @@ export async function createApp(o: HttpOptions): Promise<Hono<Env>> {
     if (who instanceof Response) return who;
     const only = c.req.param('brain');
     const callers = only ? [await openBrain(o.db, who, only)] : await listBrains(o.db, who);
-    const authInfo: AuthInfo = { token: '', clientId: who.person.id, scopes: [], extra: { brains: callers.map((caller) => new Brain(o.db, o.models, caller)) } };
-    return mcp.fetch(c.req.raw, { authInfo });
+    const brains = callers.map((caller) => brainOf(c.req.raw, caller));
+    const trace = traceOf(c.req.raw);
+    // Nothing is ever announced, so there is no line to keep open past the moment someone loses a brain.
+    return createMcpHandler(() => mcpServer(brains, origin, { log: o.log, report: (done) => people.record(who, { ...done, trace }) }),
+      { maxSubscriptions: 0, onerror: (e) => o.log?.(`mcp: ${e.message}`) }).fetch(c.req.raw);
   });
 
   // -- the dashboard: a fixed set of files, read once, so no request path ever reaches the disk

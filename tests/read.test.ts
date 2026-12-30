@@ -87,6 +87,19 @@ describe('reading files', () => {
     expect((await readFileAs('a.docx', new Uint8Array([0x50, 0x4b, 3, 4, 1, 2, 3])))).toMatchObject({ text: '', unread: expect.stringMatching(/could not be read/) as string });
     expect(await readFileAs('setup.exe', new Uint8Array([0x4d, 0x5a, 0, 0, 1, 0, 0, 0, 2]))).toMatchObject({ title: 'setup.exe', unread: 'Nothing here can read ".exe" files.' });
   });
+  it('takes a date for a day only if it can be read one way, wherever the server is', async () => {
+    const at = async (date: string) => [(await readFileAs('a.md', bytes(`# Lease\n\nDate: ${date}\n\nThe rent is 5,000.`))).at, (await readFileAs('b.vtt', bytes(`WEBVTT\n\nNOTE\ndate: ${date}\n\n00:01.000 --> 00:02.000\nMei: Hello.`))).at].map((d) => (d as Date | undefined)?.toISOString());
+    expect(await at('02/03/2026')).toEqual([undefined, undefined]);
+    expect(await at('2 March 2026')).toEqual(['2026-03-02T00:00:00.000Z', '2026-03-02T00:00:00.000Z']);
+    expect(await at('2026-03-02T09:30:00+08:00')).toEqual(['2026-03-02T01:30:00.000Z', '2026-03-02T01:30:00.000Z']);
+    expect(await at('2 March 2026 09:30')).toEqual(['2026-03-02T09:30:00.000Z', '2026-03-02T09:30:00.000Z']);
+  });
+  it('does not take a packed website for a document of an office', async () => {
+    const packed = zipSync({ 'index.html': bytes('<html><title>Lantern</title><body><p>The gate opens at nine.</p></body></html>') });
+    const read = await readFileAs('site.docx', packed);
+    expect(read.unread ?? read.text).not.toMatch(/could not be read/);
+    expect(JSON.stringify(read.inside?.map((f) => f.name))).toContain('index.html');
+  });
   it('tells files of one name in two folders apart', async () => {
     expect((await readFileAs('lantern/notes.md', bytes('a'))).key).not.toBe((await readFileAs('atlas/notes.md', bytes('b'))).key);
     expect((await readFileAs('./notes.md', bytes('a'))).key).toBe('file:notes.md');

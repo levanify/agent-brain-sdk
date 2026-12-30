@@ -7,30 +7,31 @@
  */
 import { openBatch } from './batch.js';
 import { type BatchInput, type Batch, BrainError, BrainInput, Decision, EveryInput, LookInput, RANK, Role, RuleInput, SCOPE, SearchInput, Switches, TermInput, TRUST, type Attached, type Claim, type ClaimId, type Entity, type EntityId, type EntityRef, type Everything, type FeedInput, type FeedResult, type FileResult, type Gap, type Id, type Look, type Outline, type Policy, type PolicyInput, type ReviewItem, type Rule, type SearchResult, type Skill, type SkillId, type Source, type SourceId, type Term } from '../types.js';
-import { AccessError, type Principal, type Share } from '@agent-access/client';
+import { AccessError, type AgentIdentity, type Done, type Principal, type Share } from '@agent-access/client';
 import { isId, type Kind } from '../ids.js';
 import { deleteBrain, linkFor, share, sharesOf, switchesOf, turn, unshare, type Caller, type Member } from './access.js';
 import { note } from './audit.js';
-import { DocParserError, type DocParser } from '@agent-doc-parser/client';
+import type { DocParser } from '@agent-doc-parser/client';
 import { claimsAbout, claimsBefore, claimsFrom, changes, expire, loadClaims, removeClaim } from './claims.js';
 import { correctClaim, type Correction } from './correct.js';
 import type { BrainSql, Db } from './db.js';
 import { embedPending } from './embed.js';
 import { describe, groups, mergedInto, separate } from './entities.js';
 import { everything } from './every.js';
-import { admit, erase, linkedTo, type Erased } from './feed.js';
+import { admit, currentOf, erase, linkedTo, screenLater, type Erased } from './feed.js';
 import { addGap, addRule, closeGap, listGaps, listRules, ranRule, removeRule } from './feeding.js';
 import { drawing, listEntities, lookup, related, toEntities, type Drawing, type EntityQuery, type Link } from './graph.js';
 import { LabelWorker, type LabelResult } from './labeller.js';
 import { labelAgain, naming, together } from './labels.js';
 import type { Embedder, Organiser } from './models.js';
 import type { FileStore } from './files.js';
-import { original, readPending, sweep, takeFile, takeText, type Door, type FileOptions } from './intake.js';
+import { TRIES, original, readPending, sweep, takeFile, takeText, type Door, type FileOptions } from './intake.js';
 import { look } from './look.js';
 import { OrganiseWorker, waitAfter, type OrganiseResult } from './organise.js';
 import { holdings, lastError, type Overview } from './overview.js';
 import { entityPage, exportPage, exportPath } from './pages.js';
 import { allow, noteLeftOut, policyOf, screen, setPolicy } from './policy.js';
+import { idIn, telling } from './report.js';
 import { decide, waiting } from './review.js';
 import { LONG, search } from './search.js';
 import { listSkills, seekSkills, suspendStale } from './skills.js';
@@ -40,7 +41,9 @@ import { oneLine, words } from './text.js';
 import { LimitReached, metered, type Payer } from './usage.js';
 
 /** What a brain works with. All of it is optional: without a model there are no facts and no labels, without a store no originals are kept, without a parser scans have no text. */
-export interface Models { organiser: Organiser | null; /** A small model that says whom and what each part is about. Without one, `organiser` does it. */ labeller?: Organiser | null; embedder: Embedder | null; files?: FileStore | null; parser?: DocParser | null; monthlyTokenLimit?: number | null; callsAtOnce?: number | undefined }
+export interface Models { organiser: Organiser | null; /** A small model that says whom and what each part is about. Without one, `organiser` does it. */ labeller?: Organiser | null; embedder: Embedder | null; files?: FileStore | null; parser?: DocParser | null; monthlyTokenLimit?: number | null; callsAtOnce?: number | undefined;
+  /** Hears of each thing that an agent did with the brain, however it ended. For `people.record` of `@agent-access/client`. */
+  record?: ((who: AgentIdentity, done: Done) => void) | undefined }
 export interface TendResult { /** Files a document parser read. */ read: number; /** Mails a filter looked at. */ screened: number; /** Why files are still waiting for the parser. */ notRead: string | null; labelled: LabelResult | null; organised: OrganiseResult | null; embedded: number; skillsProposed: number; skillsSuspended: number }
 export type Opened =
   | { kind: 'source'; source: Source; text: string; claims: Claim[]; changed: { quote: string; now: string }[]; disputed: { quote: string; now: string }[];
@@ -57,6 +60,9 @@ export type Opened =
   | { kind: 'skill'; skill: Skill }
   | { kind: 'several'; entities: Entity[] };
 
+/** The id that a method was asked about: given by itself, in a list, or as one of its fields. */
+const aboutWhat = (sent: unknown): string | undefined => idIn(sent) ?? (typeof sent === 'object' && sent !== null ? idIn('id' in sent ? sent.id : 'ids' in sent && Array.isArray(sent.ids) ? sent.ids[0] : undefined) : undefined);
+
 /** Text from outside becomes an id here, or is refused. */
 function idOf<K extends Kind>(kind: K, text: string): Id<K> {
   const id = text.trim();
@@ -64,8 +70,29 @@ function idOf<K extends Kind>(kind: K, text: string): Id<K> {
   return id;
 }
 
+/** What Agent Access calls each thing that an agent does here: as the tool that does the same, if there is one. A new method needs a name too, or this does not compile. */
+const ACTIONS: Record<Exclude<keyof Brain, 'caller' | 'may' | 'organises' | 'sharing'>, string> = {
+  overview: 'search', search: 'search', every: 'search', outlines: 'search', sources: 'search', look: 'search',
+  open: 'open', openMany: 'open', file: 'open', link: 'open', linked: 'open', merged: 'open', skills: 'open',
+  related: 'related', entities: 'entities', directory: 'entities', graph: 'entities', terms: 'entities',
+  feed: 'feed', feedFile: 'feed', correct: 'correct', known: 'feeding_plan', rules: 'feeding_plan', ranRule: 'feeding_plan', gaps: 'feeding_plan',
+  addRule: 'add_rule', removeRule: 'remove_rule', closeGap: 'close_gap', erase: 'erase', removeClaim: 'remove_claim', policies: 'policies', setPolicy: 'set_policy', allow: 'allow',
+  review: 'review', decide: 'decide', separate: 'separate', addTerm: 'add_term', turn: 'turn', relabel: 'relabel', update: 'update', delete: 'delete', tend: 'tend', export: 'export',
+};
+
 export class Brain {
-  constructor(private readonly db: Db, private readonly models: Models, readonly caller: Caller) {}
+  constructor(private readonly db: Db, private readonly models: Models, readonly caller: Caller) {
+    const { acting, brain } = caller;
+    const { record } = models;
+    // A link keeps only this much of an agent, which is all that a report reads.
+    const who = acting as AgentIdentity | undefined;
+    // Here, and not at a door, so that there is no way for an agent to act without it being told.
+    if (who && record) return new Proxy(this, { get(inner, name) {
+      const found: unknown = Reflect.get(inner, name, inner);
+      if (typeof found !== 'function' || typeof name !== 'string' || !Object.hasOwn(ACTIONS, name)) return found;
+      return (...sent: unknown[]) => telling((done) => record(who, done), ACTIONS[name as keyof typeof ACTIONS], () => aboutWhat(sent[0]) ?? brain.id, async () => found.apply(inner, sent) as unknown);
+    } });
+  }
 
   private get id(): string { return this.caller.brain.id; }
   private get me(): Member { return this.caller.member; }
@@ -208,11 +235,15 @@ export class Brain {
     this.needPerson();
     const id = idOf('source', sourceId);
     const gone = await this.in(async (sql) => {
-      const { brought, around } = await linkedTo(sql, id);
-      for (const x of [id, ...brought, ...(options.linked === false ? [] : around)]) {
-        if (this.may('owner')) break;
-        const found = await readSource(sql, x);
-        if (found && found.source.fedBy !== this.me.id) throw new BrainError('forbidden', x === id ? 'Someone else fed this. Ask an owner to remove it.' : `"${found.source.title}" goes with it, and someone else fed that. Remove this one alone, or ask an owner.`);
+      const current = this.may('owner') ? null : await currentOf(sql, id);
+      if (current) {
+        const { brought, around } = await linkedTo(sql, current);
+        // Every version goes, so every version has to be theirs.
+        const other = (await sql.query<{ title: string; to_screen: boolean; this: boolean }>(
+          `select s.title, s.to_screen, s.key = c.key as this from sources s join sources c on c.brain_id = $1 and c.id = $2
+            where s.brain_id = $1 and s.key = any(array(select key from sources where brain_id = $1 and id = any($3::text[]))) and s.fed_by is distinct from $4 order by 3 desc, s.version desc limit 1`,
+          [sql.brainId, current, [current, ...brought, ...(options.linked === false ? [] : around)], this.me.id])).rows[0];
+        if (other) throw new BrainError('forbidden', other.this ? 'Someone else fed this, or a version of it. Ask an owner to remove it.' : `${other.to_screen ? 'Something' : `"${other.title}"`} goes with it, and someone else fed that. Remove this one alone, or ask an owner.`);
       }
       const erased = await erase(sql, id, options);
       await note(sql, this.me, 'erased', erased.sources);
@@ -226,8 +257,10 @@ export class Brain {
   async linked(sourceId: string): Promise<{ brought: Attached[]; around: Attached[] }> {
     const id = idOf('source', sourceId);
     return this.in(async (sql) => {
-      const { brought, around } = await linkedTo(sql, id);
-      return { brought: await attached(sql, brought), around: await attached(sql, around) };
+      const { brought, around } = await linkedTo(sql, await currentOf(sql, id) ?? id);
+      // What waits for a filter is for whoever fed it, and for owners.
+      const seen = async (ids: SourceId[]) => attached(sql, (await sql.query<{ id: SourceId }>('select id from sources where brain_id = $1 and id = any($2::text[]) and (not to_screen or fed_by = $3 or $4)', [sql.brainId, ids, this.me.id, this.may('owner')])).rows.map((r) => r.id));
+      return { brought: await seen(brought), around: await seen(around) };
     });
   }
   /** Take a claim out as if it had never been said. To say that it is wrong or over, use `correct`: that keeps the history. */
@@ -321,8 +354,10 @@ export class Brain {
   /** With everything in it, for everyone, and for good. */
   async delete(): Promise<void> {
     this.need('owner');
-    await deleteBrain(this.db, this.id);
+    // The files first: if the store does not answer, the brain is still there to try again. And what came in meanwhile.
     await this.models.files?.removeAll(this.id);
+    await deleteBrain(this.db, this.id);
+    await this.models.files?.removeAll(this.id).catch(() => {});
   }
 
   // Sharing
@@ -343,37 +378,40 @@ export class Brain {
   // Learning
 
   /** One round of upkeep: end what has ended, read files, apply filters, understand what is new, label it, embed it, and unless told not to, look for skills. Cheap when nothing changed. */
-  async tend(options: { skills?: boolean; payer?: Payer | null; /** Stops it after what it is busy with. The rest keeps waiting. */ signal?: AbortSignal | undefined } = {}): Promise<TendResult> {
+  async tend(options: { skills?: boolean; payer?: Payer | null; /** Stops it at once, and frees the brain. What was not saved keeps waiting. */ signal?: AbortSignal | undefined } = {}): Promise<TendResult> {
     this.need('editor');
     const suspended = await this.in(async (sql) => { await expire(sql); return suspendStale(sql); });
-    const paid = (m: Organiser | null | undefined) => (m ? metered(this.db, this.id, m, this.models.monthlyTokenLimit ?? null, options.payer) : null);
+    const paid = (m: Organiser | null | undefined) => (m ? metered(this.db, this.id, m, this.models.monthlyTokenLimit ?? null, options.payer, options.signal) : null);
     const on = await switchesOf(this.db.admin, this.id);
     const [model, labeller] = [on.facts ? paid(this.models.organiser) : null, on.labels ? paid(this.labeller) : null];
     const { files, parser } = this.models;
     const { signal } = options;
-    let [read, screened, notRead]: [number, number, string | null] = [0, 0, null];
+    let screened = 0;
+    // What the filter, the labels or the embeddings could not do is told at the end, and the rest goes on.
+    let failed: unknown;
     // What a filter in someone's own words lets in needs a model, whichever there is and whatever is switched on.
     const reader = paid(this.models.organiser ?? this.labeller);
-    if (reader) screened = await screen(this.db, this.id, reader, (id) => this.in((sql) => admit(sql, id)), (id, why) => this.in(async (sql) => {
+    if (reader) screened = await screen(this.db, this.id, reader, { admit: (id) => this.in((sql) => admit(sql, id)), later: (id) => this.in(async (sql) => { await screenLater(sql, id); }), reject: (id, why) => this.in(async (sql) => {
       const found = await readSource(sql, id);
       if (!found) return;
       const { source: s } = found;
       await erase(sql, id, { linked: false, forget: true });
       await noteLeftOut(sql, { key: s.key, title: s.title, author: s.author, at: s.at === null ? null : new Date(s.at), member: s.fedBy, reason: why });
-    }), signal);
+    }) }, signal).catch((e: unknown) => { failed = e; return 0; });
+    signal?.throwIfAborted();
     if (files) await sweep(this.db, this.id, files);
     // A parser that is down keeps its files waiting, and nothing else.
-    if (files && parser) read = await readPending(this.db, this.id, files, parser, signal).catch((e: unknown) => { if (!(e instanceof DocParserError)) throw e; notRead = e.message; return 0; });
+    const { read, notRead } = files && parser ? await readPending(this.db, this.id, files, parser, () => parserLastRead(this.db), signal) : { read: 0, notRead: null };
     const organised = model && await new OrganiseWorker(this.db, model, this.models.callsAtOnce).run(this.id, signal);
-    // Before the embeddings, which take the labels in. If either fails the rest goes on, and it is told at the end.
-    let failed: unknown;
-    const labelled = labeller && await new LabelWorker(this.db, labeller).run(this.id, signal).catch((e: unknown) => { failed = e; return null; });
+    // Before the embeddings, which take the labels in.
+    const labelled = labeller && await new LabelWorker(this.db, labeller).run(this.id, signal).catch((e: unknown) => { failed ??= e; return null; });
     const embedded = this.models.embedder ? await embedPending(this.db, this.id, this.models.embedder, signal).catch((e: unknown) => { failed ??= e; return 0; }) : 0;
     signal?.throwIfAborted();
     // Not organised here means another worker has this brain: it will look for skills when it is done.
     const skillsProposed = model && organised && options.skills !== false
       ? await seekSkills(this.db, this.id, model, this.me).catch((e: unknown) => { if (e instanceof LimitReached || e instanceof AccessError) return 0; throw e; }) : 0;
-    await this.db.admin.query(`update brains set tended_at = now()${failed ? '' : ', failures = 0, retry_at = null, last_error = null'} where id = $1`, [this.id]);
+    await this.db.admin.query(`update brains set tended_at = now()${failed ? '' : ', failures = 0, retry_at = null, last_error = $2'} where id = $1`, failed ? [this.id] : [this.id,
+      organised?.unusable ? `The model gave no usable answer for ${organised.unusable} of the documents. They can be searched, and what was known from an earlier version still stands.` : null]);
     if (failed) {
       if (!(failed instanceof LimitReached || failed instanceof AccessError)) await waitAfter(this.db, this.id, failed);
       throw failed;
@@ -385,10 +423,20 @@ export class Brain {
   async export(): Promise<{ path: string; text: string }[]> {
     const now = new Date();
     const files: { path: string; text: string }[] = [];
-    for (const e of await this.entities({ limit: 1000 })) files.push({ path: exportPath(e), text: exportPage(e, await this.in((sql) => claimsAbout(sql, e.id)), now) });
+    const all: Entity[] = [];
+    for (let more = true; more;) {
+      const { total, entities } = await this.directory({ limit: 1000, offset: all.length });
+      all.push(...entities);
+      more = entities.length > 0 && all.length < total;
+    }
+    for (const e of all) files.push({ path: exportPath(e), text: exportPage(e, await this.in((sql) => claimsAbout(sql, e.id)), now) });
     return files;
   }
 }
+
+/** One parser serves all brains: a file of any of them shows that it works. */
+const parserLastRead = async (db: Db): Promise<string | null> =>
+  (await db.admin.query<{ at: string | null }>('select max(tried_at)::text as at from sources where not to_read and read_tries < $1', [TRIES])).rows[0]?.at ?? null;
 
 // Opening one thing, by what kind of thing it is
 

@@ -8,15 +8,15 @@ import { newBrain, testDb } from './helpers.js';
 /** A stand-in for the providers: records what was asked and answers in their format. */
 let server: Server;
 let base = '';
-let reply: (path: string, body: Record<string, any>) => unknown = () => ({});
-const asked: { path: string; headers: Record<string, unknown>; body: Record<string, any> }[] = [];
+let reply: (path: string, body: Record<string, unknown>) => unknown = () => ({});
+const asked: { path: string; headers: Record<string, unknown>; body: Record<string, unknown> }[] = [];
 let db: Db;
 beforeAll(async () => {
   db = await testDb();
   server = createServer((req, res) => void (async () => {
     let raw = '';
     for await (const part of req) raw += part;
-    const body = JSON.parse(raw) as Record<string, any>;
+    const body = JSON.parse(raw) as Record<string, unknown>;
     asked.push({ path: req.url!, headers: req.headers, body });
     res.setHeader('content-type', 'application/json').end(JSON.stringify(reply(req.url!, body)));
   })()).listen(0, '127.0.0.1');
@@ -66,4 +66,20 @@ it('keeps passages waiting when the embedding server answers for only some of th
 it('says which provider gave an answer it cannot read', async () => {
   reply = () => ({ message: 'proxy login page' });
   await expect(organiserFrom('anthropic/some-model', { ANTHROPIC_BASE_URL: base })!.complete(ask)).rejects.toThrow(/127\.0\.0\.1.*not the agreed shape/);
+});
+it.each([
+  ['anthropic/m', 'cut off', { stop_reason: 'max_tokens', content: [{ text: '{"a":' }], usage: { input_tokens: 500, output_tokens: 400 } }],
+  ['anthropic/m', 'no JSON', { stop_reason: 'end_turn', content: [{ text: 'Sorry.' }], usage: { input_tokens: 500, output_tokens: 400 } }],
+  ['openai/m', 'cut off', { choices: [{ finish_reason: 'length', message: { content: '{"a":' } }], usage: { prompt_tokens: 500, completion_tokens: 400 } }],
+  ['openai/m', 'no JSON', { choices: [{ finish_reason: 'stop', message: { content: 'Sorry.' } }], usage: { prompt_tokens: 500, completion_tokens: 400 } }],
+])('counts what an answer of no use has cost, so that the monthly limit holds (%s, %s)', async (spec, _how, answered) => {
+  reply = () => answered;
+  const organiser = organiserFrom(spec, { ANTHROPIC_BASE_URL: base, OPENAI_BASE_URL: base });
+  const { brain } = await newBrain(db, { organiser, monthlyTokenLimit: 1500 });
+  for (const n of [1, 2, 3, 4, 5]) await brain.feed({ key: `d${n}`, title: `D${n}`, text: `The ferry ${n} sails.` });
+  const before = asked.length;
+  await expect(brain.tend({ skills: false })).rejects.toThrow(/monthly model limit/);
+  const calls = asked.length - before;
+  expect(calls).toBeLessThan(5);
+  expect((await brain.overview()).model).toMatchObject({ calls, tokens: calls * 900 });
 });

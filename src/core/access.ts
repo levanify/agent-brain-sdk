@@ -8,12 +8,13 @@ import { AccessError, roleFrom, type AgentIdentity, type Identity, type Principa
 import { BrainError, BrainInput, RANK, Role, type Brain, type SourceId, type Switches } from '../types.js';
 import type { Db, Sql } from './db.js';
 import { oneLine, sha } from './text.js';
+import type { Acting } from './report.js';
 import { SEED_TERMS } from './schema.js';
 
 /** Someone as this brain sees them now. `agent` is the name of the agent that acts for them, if one does. */
 export interface Member { id: string; name: string; role: Role; agent: string | null }
 /** Who is asking, and about which brain. Everything past the front door takes one of these. */
-export interface Caller { brain: Brain; member: Member }
+export interface Caller { brain: Brain; member: Member; /** The agent that acts for them, for the list of what agents did. */ acting?: Acting | undefined }
 export type Who = Identity | AgentIdentity;
 
 interface BrainRow { id: string; organization: string | null; name: string; purpose: string; domains: string[]; created_at: Date }
@@ -28,7 +29,8 @@ function callerOf(row: BrainRow & { shares: Share[] }, who: Who): Caller | null 
   const { id, name } = who.person;
   // An agent reads mail written by strangers, so it never decides, whoever it acts for.
   const most = !('agent' in who) ? 'owner' : who.scopes.includes('write') ? 'editor' : 'viewer';
-  return { brain: toBrain(row), member: { id, name: oneLine(name, 100), role: RANK[role] > RANK[most] ? most : role, agent: 'agent' in who ? oneLine(who.agent.name, 100) : null } };
+  return { brain: toBrain(row), member: { id, name: oneLine(name, 100), role: RANK[role] > RANK[most] ? most : role, agent: 'agent' in who ? oneLine(who.agent.name, 100) : null },
+    acting: 'agent' in who ? { organization: who.organization, person: { id }, agent: { id: who.agent.id } } : undefined };
 }
 
 /** Every brain this person may open, by name. */
@@ -91,13 +93,13 @@ const LINK_MINUTES = 15;
 export async function linkFor(db: Db, caller: Caller, errand: Errand): Promise<string> {
   const token = randomBytes(24).toString('base64url');
   await db.admin.query('delete from tickets where expires_at < now()');
-  await db.admin.query(`insert into tickets (hash, brain_id, what, expires_at) values ($1, $2, $3::jsonb, now() + interval '${LINK_MINUTES} minutes')`, [sha(token), caller.brain.id, JSON.stringify({ member: caller.member, errand })]);
+  await db.admin.query(`insert into tickets (hash, brain_id, what, expires_at) values ($1, $2, $3::jsonb, now() + interval '${LINK_MINUTES} minutes')`, [sha(token), caller.brain.id, JSON.stringify({ member: caller.member, acting: caller.acting, errand })]);
   return token;
 }
 export async function openLink(db: Db, token: string): Promise<{ caller: Caller; errand: Errand }> {
-  const row = (await db.admin.query<BrainRow & { what: { member: Member; errand: Errand } }>(`select ${BRAIN}, t.what from tickets t join brains b on b.id = t.brain_id where t.hash = $1 and t.expires_at > now()`, [sha(token)])).rows[0];
+  const row = (await db.admin.query<BrainRow & { what: { member: Member; acting?: Acting; errand: Errand } }>(`select ${BRAIN}, t.what from tickets t join brains b on b.id = t.brain_id where t.hash = $1 and t.expires_at > now()`, [sha(token)])).rows[0];
   if (!row) throw new BrainError('not_found', `This link is not valid, or is older than ${LINK_MINUTES} minutes. Ask for a new one.`);
-  return { caller: { brain: toBrain(row), member: row.what.member }, errand: row.what.errand };
+  return { caller: { brain: toBrain(row), member: row.what.member, acting: row.what.acting }, errand: row.what.errand };
 }
 
 /** For upkeep in the background, which nobody asked for. The colon keeps its id apart from everybody's. */

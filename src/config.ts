@@ -1,7 +1,11 @@
 /** Settings from the environment, read and checked once. A setting that cannot be understood stops the program: ignoring a limit someone meant to set is worse than not starting. */
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { docParser } from '@agent-doc-parser/client';
 import { z } from 'zod';
+
+/** Whether the client of the document parser takes it, asked here so that the message names the setting. */
+const taken = (make: (value: string) => unknown) => (value: string, ctx: z.RefinementCtx<string>) => { try { make(value); } catch (e) { ctx.addIssue({ code: 'custom', message: (e as Error).message }); } };
 
 const Env = z.object({
   AGENT_BRAIN_HOME: z.string().default(join(homedir(), '.agent-brain')),
@@ -15,8 +19,8 @@ const Env = z.object({
   AGENT_BRAIN_S3_REGION: z.string().optional(),
   AGENT_BRAIN_MAX_FILE_MB: z.coerce.number('must be a whole number, like 200').int().min(1).max(2000).default(200),
   AGENT_BRAIN_LOCAL_OCR: z.string().optional(),
-  AGENT_DOC_PARSER_URL: z.url({ protocol: /^https?$/ }).optional(),
-  AGENT_DOC_PARSER_KEY: z.string().optional(),
+  AGENT_DOC_PARSER_URL: z.url({ protocol: /^https?$/ }).superRefine(taken((url) => docParser({ url }))).optional(),
+  AGENT_DOC_PARSER_KEY: z.string().superRefine(taken((key) => docParser({ url: 'http://localhost', key }))).optional(),
   AGENT_DOC_PARSER_LANGUAGES: z.string().optional(),
   AGENT_BRAIN_CALLS_AT_ONCE: z.coerce.number('must be a whole number, like 4').int().min(1).max(32).optional(),
   AGENT_BRAIN_MONTHLY_TOKENS: z.coerce.number('must be a whole number, like 5000000').int().min(0).optional(),

@@ -8,6 +8,10 @@ One address holds all of the person's brains, so there is one sign-in, and a bra
 
 An agent that was allowed only to read is not offered `feed` or `correct`.
 
+A chat app that shows MCP Apps gets a panel with `search`, `open` and `related`.
+
+What an agent does, through a tool, `/v1` or a link to a file, is reported to Agent Access, so that administrators can see it. In your own code, pass `record: (agent, done) => people.record(agent, done)` beside the models of `new Brain` for the same.
+
 **If your app has its own people**, set `HOST_APP_URL` and `HOST_APP_SECRET`, and they need no second account. The [Agent Access documentation](https://github.com/levanify/agent-access-sdk) says what your app has to answer.
 
 **With [agent-memory-sdk](https://github.com/levanify/agent-memory-sdk):** mount both. Memory is what one person's agents picked up by themselves. The brain is what the team chose to keep. Nothing moves between them by itself.
@@ -47,7 +51,7 @@ The rest is about one brain, under `/v1/brains/:brain`:
 | `GET /sources/:id/linked` | what goes with it when it is removed | viewer |
 | `GET /entities?type=&words=&offset=&limit=` | people and things, the most frequent first, with `total` | viewer |
 | `GET /sources` `/skills` `/graph` `/gaps` `/terms` `/rules` `/export` | lists | viewer |
-| `POST /feed` `{key, kind, title, text, author?, people?, at?, url?, external?, why?}` | one source | editor |
+| `POST /feed` `{key, kind, title, text, author?, people?, at?, url?, external?, why?}` | one source. The answer has the `key` it is kept under, which can be another than yours: name that in `attachedTo` for its files | editor |
 | `POST /files?name=&external=&attachedTo=` with the file as the body | one file of any type, and everything inside it. `attachedTo` is the key of the mail it came with | editor |
 | `POST /claims/:id/correct` `{text}` or `{wrong: true}` | correct a claim | editor |
 | `POST /rules`, `DELETE /rules/:id`, `DELETE /gaps/:id` | feeding | editor |

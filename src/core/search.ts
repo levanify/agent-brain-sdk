@@ -16,7 +16,7 @@ import { PART } from './feed.js';
 import { describe, groups, mailOf, mentioned, namesAgree, spelling, type Known } from './entities.js';
 import { lookup, toEntities } from './graph.js';
 import { naming, otherNames } from './labels.js';
-import { clip, estimateTokens, oneLine, snippet, wordNumber, wordPrefix, words } from './text.js';
+import { CJK, clip, estimateTokens, oneLine, snippet, wordNumber, wordPrefix, words } from './text.js';
 
 /** A word in more rows than this says little; it scores, but does not select. */
 export const COMMON = 100_000;
@@ -155,7 +155,10 @@ async function spellings(sql: BrainSql, who: string | undefined): Promise<string
     return [`(^[[:space:]]*|<[[:space:]]*)${literal}[[:space:]]*>?[[:space:]]*$`];
   }
   const names = [who, ...(await lookup(sql, who)).flatMap((e) => [e.name, ...e.names, ...e.mails])].map((n) => n.trim().toLowerCase()).filter((n) => n.length > 1);
-  return [...new Set([...names.map((n) => n.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')), ...names.flatMap((n) => spelling(n) ?? [])])];
+  // "Ian Tan" is not in "Brian Tan". Only a script without spaces has no edges to go by.
+  const letter = (c: string | undefined) => c !== undefined && /[\p{L}\p{N}]/u.test(c) && !CJK.test(c);
+  const whole = (n: string) => `${letter([...n][0]) ? '(^|[^[:alnum:]])' : ''}${n.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}${letter([...n].at(-1)) ? '([^[:alnum:]]|$)' : ''}`;
+  return [...new Set([...names.map(whole), ...names.flatMap((n) => spelling(n) ?? [])])];
 }
 const FULL_NAME = /^\p{Lu}[\p{L}.'’-]*(\s+\p{Lu}[\p{L}.'’-]*){1,3}$/u;
 /** "When did I last speak to Rumi Tan?" is answered by who a mail is from and to. The words of it seldom say so. */

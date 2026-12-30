@@ -1,22 +1,20 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:net';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { freePort } from './helpers.js';
 
 const node = ['--import', 'tsx', fileURLToPath(new URL('../src/cli.ts', import.meta.url))];
 let env: NodeJS.ProcessEnv;
 let server: ChildProcess | undefined;
 beforeAll(async () => {
-  const free = createServer().listen(0, '127.0.0.1');
-  await new Promise((done) => free.once('listening', done));
-  const address = free.address();
-  await new Promise((done) => free.close(done));
   // Nothing of the person running the tests: not their brain, their key or their model.
-  env = { PATH: process.env.PATH, AGENT_BRAIN_HOME: await mkdtemp(join(tmpdir(), 'brain-cli-')), PORT: String(typeof address === 'object' && address ? address.port : 0) };
+  env = { PATH: process.env.PATH, AGENT_BRAIN_HOME: await mkdtemp(join(tmpdir(), 'brain-cli-')), PORT: String(await freePort()) };
 });
 afterAll(() => { server?.kill(); });
 
@@ -48,6 +46,38 @@ it('makes a brain, serves it, takes in a file and finds it again', async () => {
   const elsewhere = { ...env, AGENT_BRAIN_KEY: agentKey, AGENT_BRAIN_HOME: '/nowhere' };
   expect(await run(elsewhere, 'search', 'crane', '--brain', 'team')).toContain('is due in May');
   await expect(run(elsewhere, 'review', '--brain', 'team')).rejects.toMatchObject({ stderr: expect.stringContaining('An agent cannot do this') as string });
+}, 120_000);
+it('stops before a host kills it, whatever is still open, and leaves no brain taken', async () => {
+  const own = { ...env, AGENT_BRAIN_HOME: await mkdtemp(join(tmpdir(), 'brain-stop-')), PORT: String(await freePort()) };
+  const slow = join(own.AGENT_BRAIN_HOME, 'slow.sh');
+  await writeFile(slow, 'cat >/dev/null; touch "$0.asked"; exec sleep 15');
+  const start = async () => {
+    const child = spawn(process.execPath, [...node, 'serve'], { env: { ...own, AGENT_BRAIN_LLM: `command:/bin/sh ${slow}` }, stdio: ['ignore', 'pipe', 'inherit'] });
+    await once(child.stdout, 'data');
+    return child;
+  };
+  server?.kill();
+  server = await start();
+  await run(own, 'create', 'Team');
+  await run(own, 'facts', 'on');
+  const file = join(own.AGENT_BRAIN_HOME, 'crane.md');
+  await writeFile(file, 'The permit for the harbour crane is due in May.');
+  await run(own, 'feed', file);
+  const reading = run(own, 'tend').then(() => 'read', (e: { stderr: string }) => e.stderr);
+  await expect.poll(() => stat(`${slow}.asked`).then(() => true, () => false), { timeout: 20_000 }).toBe(true);
+  const half = connect(Number(own.PORT), '127.0.0.1').on('error', () => {});
+  half.write('POST /v1/brains HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 500\r\n\r\n{"name"');
+  await new Promise((done) => { setTimeout(done, 300); });
+  const asked = Date.now();
+  server.kill('SIGTERM');
+  const [code] = await once(server, 'exit') as [number | null];
+  expect(code).toBe(0);
+  expect(Date.now() - asked).toBeLessThan(8000);
+  expect(await reading).toMatch(/Not finished/);
+  half.destroy();
+  await writeFile(slow, 'cat >/dev/null; echo "{\\"entities\\":[],\\"claims\\":[],\\"new_terms\\":[],\\"written\\":[],\\"skills\\":[],\\"links\\":[]}"');
+  server = await start();
+  expect(await run(own, 'tend')).toMatch(/1 source/);
 }, 120_000);
 it('says what is wrong and fails, rather than going on', async () => {
   env.AGENT_BRAIN_MONTHLY_TOKENS = 'lots';

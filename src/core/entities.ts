@@ -224,7 +224,7 @@ export async function resolve(sql: BrainSql, seen: Seen, sourceId: SourceId, may
   for (const k of sharing) doubts.push({ id: k.id, reason: `Different names, one address: ${mail}.` });
   const names = [...own.flatMap((n) => [...new Set([nameKey(n), ...nameKeys([n], isPerson)])].map((k) => [k, n])), ...(mail ? [[mailNameKey(mail), mail]] : [])].filter(([k]) => k);
   for (const [key, name] of names) await sql.query('insert into names (brain_id, entity_id, key, name, source_id) values ($1, $2, $3, $4, $5) on conflict do nothing', [sql.brainId, id, key, name, sourceId]);
-  for (const d of doubts) if (d.id !== id) await suggestMerge(sql, id, d.id, d.reason);
+  for (const d of doubts) if (d.id !== id) await suggestMerge(sql, id, d.id, d.reason, sourceId);
   return id;
 }
 
@@ -241,7 +241,7 @@ export async function alsoAt(sql: BrainSql, id: EntityId, name: string, mail: st
     if (other === mail || DESK.test(other) || !namesAgree(name, other.split('@')[0]!.replace(/[._+-]+/g, ' '))) continue;
     const theirs = await byKeys(sql, [mailNameKey(other)]);
     if (!theirs.length) await sql.query('insert into names (brain_id, entity_id, key, name, source_id) values ($1, $2, $3, $4, $5) on conflict do nothing', [sql.brainId, id, mailNameKey(other), other, sourceId]);
-    for (const k of theirs) if (k.id !== id) await suggestMerge(sql, id, k.id, `Wrote from ${mail} that they can be reached at ${other}.`);
+    for (const k of theirs) if (k.id !== id) await suggestMerge(sql, id, k.id, `Wrote from ${mail} that they can be reached at ${other}.`, sourceId);
   }
 }
 
@@ -279,10 +279,36 @@ async function byKeys(sql: BrainSql, keys: string[]): Promise<Known[]> {
   return describe(sql, rows.map((r) => r.entity_id));
 }
 
+/**
+ * The names that only these sources gave, now that they are erased. A name stays if another source that speaks of the
+ * thing has it too, and one with no other name left keeps it: something is still said of it. Returns the things that lost one.
+ */
+export async function forgetNames(sql: BrainSql, gone: SourceId[]): Promise<EntityId[]> {
+  const from = `select s.id from sources s where s.brain_id = n.brain_id and s.replaced_by is null
+      and (s.id = any(array(select e.source_id from evidence e join claim_entities c on c.brain_id = e.brain_id and c.claim_id = e.claim_id where c.brain_id = n.brain_id and c.entity_id = n.entity_id))
+        or s.id = any(array(select l.source_id from labels l where l.brain_id = n.brain_id and l.key = n.key)))
+      and (position(lower(n.name) in lower(s.title || ' ' || array_to_string(s.people, ' ') || ' ' || s.text)) > 0
+        or position(' ' || n.key || ' ' in regexp_replace(lower(' ' || s.title || ' ' || array_to_string(s.people, ' ') || ' ' || s.text || ' '), '[^[:alnum:]]+', ' ', 'g')) > 0)
+    order by s.fed_at, s.id limit 1`;
+  const { rows } = await sql.query<{ entity_id: EntityId; key: string; now: SourceId | null }>(
+    `update names n set source_id = (${from}) where brain_id = $1 and source_id = any($2::text[]) returning entity_id, key, source_id as now`, [sql.brainId, gone]);
+  const lost: EntityId[] = [];
+  for (const [id, all] of Map.groupBy(rows.filter((r) => !r.now), (r) => r.entity_id)) {
+    const { rows: left } = await sql.query<{ name: string; key: string }>('select name, key from names where brain_id = $1 and entity_id = $2 and key not like $3 and not key = any($4::text[]) order by source_id, name', [sql.brainId, id, '@%', all.map((r) => r.key)]);
+    const keys = all.map((r) => r.key).filter((k) => k.startsWith('@') || left.length);
+    if (!keys.length) continue;
+    await sql.query('delete from names where brain_id = $1 and entity_id = $2 and key = any($3::text[])', [sql.brainId, id, keys]);
+    const { name } = (await sql.query<{ name: string }>('select name from entities where brain_id = $1 and id = $2', [sql.brainId, id])).rows[0]!;
+    if (left.length && !left.some((n) => n.key === nameKey(name))) await sql.query('update entities set name = $3 where brain_id = $1 and id = $2', [sql.brainId, id, left[0]!.name]);
+    lost.push(id);
+  }
+  return lost;
+}
+
 /** Ask once. A pair an owner has already decided on is never raised again. */
-export async function suggestMerge(sql: BrainSql, x: EntityId, y: EntityId, reason: string): Promise<void> {
+export async function suggestMerge(sql: BrainSql, x: EntityId, y: EntityId, reason: string, source: SourceId): Promise<void> {
   const [a, b] = [x, y].sort() as [EntityId, EntityId];
-  await sql.query('insert into merges (brain_id, id, a, b, reason) values ($1, $2, $3, $4, $5) on conflict (brain_id, a, b) do nothing', [sql.brainId, newId('merge'), a, b, reason]);
+  await sql.query('insert into merges (brain_id, id, a, b, reason, source_id) values ($1, $2, $3, $4, $5, $6) on conflict (brain_id, a, b) do nothing', [sql.brainId, newId('merge'), a, b, reason, source]);
 }
 
 /** Join two entities under the one more is known about. Nothing moves, so undoing is one pointer. */

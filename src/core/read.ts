@@ -8,7 +8,7 @@ import type { Address } from 'postal-mime';
 import { MAX_SOURCE_CHARS, type DatedBy, type FeedInput } from '../types.js';
 import { mailKey } from './feed.js';
 import { oneLine, sha } from './text.js';
-import { dateAtTop, dateInName, soFar } from './dates.js';
+import { dateAtTop, dateInName, momentIn, soFar } from './dates.js';
 import { kindByBytes, messages, oldSlides, oleKind, pixels, rtf, savedAt, textOf, tnef, unescapeXml, untar, unzip, workbook, xmlText, type Inside } from './formats.js';
 
 type Read = Omit<FeedInput, 'key'> & {
@@ -35,6 +35,8 @@ const READERS: Record<string, Reader> = {
 /** What needs eyes or ears. A document parser may have them. */
 const SEEN = new Set(['.png', '.jpg', '.jpeg', '.gif', '.bmp', '.webp', '.tif', '.tiff', '.heic', '.svg', '.wav', '.mp3', '.m4a', '.mp4', '.mov', '.ogg', '.flac']);
 export const NEEDS_PARSER = 'Its text can only be read by a document parser (Docling), and none has read it yet.';
+/** Old formats that only the simple readers here know. A document parser does not take them. */
+const NEWER: Record<string, string> = { '.doc': '.docx', '.rtf': '.docx', '.xls': '.xlsx', '.ppt': '.pptx' };
 const TYPES: Record<string, string> = {
   '.eml': 'message/rfc822', '.msg': 'application/vnd.ms-outlook', '.mbox': 'application/mbox', '.ics': 'text/calendar', '.vcf': 'text/vcard', '.md': 'text/markdown', '.markdown': 'text/markdown', '.txt': 'text/plain', '.csv': 'text/csv', '.tsv': 'text/tab-separated-values',
   '.html': 'text/html', '.htm': 'text/html', '.json': 'application/json', '.xml': 'application/xml', '.rtf': 'application/rtf', '.pdf': 'application/pdf', '.doc': 'application/msword', '.xls': 'application/vnd.ms-excel', '.ppt': 'application/vnd.ms-powerpoint',
@@ -49,7 +51,11 @@ async function endingOf(name: string, bytes: Uint8Array): Promise<string> {
   const found = kindByBytes(bytes);
   if (found === 'ole') return oleKind(bytes).then((k) => (k === 'ole' ? said : k));
   if (found === 'zip') {
-    if (/^\.(?:docx|docm|dotx|pptx|pptm|ppsx|xlsx|xlsm|xltx|xlsb|odt|ods|odp|epub|numbers)$/.test(said)) return said;
+    if (/^\.(?:docx|docm|dotx|pptx|pptm|ppsx|xlsx|xlsm|xltx|xlsb|odt|ods|odp|epub|numbers)$/.test(said)) {
+      const all: string[] = [];
+      await unzip(bytes, (n) => { all.push(n); return false; });
+      return all.some((n) => /^(?:\[Content_Types\]\.xml|mimetype|content\.xml|META-INF\/|(?:word|ppt|xl)\/)/i.test(n) || /^Index(?:\/|\.zip$)/.test(n)) ? said : '.zip';
+    }
     const names = Object.keys(await unzip(bytes, (n) => /^(?:word\/document\.xml|ppt\/presentation\.xml|xl\/workbook\.(?:xml|bin)|mimetype)$/.test(n)));
     return names.includes('word/document.xml') ? '.docx' : names.includes('ppt/presentation.xml') ? '.pptx' : names.some((n) => n.startsWith('xl/')) ? '.xlsx' : '.zip';
   }
@@ -97,8 +103,10 @@ export async function readFileAs(name: string, bytes: Uint8Array): Promise<ReadF
       read = text === null ? { ...plain, title: basename(name), unread: `Nothing here can read ${ending ? `"${ending}" files` : 'this kind of file'}.` } : { ...plain, title: basename(name), text };
     }
   } catch (e) { read = { ...plain, unread: `It could not be read: ${(e as Error).message.slice(0, 300)}.`.replace(/\.\.$/, '.') }; }
-  if (read.text.length > MAX_SOURCE_CHARS) read = { ...read, text: '', unread: `It holds more than ${MAX_SOURCE_CHARS / 1e6} million characters.` };
-  if (!read.text.trim()) read = { ...read, text: '', unread: read.unread ?? (ending === '.pdf' ? NEEDS_PARSER : 'It holds no text.') };
+  if (!read.text.trim()) {
+    const why = read.unread ?? (ending === '.pdf' ? NEEDS_PARSER : 'It holds no text.');
+    read = { ...read, text: '', unread: bytes.length && NEWER[ending] ? `${why} If you can open it, save it as ${NEWER[ending]} or PDF and feed that.` : why };
+  } else if (read.text.length > MAX_SOURCE_CHARS) read = { ...read, text: '', unread: `It holds more than ${MAX_SOURCE_CHARS / 1e6} million characters.` };
   return { ...read, ...(await dating(read, name, bytes, ending)), key: read.key ?? `file:${name.replace(/^(?:\.?\/)+/, '')}`, inside: apart(read.inside ?? []), type: TYPES[ending] ?? 'application/octet-stream', ending };
 }
 
@@ -234,6 +242,8 @@ async function cards(bytes: Uint8Array, name: string): Promise<Read> {
   return { kind: 'document', title: stem(name), text: all.join('\n\n') };
 }
 
+const at = (date: string | undefined): { at?: Date } => { const said = date ? momentIn(date) : null; return said ? { at: said } : {}; };
+
 /** Subtitles, one paragraph per turn. Lines by the same speaker in a row are joined. */
 async function transcript(bytes: Uint8Array, name: string): Promise<Read> {
   const turns: { who: string; said: string }[] = [];
@@ -256,7 +266,7 @@ async function transcript(bytes: Uint8Array, name: string): Promise<Read> {
   }
   return {
     kind: 'meeting', title: notes.title ?? stem(name), text: turns.map((t) => (t.who ? `${t.who}: ${t.said}` : t.said)).join('\n\n'),
-    people: [...new Set(turns.map((t) => t.who).filter(Boolean))], ...(notes.date && !Number.isNaN(Date.parse(notes.date)) ? { at: new Date(notes.date) } : {}),
+    people: [...new Set(turns.map((t) => t.who).filter(Boolean))], ...at(notes.date),
   };
 }
 
@@ -266,7 +276,7 @@ async function markdown(bytes: Uint8Array, name: string): Promise<Read> {
   const title = /^#\s+(.+)$/m.exec(text)?.[1]?.trim() ?? stem(name);
   const author = field('author');
   const date = field('date') ?? /\b(\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}|\d{4}-\d{2}-\d{2})\b/.exec(title)?.[1];
-  return { kind: 'document', title, text, ...(author ? { author } : {}), ...(date && !Number.isNaN(Date.parse(date)) ? { at: new Date(/^\d{4}-/.test(date) ? date : `${date} UTC`) } : {}) };
+  return { kind: 'document', title, text, ...(author ? { author } : {}), ...at(date) };
 }
 
 async function toMarkdown(source: string): Promise<string> {

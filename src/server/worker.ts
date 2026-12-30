@@ -15,7 +15,8 @@ export async function due(db: Db, { facts = true, labels = true, embedder = null
   return (await db.admin.query<{ id: string; skills: boolean }>(
     `select b.id, not exists (select 1 from audit a where a.brain_id = b.id and a.action = 'skills_sought' and a.at > now() - interval '1 day') as skills
        from brains b left join lateral (
-         select s.fed_at from sources s where s.brain_id = b.id and s.replaced_by is null and (($1 and b.facts and s.organised_at is null) or ($2 and b.labels and s.labelled_at is null) or s.to_read or s.to_screen)
+         select s.fed_at from sources s where s.brain_id = b.id and s.replaced_by is null and (case when s.to_screen or s.to_read then s.reading_until is null or s.reading_until < now()
+           else ($1 and b.facts and s.organised_at is null) or ($2 and b.labels and s.labelled_at is null) end)
          union all
          select s.fed_at from passages p join sources s on s.brain_id = p.brain_id and s.id = p.source_id where $3::text is not null and p.brain_id = b.id and ${unembedded('p', '$3')}
        ) s on true
@@ -42,6 +43,6 @@ export function startWorker(db: Db, models: Models, log: (message: string) => vo
     }
   };
   const timer = setInterval(() => { running ??= round().catch((e: Error) => log(e.message)).finally(() => { running = null; }); }, EVERY_MS);
-  // Hosts kill what does not stop soon, so it finishes what it is busy with and no more.
+  // Hosts kill what does not stop soon, so it does not wait for an answer of a model.
   return async () => { clearInterval(timer); stop.abort(); await running; };
 }

@@ -25,7 +25,7 @@ and [the SDK guide](analysis.md) for the current behavior. The earlier branch no
 starting point. Database startup adds metadata, read warnings, version lookup and an indexed sender mailbox.
 Plan the sender column rewrite before deploying to a large database. OCR and linked searches are opt-in.
 The agent skill and MCP instructions now distinguish lookups, linked evidence and population reviews.
-Run `pnpm typecheck && pnpm lint && pnpm test && pnpm build`. See [the keyless protocols](../evals/review/README.md)
+Run `pnpm check`. See [the keyless protocols](../evals/review/README.md)
 to generate a new case and repeat development comparisons. Keep the generator and key away from an independent reader.
 
 ## Earlier handoff
@@ -79,6 +79,8 @@ In this order:
 
 ## Known and not fixed
 
+- Days are counted in UTC. A mail of 2 March 07:00 in Singapore is stored as 1 March 23:00, and `after: 2026-03-02` does not find it. The day where the sender was is not kept.
+- An outsider's mail can still replace the mail of another outsider with the same Message-ID, because a corrected copy has to make a new version.
 - A small model sometimes words one fact twice (stories F05, F22, L01 in `evals/stress`), or keeps "together with Chloe" after Chloe left (M06).
 - Facts miss 4 to 6 of 30 real changes in `evals/planted`.
 - Once two people with one name are undecided, each new mention without an address makes another entry. On 1,000 emails there were 33 such extra entries, holding 0.9% of the links.

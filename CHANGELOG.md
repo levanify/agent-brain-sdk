@@ -1,0 +1,37 @@
+# Changes
+
+## 0.5.0
+
+For people:
+
+- The Brain panel now comes with this server. A chat app that shows MCP Apps opens it for `search`, `open` and `related`, with or without Agent Kit.
+- The dashboard says what is wrong with a malformed address. It stayed empty before.
+- `agent-brain open` and `agent-brain search` fail when the brain refuses, so that a script does not go on with nothing. A command that does not exist names those that do.
+- An old Office or RTF file (`.doc`, `.xls`, `.ppt`, `.rtf`) whose text cannot be read says what to do: save it in the newer format or as PDF. The document parser never could read these, yet a file was blamed for it. Those are read again, with a parser set up.
+- An archive that has the name of a document, like `.docx`, is unpacked.
+- A file that the document parser does not finish is tried 5 times, over about two days or more, and then says so. The waits between grow from 10 minutes to a day and a half. A try counts only if the parser could read another file since the last one, of any brain on the server, so a parser that reads nothing gives up no file. The original stays, and feeding the file again starts over.
+- Nobody can harm what a colleague brought. An email from outside with the Message-ID of one of the team no longer replaces it, and a file that came with it is no more trusted than that email, even if whoever feeds it names the id that both have. A copy that a filter must look at first no longer takes the place of what everybody reads: it is listed under Left out. With a filter in plain words that also holds for a corrected copy of an email that is already in: let it in there and feed it again. The same text brought by two people is two sources, so yours stays when theirs changes. An older version that is yours does not let you remove the newer one of somebody else.
+- When the model gives no usable answer for a new version of a document, what was known from it still stands, and the settings page says so.
+- After an email is removed, Review no longer quotes it, and a name that only it gave is forgotten.
+- An email that waits for a filter is seen by whoever brought it and by owners. Its title is no longer named to others, nor its text sent along with another email of the conversation.
+- What a fixed rule of the brain keeps out, only an owner can let in. An editor could.
+- Removing the second of three letters that each replaced the one before brings back no old fact beside the new one. Nor does an owner's decision about a fact that was replaced since. A fact that only an outsider still supports is marked as said by an outsider again.
+- "Ian Tan" no longer finds the mail of Brian Tan.
+- "Date: 02/03/2026" in a Markdown file or a transcript is two days, so it counts as none, as in other files.
+- In the dashboard, a note or rule that is half written stays when something beside it is pressed.
+- An export holds everything. It stopped at 1,000 things.
+
+For whoever runs a server:
+
+- What an agent does is reported to Agent Access, whether through a tool, `/v1` or a link to a file: each action once, with how it ended, how long it took and the id of what it was about. Never with a title, a question or an answer. What people do in the dashboard is not in that list.
+- When a tool fails inside the server, the agent is told only that. The reason is in the log of the server, where it was missing before.
+- It works with Agent Doc Parser 0.3.0. A parser that is down no longer holds up the brains of a server, and a file it cannot finish no longer holds up the files behind it.
+- An answer of the model that was cut off or is not JSON counts for `AGENT_BRAIN_MONTHLY_TOKENS`, since the provider bills it. A person who pays with credits is not charged for it.
+- A filter that gives no usable answer holds up nothing else. Those emails wait 10 minutes, then an hour, then longer, instead of being asked about, and paid for, every round.
+- A server that is asked to stop does so in under ten seconds, whatever is still open: requests get three. A reading that is under way ends at once and frees its brain, which stayed closed for ten minutes before.
+- One original that the file store refuses no longer stops the reading of a brain. A store that has no file for a while, such as a folder that is not mounted, no longer marks files as missing for good.
+- When the file store fails while a brain is deleted, the brain stays, and deleting it again finishes the work.
+- When the parser refuses, for a wrong address or key, the log and `agent-brain tend` say that someone has to change it. The files wait, and are read once it is right. An address or key that can never work stops the server at the start, with the name of the setting.
+- Node.js 26 is needed. The image has it.
+
+The names, inputs and answers of the tools, the addresses and the stored data are as they were in 0.4.0, except that feeding also tells the `key` something is kept under, for `attachedTo`. The database gets a few new columns, which the server adds at its first start. Copy the database before you upgrade: 0.4.0 does not open it afterwards.

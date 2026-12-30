@@ -18,7 +18,7 @@ The [worked memo](example.md) shows the intended standard for the first task. It
 
 ## Reproduce the SDK experiments
 
-Run from the SDK root with a Git checkout, Node 22.12+ and pnpm 10.11.1. The measured SDK runs used Node 24.22.3. Each label creates a new directory under ignored `evals/synthesis/runs/` and refuses to overwrite it. The first four modes use a local in-memory brain with no organiser or embedder. The optional `agent` mode calls a paid reader.
+Run from the SDK root with a Git checkout, Node 26 and pnpm 10.11.1. The measured SDK runs used Node 24.22.3. Each label creates a new directory under ignored `evals/synthesis/runs/` and refuses to overwrite it. The first four modes use a local in-memory brain with no organiser or embedder. The optional `agent` mode calls a paid reader.
 
 ```bash
 pnpm install --frozen-lockfile

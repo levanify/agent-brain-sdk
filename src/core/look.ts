@@ -30,7 +30,7 @@ export async function look(sql: BrainSql, q: z.output<typeof LookInput>, me: { i
   const rows = (await sql.query<SourceRow>(`select ${COLUMNS} ${which} order by fed_at desc, id limit $6 offset $7`, [...given, q.limit, q.offset])).rows;
   const more = new Map((await sql.query<{ id: SourceId; claims: number; inside: number; came_with: string | null }>(
     `select x.id, (select count(*) from evidence e where e.brain_id = $1 and e.source_id = x.id)::int as claims, (select count(*) from attachments a where a.brain_id = $1 and a.parent_id = x.id)::int as inside,
-            (select s.title from attachments a join sources s on s.brain_id = $1 and s.id = a.parent_id where a.brain_id = $1 and a.child_id = x.id and s.replaced_by is null order by s.at limit 1) as came_with
-       from unnest($2::text[]) x(id)`, [sql.brainId, rows.map((r) => r.id)])).rows.map((r) => [r.id, r]));
+            (select s.title from attachments a join sources s on s.brain_id = $1 and s.id = a.parent_id where a.brain_id = $1 and a.child_id = x.id and s.replaced_by is null and (not s.to_screen or s.fed_by = $3 or $4) order by s.at limit 1) as came_with
+       from unnest($2::text[]) x(id)`, [sql.brainId, rows.map((r) => r.id), me.id, me.owner])).rows.map((r) => [r.id, r]));
   return { ...nothing, total, sources: rows.map((r) => ({ ...toSource(r), claims: more.get(r.id)!.claims, inside: more.get(r.id)!.inside, cameWith: more.get(r.id)!.came_with })) };
 }

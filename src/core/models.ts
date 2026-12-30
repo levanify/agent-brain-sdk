@@ -8,7 +8,8 @@ import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { z } from 'zod';
 
-export interface Completion { json: unknown; inputTokens: number; outputTokens: number }
+export interface Used { inputTokens: number; outputTokens: number }
+export interface Completion extends Used { json: unknown }
 export interface Request { system: string; user: string; schema: object }
 export interface Organiser { name: string; complete(input: Request): Promise<Completion> }
 export interface Embedder { name: string; embed(texts: string[]): Promise<number[][]> }
@@ -28,10 +29,13 @@ function agreed<T>(shape: z.ZodType<T>, answer: unknown, who: string): T {
   if (!r.success) throw new Error(`${who} sent something that is not the agreed shape: ${r.error.issues[0]?.path.join('.')} ${r.error.issues[0]?.message}`);
   return r.data;
 }
-const tokens = (u: z.infer<typeof Usage>) => ({ inputTokens: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), outputTokens: u.output_tokens });
+const tokens = (u: z.infer<typeof Usage>): Used => ({ inputTokens: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), outputTokens: u.output_tokens });
 
-/** The model answered, but not usefully: refused, cut off or not JSON. Asking again the same way will not help. */
-export class UnusableAnswer extends Error { override name = 'UnusableAnswer'; }
+/** The model answered, but not usefully: refused, cut off or not JSON. Asking again the same way will not help. `used` is what it cost all the same. */
+export class UnusableAnswer extends Error {
+  override name = 'UnusableAnswer';
+  constructor(message: string, readonly used?: Used) { super(message); }
+}
 
 const MAX_OUTPUT = 32_000;
 const TIMEOUT_MS = 300_000;
@@ -77,8 +81,8 @@ function anthropic(model: string, env: NodeJS.ProcessEnv): Organiser {
       const r = await post(`${env.ANTHROPIC_BASE_URL ?? 'https://api.anthropic.com'}/v1/messages`,
         { 'x-api-key': env.ANTHROPIC_API_KEY ?? '', 'anthropic-version': '2023-06-01' },
         { model, max_tokens: MAX_OUTPUT, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: user }], output_config: { format: { type: 'json_schema', schema } } }, Message);
-      if (r.stop_reason === 'refusal' || r.stop_reason === 'max_tokens') throw new UnusableAnswer(`The model stopped early (${r.stop_reason}).`);
-      return { json: parseJson(r.content.map((c) => c.text ?? '').join('')), ...tokens(r.usage) };
+      if (r.stop_reason === 'refusal' || r.stop_reason === 'max_tokens') throw new UnusableAnswer(`The model stopped early (${r.stop_reason}).`, tokens(r.usage));
+      return parseJson(r.content.map((c) => c.text ?? '').join(''), tokens(r.usage));
     },
   };
 }
@@ -100,8 +104,9 @@ function openai(model: string, env: NodeJS.ProcessEnv): Organiser {
         response_format: { type: 'json_schema', json_schema: { name: 'brain', strict: true, schema } },
       }, Chat);
       const choice = r.choices[0];
-      if (!choice?.message.content || choice.finish_reason === 'length') throw new UnusableAnswer(choice?.message.refusal ?? `The model stopped early (${choice?.finish_reason}).`);
-      return { json: parseJson(choice.message.content), inputTokens: r.usage?.prompt_tokens ?? 0, outputTokens: r.usage?.completion_tokens ?? 0 };
+      const used = { inputTokens: r.usage?.prompt_tokens ?? 0, outputTokens: r.usage?.completion_tokens ?? 0 };
+      if (!choice?.message.content || choice.finish_reason === 'length') throw new UnusableAnswer(choice?.message.refusal ?? `The model stopped early (${choice?.finish_reason}).`, used);
+      return parseJson(choice.message.content, used);
     },
   };
 }
@@ -116,7 +121,7 @@ function claudeCli(model: string): Organiser {
         '--no-session-persistence', '--effort', 'low', '--system-prompt', system, '--json-schema', JSON.stringify(schema)], user);
       const r = agreed(CliResult, JSON.parse(out), 'claude');
       if (r.is_error) throw new Error(`claude: ${(r.result ?? 'failed').slice(0, 300)}`);
-      return { json: r.structured_output ?? parseJson(r.result ?? ''), ...tokens(r.usage) };
+      return r.structured_output === undefined || r.structured_output === null ? parseJson(r.result ?? '', tokens(r.usage)) : { json: r.structured_output, ...tokens(r.usage) };
     },
   };
 }
@@ -128,7 +133,7 @@ function command(line: string): Organiser {
     complete: async ({ system, user, schema }) => {
       const prompt = `${system}\n\nAnswer with one JSON object that matches this schema, and nothing else:\n${JSON.stringify(schema)}\n\n${user}`;
       const out = await run(program!, args, prompt);
-      return { json: parseJson(out), inputTokens: Math.ceil(prompt.length / 4), outputTokens: Math.ceil(out.length / 4) };
+      return parseJson(out, { inputTokens: Math.ceil(prompt.length / 4), outputTokens: Math.ceil(out.length / 4) });
     },
   };
 }
@@ -148,9 +153,9 @@ function run(program: string, args: string[], stdin: string): Promise<string> {
   });
 }
 
-function parseJson(text: string): unknown {
+function parseJson(text: string, used: Used): Completion {
   // Models that ignore the schema option tend to wrap JSON in a code fence or a sentence.
-  try { return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch { throw new UnusableAnswer('The model did not answer with JSON.'); }
+  try { return { json: JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)), ...used }; } catch { throw new UnusableAnswer('The model did not answer with JSON.', used); }
 }
 
 async function post<T>(url: string, headers: Record<string, string>, body: object, shape: z.ZodType<T>): Promise<T> {
