@@ -64,13 +64,15 @@ const PAGES: Record<string, (page: Page) => Promise<void>> = {
     expect(JSON.stringify(await s.ask(mei, 'POST', '/search', { query: 'Kestrel leases' }))).toContain('Kestrel leases the cranes.');
   },
   map: async (page) => {
-    await page.getByLabel('Show links with').selectOption('1');
-    await page.locator('svg').getByText('Kestrel').waitFor();
     await page.getByLabel('Find').fill('Kestrel');
     await page.getByLabel(/How is it linked to/).fill('cranes');
     await button(page, 'Show').click();
     await text(page, '1 step');
     await text(page, 'Kestrel supplies the cranes.');
+    await page.goBack();
+    await page.getByLabel('Show links with').selectOption('1');
+    await page.waitForURL(/sources=1/);
+    await page.locator('svg text', { hasText: 'Kestrel' }).waitFor();
   },
   things: async (page) => {
     await page.getByRole('link', { name: 'Skylark' }).waitFor();
@@ -96,7 +98,7 @@ const PAGES: Record<string, (page: Page) => Promise<void>> = {
     expect((await s.ask<{ sources: { title: string }[] }>(mei, 'GET', '/sources')).sources.map((x) => x.title).sort()).toEqual(['Cranes', 'Quote 2']);
   },
   filters: async (page) => {
-    const mine = page.locator('form').first();
+    const mine = page.locator('main form').first();
     await mine.getByRole('button', { name: 'Add a rule' }).click();
     await mine.getByLabel('is from').fill('osprey.example');
     await mine.getByRole('button', { name: 'Save' }).click();
