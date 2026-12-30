@@ -109,6 +109,24 @@ it('a file it never finishes holds up none behind it, is tried less and less, an
   await brain.tend();
   expect((await open(bad.id)).source).toMatchObject({ waiting: null, unread: null });
 });
+it('a file it never finishes waits longer each time, also in a brain where nothing else is read', async () => {
+  const bad = await brain.feedFile('budget.ods', poison);
+  const waits: number[] = [];
+  for (let n = 0; n < 5; n++) {
+    await brain.tend();
+    const { rows: [r] } = await db.admin.query<{ minutes: number }>('select extract(epoch from reading_until - now())::float / 60 as minutes from sources where id = $1', [bad.id]);
+    waits.push(r!.minutes);
+    await later();
+  }
+  for (const [n, least] of [10, 60, 360, 2160, 2160].entries()) { expect(waits[n]).toBeGreaterThan(least * 0.99); expect(waits[n]).toBeLessThan(least * 1.51); }
+  expect((await open(bad.id)).source).toMatchObject({ waiting: 'reading' });
+});
+it('a file is to blame as well when the parser read one of another brain in between', async () => {
+  const bad = await brain.feedFile('budget.ods', poison);
+  const { brain: other } = await newBrain(db, { files: filesFrom(folder), parser: parserFor('right') });
+  for (let n = 0; n < 6; n++) { await other.feedFile(`other ${n}.png`, picture(`Other ${n}`)); await other.tend(); await brain.tend(); await later(); }
+  expect((await open(bad.id)).source).toMatchObject({ waiting: null, unread: expect.stringMatching(/did not finish it in 5 tries/) as string });
+});
 it('files are not to blame for a parser that is up and finishes nothing', async () => {
   const [one, two] = [await brain.feedFile('one.ods', poison), await brain.feedFile('two.ods', new Uint8Array([...poison, 1]))];
   for (let n = 0; n < 9; n++) { expect(await brain.tend()).toMatchObject({ read: 0, notRead: expect.stringContaining('The worker stopped.') as string }); await later(); }
