@@ -406,7 +406,8 @@ export class Brain {
     // Not organised here means another worker has this brain: it will look for skills when it is done.
     const skillsProposed = model && organised && options.skills !== false
       ? await seekSkills(this.db, this.id, model, this.me).catch((e: unknown) => { if (e instanceof LimitReached || e instanceof AccessError) return 0; throw e; }) : 0;
-    await this.db.admin.query(`update brains set tended_at = now()${failed ? '' : ', failures = 0, retry_at = null, last_error = null'} where id = $1`, [this.id]);
+    await this.db.admin.query(`update brains set tended_at = now()${failed ? '' : ', failures = 0, retry_at = null, last_error = $2'} where id = $1`, failed ? [this.id] : [this.id,
+      organised?.unusable ? `The model gave no usable answer for ${organised.unusable} of the documents. They can be searched, and what was known from an earlier version still stands.` : null]);
     if (failed) {
       if (!(failed instanceof LimitReached || failed instanceof AccessError)) await waitAfter(this.db, this.id, failed);
       throw failed;

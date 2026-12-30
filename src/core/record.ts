@@ -15,7 +15,7 @@ const MOST_THINGS = 40;
 const date = (s: string | null): Date | null => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) ? new Date(s) : null);
 
 /** Everything learned from these pieces is saved with "this was read", or not at all. */
-export async function save(sql: BrainSql, { context, pieces, answer }: Reading, links: Link[], round: Map<string, Held>): Promise<{ claims: Map<string, Held>; added: number; entities: number; dropped: number }> {
+export async function save(sql: BrainSql, { context, pieces, answer }: Reading, links: Link[], round: Map<string, Held>, unusable: ReadonlySet<SourceId> = new Set()): Promise<{ claims: Map<string, Held>; added: number; entities: number; dropped: number }> {
   const ids = pieces.map((p) => p.source.id);
   // If someone erased or replaced a source while the model was reading, its answer may repeat it. Drop the answer; the rest is read again.
   const still = await sql.query<Pick<SourceRow, 'id' | 'at' | 'dated_by'>>('select id, at, dated_by from sources where brain_id = $1 and id = any($2::text[]) and organised_at is null and replaced_by is null and not to_read for update', [sql.brainId, ids]);
@@ -101,7 +101,8 @@ export async function save(sql: BrainSql, { context, pieces, answer }: Reading, 
   for (const p of pieces.filter((x) => !x.last)) await sql.query('update sources set read_to = $3 where brain_id = $1 and id = $2', [sql.brainId, p.source.id, p.to]);
   for (const p of pieces.filter((x) => x.last)) {
     await sql.query('update sources set organised_at = now() where brain_id = $1 and id = $2', [sql.brainId, p.source.id]);
-    if (p.source.version > 1) await retireUnrepeated(sql, p.source);
+    // No answer says nothing of what the new version left out.
+    if (p.source.version > 1 && !unusable.has(p.source.id)) await retireUnrepeated(sql, p.source);
   }
   await noteTerms(sql, context, answer);
   await expire(sql);

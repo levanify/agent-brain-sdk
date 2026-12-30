@@ -45,8 +45,8 @@ const Links = z.object({ links: z.array(z.object({ new: z.string(), old: z.strin
 const LINKS_SCHEMA = schemaFor(Links);
 
 /** One worker's hold on one brain. */
-interface Turn { brainId: string; lease: string; domains: string[] }
-export interface OrganiseResult { sources: number; claims: number; entities: number; calls: number; /** Claims of the model that did not pass: no such quote, or about nothing it had listed. */ dropped: number }
+interface Turn { brainId: string; lease: string; domains: string[]; /** These had no usable answer in this run. */ unusable: Set<SourceId> }
+export interface OrganiseResult { sources: number; claims: number; entities: number; calls: number; /** Claims of the model that did not pass: no such quote, or about nothing it had listed. */ dropped: number; /** Sources the model gave no usable answer for. */ unusable: number }
 
 /** A model failed. The background leaves this brain alone for a while, longer each time, and says why. */
 export const waitAfter = (db: Db, brainId: string, why: unknown): Promise<unknown> => db.admin.query(
@@ -61,8 +61,8 @@ export class OrganiseWorker {
     const taken = await this.db.admin.query<{ domains: string[] }>(
       `update brains set lease = $2, lease_until = now() + make_interval(secs => $3) where id = $1 and (lease_until is null or lease_until < now()) returning domains`, [brainId, lease, LEASE_SECONDS]);
     if (!taken.rows[0]) return null;
-    const turn: Turn = { brainId, lease, domains: taken.rows[0].domains };
-    const done: OrganiseResult = { sources: 0, claims: 0, entities: 0, calls: 0, dropped: 0 };
+    const turn: Turn = { brainId, lease, domains: taken.rows[0].domains, unusable: new Set() };
+    const done: OrganiseResult = { sources: 0, claims: 0, entities: 0, calls: 0, dropped: 0, unusable: 0 };
     try {
       for (let sources = await this.next(brainId); sources.length; sources = await this.next(brainId)) {
         const groups = batches(sources).flatMap(split);
@@ -72,6 +72,7 @@ export class OrganiseWorker {
           await this.round(turn, groups.slice(i, i + this.atOnce), unread, done);
         }
       }
+      done.unusable = turn.unusable.size;
       await this.db.admin.query('update brains set lease_until = null, failures = 0, retry_at = null, last_error = null where id = $1 and lease = $2', [brainId, lease]);
     } catch (e) {
       // Whoever asked may not spend that much, or the server is stopping. That is no fault of the brain's, so it does not have to wait.
@@ -119,7 +120,7 @@ export class OrganiseWorker {
       oneByOne ||= unusable;
       for (const r of oneByOne ? await this.read(turn, first.pieces, done) : [first]) {
         await this.hold(turn);
-        const saved = await this.db.inBrain(turn.brainId, (sql) => save(sql, r, oneByOne || links.status === 'rejected' ? [] : links.value, held));
+        const saved = await this.db.inBrain(turn.brainId, (sql) => save(sql, r, oneByOne || links.status === 'rejected' ? [] : links.value, held, turn.unusable));
         for (const [ref, claim] of saved.claims) held.set(`${i}.${ref}`, claim);
         done.sources += r.pieces.filter((p) => p.last).length;
         done.claims += saved.added;
@@ -176,6 +177,7 @@ export class OrganiseWorker {
       }
       const halves = halved(pieces[0]!);
       if (halves) return [...await this.read(turn, [halves[0]], done), ...await this.read(turn, [halves[1]], done)];
+      turn.unusable.add(pieces[0]!.source.id);
       answer = { entities: [], claims: [], new_terms: [], written: [] };
     }
     return [{ context, pieces, answer }];
