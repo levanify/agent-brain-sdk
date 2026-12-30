@@ -69,7 +69,7 @@ const STOP = new Set(('a about above after again all also am an and any are as a
   + 'where which while who whom why will with would yes yet you your yours thanks thank hi hello hey make need help tell know').split(' '));
 
 const WORD = /[\p{L}\p{N}_]+/gu;
-const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}]/u;
+export const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}]/u;
 const CJK_RUN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}]+|[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}]+/gu;
 
 export interface Token { word: string; start: number; end: number }
