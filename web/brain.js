@@ -174,7 +174,14 @@ export function pagesOf(me, show) {
     },
 
     async feeding() {
-      const [{ rules }, { gaps }] = await Promise.all([api('GET', '/rules'), api('GET', '/gaps')]);
+      // What the buttons here change is drawn again by itself: beside it somebody may be writing.
+      const [rulesNow, gapsNow] = [h('ul.list'), h('div')];
+      const fill = async () => {
+        const [{ rules }, { gaps }] = await Promise.all([api('GET', '/rules'), api('GET', '/gaps')]);
+        rulesNow.replaceChildren(...rules.map((r) => h('li', h('div.apart', h('strong', r.name), (r.owner === me.me.id || may('owner')) && h('button.quiet', { onclick: doing(async () => { await api('DELETE', `/rules/${r.id}`); toast('Rule removed.'); await fill(); }) }, 'Remove')), h('p', r.instructions), h('div.soft.small', `${r.ownerName ? `${r.ownerName}, ` : ''}${r.schedule}, last finished ${r.lastRunAt ? day(r.lastRunAt) : 'never'}`))));
+        gapsNow.replaceChildren(gaps.length ? h('ul.list', gaps.map((g) => h('li.apart', h('span', g.question, g.times > 1 && h('span.soft', `, ${g.times} times`)), may('editor') && h('button.quiet', { onclick: doing(async () => { await api('DELETE', `/gaps/${g.id}`); await fill(); }) }, 'Dismiss')))) : h('p.soft', 'No open questions.'));
+      };
+      await fill();
       const done = h('ul.list');
       const outside = h('input', { type: 'checkbox' });
       const send = async (files) => {
@@ -190,16 +197,19 @@ export function pagesOf(me, show) {
         h('input', { type: 'file', multiple: true, onchange: (e) => { take([...e.target.files]); e.target.value = ''; } }), h('strong', 'Drop files here, or choose them'), h('div.soft.small', 'Any file: emails with what is attached to them, PDF, scans, pictures, Word, Excel, PowerPoint, archives'));
       const note = h('form.stack', { onsubmit: doing(async () => { const v = Object.fromEntries(new FormData(note)); await api('POST', '/feed', { key: `note:${crypto.randomUUID?.() ?? Date.now()}`, kind: 'note', title: v.title, text: v.text, author: me.me.name }); toast('Added.'); note.reset(); }) },
         h('label', 'Title', h('input', { name: 'title', required: true, maxlength: 300, placeholder: 'Coffee with Priya' })), h('label', 'What happened', h('textarea', { name: 'text', required: true })), h('button.go', 'Add the note'));
-      const rule = h('form.stack', { onsubmit: doing(async () => { await api('POST', '/rules', Object.fromEntries(new FormData(rule))); toast('Rule added.'); show(); }) },
+      const rule = h('form.stack', { onsubmit: doing(async () => { await api('POST', '/rules', Object.fromEntries(new FormData(rule))); toast('Rule added.'); rule.reset(); await fill(); }) },
         h('label', 'Name', h('input', { name: 'name', required: true, maxlength: 100, placeholder: 'Vendor mail' })),
         h('label', 'What your agent should bring, and leave out', h('textarea', { name: 'instructions', required: true, maxlength: 4000, placeholder: 'Emails and meeting notes about robotics vendors we are talking to. Leave out invoices and anything about individuals’ performance.' })),
         h('label', 'When', h('input', { name: 'schedule', value: 'every weekday morning', maxlength: 100 })), h('button.go', 'Add the rule'));
-      return [top('Feeding', 'The brain learns only what people bring to it, and everyone it is shared with can read what you bring.', me.pending > 0 && (me.model.organiser || me.model.labeller) && may('editor') && h('button', { onclick: doing(async () => { toast('Reading. This can take a few minutes.'); const r = await api('POST', '/tend'); toast([r.labelled && `Labelled ${plural(r.labelled.sources, 'source')}.`, r.organised && `Took ${plural(r.organised.claims, 'fact')} from ${plural(r.organised.sources, 'source')}.`].filter(Boolean).join(' ') || 'Nothing was done: it is already being done, or no model is set.'); show(); }) }, `Read ${me.pending} now`)),
+      const read = h('button', { onclick: doing(async () => { toast('Reading. This can take a few minutes.'); const r = await api('POST', '/tend'); toast([r.labelled && `Labelled ${plural(r.labelled.sources, 'source')}.`, r.organised && `Took ${plural(r.organised.claims, 'fact')} from ${plural(r.organised.sources, 'source')}.`].filter(Boolean).join(' ') || 'Nothing was done: it is already being done, or no model is set.');
+        const { pending } = await api('GET', '/overview');
+        read.textContent = `Read ${pending} now`; read.hidden = !pending; }) }, `Read ${me.pending} now`);
+      return [top('Feeding', 'The brain learns only what people bring to it, and everyone it is shared with can read what you bring.', me.pending > 0 && (me.model.organiser || me.model.labeller) && may('editor') && read),
         may('editor') && h('div.two', h('section', drop, h('label.small', outside, ' Written by someone outside the team'), done), h('section', h('h2', 'Write a note'), note)),
         h('div.two', h('section', h('h2', 'Rules'), h('p.soft', 'Your own agent follows your rules with your own mailbox and files. Ask it to “feed the brain”, or schedule that.'),
-          h('ul.list', rules.map((r) => h('li', h('div.apart', h('strong', r.name), (r.owner === me.me.id || may('owner')) && h('button.quiet', { onclick: doing(async () => { await api('DELETE', `/rules/${r.id}`); toast('Rule removed.'); show(); }) }, 'Remove')), h('p', r.instructions), h('div.soft.small', `${r.ownerName ? `${r.ownerName}, ` : ''}${r.schedule}, last finished ${r.lastRunAt ? day(r.lastRunAt) : 'never'}`)))),
+          rulesNow,
           may('editor') && h('details', h('summary', 'Add a rule'), rule)),
-        h('section', h('h2', 'It could not answer'), gaps.length ? h('ul.list', gaps.map((g) => h('li.apart', h('span', g.question, g.times > 1 && h('span.soft', `, ${g.times} times`)), may('editor') && h('button.quiet', { onclick: doing(async () => { await api('DELETE', `/gaps/${g.id}`); show(); }) }, 'Dismiss')))) : h('p.soft', 'No open questions.')))];
+        h('section', h('h2', 'It could not answer'), gapsNow))];
     },
 
     async review() {

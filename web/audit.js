@@ -102,7 +102,7 @@ const LOOKS = [
   ['external', 'was written by', [['true', 'someone outside'], ['false', 'one of us']]], ['olderThanDays', 'is older than, in days', NUMBER, '365'], ['largerThanMb', 'is larger than, in MB', NUMBER, '20'],
 ];
 
-export async function filters({ may, api, show }) {
+export async function filters({ may, api }) {
   const { brain, mine } = await api('GET', '/policies');
   return [top('What may come in', 'Rules decide first, in order, and the first that fits wins. What no rule fits is taken. Then, if you wrote a filter in your own words, a model looks at each email that is left.'),
     may('editor') && h('section', h('h2', 'For what I bring'), h('p.soft', 'These come before the rules of the brain, except its fixed ones. Your own words replace those of the brain.'), editor('mine', mine)),
@@ -115,7 +115,7 @@ export async function filters({ may, api, show }) {
     const text = (name, label, hint, placeholder) => h('label', label, h('span.soft.small', ` ${hint}`), h('textarea', { name, maxlength: 4000, placeholder, value: policy[name] }));
     const form = h('form.stack.sheet', { onsubmit: doing(async () => {
       await api('PUT', `/policies/${whose}`, { filters: [...rows.children].map((li) => li.read()), screen: form.elements.screen.value, extract: form.elements.extract.value });
-      toast('Saved. It holds for what is fed from now on.'); show();
+      toast('Saved. It holds for what is fed from now on.');
     }) }, h('fieldset.stack', { disabled: !open },
       rows, h('button', { type: 'button', onclick: () => add() }, 'Add a rule'),
       text('screen', 'Which emails to keep', '(a model reads this for each email)', 'Keep what is about vendors, contracts and decisions. Leave out newsletters, private matters and anything about pay.'),

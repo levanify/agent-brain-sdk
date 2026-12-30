@@ -154,7 +154,11 @@ it('has every page of a brain in the table', () => visit(mei, '#/', async (page)
 }));
 it.each(Object.keys(PAGES))('page "%s" shows what it is for, and its buttons work', (name) => visit(mei, here(ID[name] ? `${name}/${ID[name]}` : name), PAGES[name]!));
 
-it('keeps what was typed when something beside it is pressed', () => visit(mei, here('feeding'), async (page) => {
+it('keeps what was typed when something beside it is pressed', async () => {
+  await s.ask(mei, 'POST', '/feed', { key: 'gate', title: 'Gate', text: 'The gate opens at nine.' });
+  await visit(mei, here('feeding'), typing);
+});
+async function typing(page: Page) {
   const typed = async () => [await page.getByLabel('Title').inputValue(), await page.getByLabel('What happened').inputValue()];
   await page.getByLabel('Title').fill('Coffee');
   await page.getByLabel('What happened').fill('The price will rise in June.');
@@ -167,7 +171,8 @@ it('keeps what was typed when something beside it is pressed', () => visit(mei, 
   await text(page, 'Vendor mail');
   await button(page, 'Remove').first().click();
   await said(page, 'Rule removed.');
-  if (await button(page, /^Read \d+ now/).count()) { await button(page, /^Read \d+ now/).click(); await page.locator('#toast').getByText(/Nothing was done|Took|Labelled/).waitFor(); }
+  await button(page, 'Read 1 now').click();
+  await button(page, 'Read 1 now').waitFor({ state: 'hidden' });
   expect(await typed()).toEqual(['Coffee', 'The price will rise in June.']);
   expect(await page.getByLabel(/What your agent should bring/).inputValue()).toBe('');
   // Two forms on one page: what one saves leaves the other as it is.
@@ -179,7 +184,7 @@ it('keeps what was typed when something beside it is pressed', () => visit(mei, 
   await said(page, 'Saved.');
   await page.waitForLoadState('networkidle');
   expect([await keep.nth(0).inputValue(), await keep.nth(1).inputValue()]).toEqual(['Only contracts.', 'Nothing about pay.']);
-}));
+}
 
 it('makes a brain, and shows how to connect an agent to it', () => visit(sofia, '#/', async (page) => {
   await page.getByLabel('Name').fill('Sofia keeps this');
