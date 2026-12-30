@@ -118,7 +118,6 @@
         "evals/**"
       ],
       "rules": {
-        "typescript/no-explicit-any": "off",
         "typescript/restrict-template-expressions": "off",
         "typescript/no-base-to-string": "off"
       }

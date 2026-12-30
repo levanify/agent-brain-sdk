@@ -8,15 +8,15 @@ import { newBrain, testDb } from './helpers.js';
 /** A stand-in for the providers: records what was asked and answers in their format. */
 let server: Server;
 let base = '';
-let reply: (path: string, body: Record<string, any>) => unknown = () => ({});
-const asked: { path: string; headers: Record<string, unknown>; body: Record<string, any> }[] = [];
+let reply: (path: string, body: Record<string, unknown>) => unknown = () => ({});
+const asked: { path: string; headers: Record<string, unknown>; body: Record<string, unknown> }[] = [];
 let db: Db;
 beforeAll(async () => {
   db = await testDb();
   server = createServer((req, res) => void (async () => {
     let raw = '';
     for await (const part of req) raw += part;
-    const body = JSON.parse(raw) as Record<string, any>;
+    const body = JSON.parse(raw) as Record<string, unknown>;
     asked.push({ path: req.url!, headers: req.headers, body });
     res.setHeader('content-type', 'application/json').end(JSON.stringify(reply(req.url!, body)));
   })()).listen(0, '127.0.0.1');
