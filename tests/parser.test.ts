@@ -22,6 +22,8 @@ class Service {
   key = 'right';
   /** What its worker does not survive takes the whole service down. */
   fragile = false;
+  /** What it could not finish it can now. */
+  healed = false;
   sent: string[] = [];
   private texts = new Map<string, string | null>();
   fetch: typeof fetch = async (input, init) => {
@@ -35,7 +37,7 @@ class Service {
     const file = form.get('files') as File;
     const text = await file.text();
     const task = `t${this.sent.push(file.name)}`;
-    if (text.includes('POISON')) {
+    if (text.includes('POISON') && !this.healed) {
       if (this.fragile) this.up = false;
       return Response.json({ task_id: task, task_status: 'failure', error_message: 'The worker stopped.' });
     }
@@ -57,9 +59,11 @@ const scan = (text: string) => new Uint8Array([0x49, 0x49, 0x2a, 0x00, ...strToU
 const poison = new Uint8Array([0x50, 0x4b, 0x03, 0x04, ...strToU8('POISON')]);
 const open = async (id: string | null) => await brain.open(id!) as Opened & { kind: 'source' };
 const finds = async (query: string) => (await brain.search({ query })).passages.map((p) => p.title);
+/** The parser reads something else in between, so it is not the parser. */
+const works = async (n: number) => { await brain.feedFile(`works ${n}.png`, picture(`Other ${n}`)); return brain.tend(); };
 /** The wait before the next try is over. */
-const later = () => db.admin.query(`update sources set reading_until = now() - interval '1 second' where brain_id = $1 and reading_until is not null`, [brain.caller.brain.id]);
-const isDue = async () => (await due(db)).some((b) => b.id === brain.caller.brain.id);
+const later = () => db.admin.query(`update sources set reading_until = case when reading_until is not null then now() - interval '1 second' end, fed_at = fed_at - interval '1 hour' where brain_id = $1`, [brain.caller.brain.id]);
+const isDue = async () => (await due(db, { facts: false, labels: false })).some((b) => b.id === brain.caller.brain.id);
 
 it('a service that is down is not waited for, and holds up nothing else', async () => {
   service.up = false;
@@ -81,21 +85,58 @@ it('a key that is refused is told as something to change, and with the right one
   expect(await finds('permit')).toEqual(['scan.png']);
 });
 it('a file it never finishes holds up none behind it, is tried less and less, and is then given up', async () => {
+  brain = new Brain(db, { organiser: null, embedder: null, files: filesFrom(folder), parser: parserFor('right') }, brain.caller);
   const bad = await brain.feedFile('budget.ods', poison);
   for (let n = 0; n < 9; n++) await brain.feedFile(`scan ${n}.png`, picture(`Permit number ${n}`));
   expect(await brain.tend()).toMatchObject({ read: 9, notRead: expect.stringContaining('The worker stopped.') as string });
   expect((await open(bad.id)).source).toMatchObject({ waiting: 'reading' });
   const sent = service.sent.length;
-  await db.admin.query(`update sources set fed_at = now() - interval '1 hour', labelled_at = now(), organised_at = case when to_read then null else now() end where brain_id = $1`, [brain.caller.brain.id]);
   expect(await isDue()).toBe(false);
   expect(await brain.tend()).toMatchObject({ read: 0, notRead: null });
   expect(service.sent).toHaveLength(sent);
-  for (let n = 2; n <= 5; n++) { await later(); expect(await isDue()).toBe(true); await brain.tend(); }
+  for (let n = 1; n <= 5; n++) { await later(); expect(await isDue()).toBe(true); await works(n); }
   expect((await open(bad.id)).source).toMatchObject({ waiting: null, unread: expect.stringMatching(/did not finish it in 5 tries.*The worker stopped/) as string });
   const all = service.sent.length;
   await later(); await brain.tend();
   expect(service.sent).toHaveLength(all);
   expect((await brain.file(bad.id!)).bytes).toEqual(poison);
+  // Whoever feeds it again asks for another try.
+  service.healed = true;
+  expect(await brain.feedFile('budget.ods', poison)).toMatchObject({ status: 'unchanged', id: bad.id });
+  await brain.tend();
+  expect((await open(bad.id)).source).toMatchObject({ waiting: null, unread: null });
+});
+it('files are not to blame for a parser that is up and finishes nothing', async () => {
+  const [one, two] = [await brain.feedFile('one.ods', poison), await brain.feedFile('two.ods', new Uint8Array([...poison, 1]))];
+  for (let n = 0; n < 9; n++) { expect(await brain.tend()).toMatchObject({ read: 0, notRead: expect.stringContaining('The worker stopped.') as string }); await later(); }
+  service.healed = true;
+  expect(await brain.tend()).toMatchObject({ read: 2, notRead: null });
+  expect([(await open(one.id)).source.unread, (await open(two.id)).source.unread]).toEqual([null, null]);
+});
+it('an original that the store does not give holds up nothing, waits, and can be fed again', async () => {
+  const store = filesFrom(folder);
+  let fault: 'refused' | 'missing' | null = null;
+  let bad = '';
+  const patchy = { ...store, name: store.name, put: store.put.bind(store), remove: store.remove.bind(store), removeAll: store.removeAll.bind(store),
+    get: async (key: string) => { if (!key.endsWith(bad) || !fault) return store.get(key); if (fault === 'refused') throw new Error('403 AccessDenied'); return null; } };
+  brain = new Brain(db, { organiser: null, embedder: null, files: patchy, parser: parserFor('right') }, brain.caller);
+  const r = await brain.feedFile('scan.png', picture('Permit PX-7731'));
+  bad = r.id!;
+  for (let n = 0; n < 9; n++) await brain.feedFile(`scan ${n}.png`, picture(`Number ${n}`));
+  fault = 'refused';
+  expect(await brain.tend()).toMatchObject({ read: 9, notRead: expect.stringContaining('403 AccessDenied') as string });
+  expect((await open(r.id)).source).toMatchObject({ waiting: 'reading' });
+  // The folder is not mounted for a while.
+  fault = 'missing'; await later();
+  expect(await brain.tend()).toMatchObject({ notRead: expect.stringContaining('missing from the store') as string });
+  expect((await open(r.id)).source).toMatchObject({ waiting: 'reading' });
+  for (let n = 1; n <= 5; n++) { await later(); await works(n); }
+  expect((await open(r.id)).source).toMatchObject({ waiting: null, unread: 'The original file is missing from the store.' });
+  // It is really gone. Whoever has the file feeds it again.
+  fault = null; await store.remove(`${brain.caller.brain.id}/${bad}`);
+  expect(await brain.feedFile('scan.png', picture('Permit PX-7731'))).toMatchObject({ status: 'unchanged' });
+  await brain.tend();
+  expect(await finds('permit PX-7731')).toEqual(['scan.png']);
 });
 it('a file is not to blame for a service that goes down', async () => {
   service.fragile = true;
