@@ -67,3 +67,8 @@ it('a claim is trusted as far as what is left of its sources', async () => {
   await brain.erase(outside.id!, { linked: false });
   expect(await trust()).toEqual(['external']);
 });
+it('an export holds every thing, however many there are', async () => {
+  const { brain } = await newBrain(db);
+  await db.inBrain(brain.caller.brain.id, (sql) => sql.query(`insert into entities (brain_id, id, type, name) select $1, 'e_' || lpad(to_hex(i), 16, '0'), 'topic', 'Thing ' || i from generate_series(1, 1005) i`, [sql.brainId]));
+  expect(new Set((await brain.export()).map((f) => f.path)).size).toBe(1005);
+}, 60_000);

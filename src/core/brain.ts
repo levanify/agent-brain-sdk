@@ -422,7 +422,13 @@ export class Brain {
   async export(): Promise<{ path: string; text: string }[]> {
     const now = new Date();
     const files: { path: string; text: string }[] = [];
-    for (const e of await this.entities({ limit: 1000 })) files.push({ path: exportPath(e), text: exportPage(e, await this.in((sql) => claimsAbout(sql, e.id)), now) });
+    const all: Entity[] = [];
+    for (let more = true; more;) {
+      const { total, entities } = await this.directory({ limit: 1000, offset: all.length });
+      all.push(...entities);
+      more = entities.length > 0 && all.length < total;
+    }
+    for (const e of all) files.push({ path: exportPath(e), text: exportPage(e, await this.in((sql) => claimsAbout(sql, e.id)), now) });
     return files;
   }
 }
