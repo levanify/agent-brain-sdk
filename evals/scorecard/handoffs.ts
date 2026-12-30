@@ -49,7 +49,7 @@ export async function lifecycle(db: Db) {
   const input = { key: 'rota', title: 'Dispatch', text: 'Copperfinch handles dispatch.' };
   const old = await a.feed(input);
   assert.ok(old.id);
-  assert.deepEqual(await a.feed(input), { status: 'unchanged', id: old.id });
+  assert.deepEqual(await a.feed(input), { status: 'unchanged', id: old.id, key: input.key });
   assert.ok((await visible(a, 'Copperfinch')).includes(old.id));
   assert.deepEqual(await visible(b, 'Copperfinch'), []);
   await assert.rejects(b.open(old.id), missing);
