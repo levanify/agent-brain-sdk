@@ -82,11 +82,12 @@ const isErased = async (sql: BrainSql, key: string): Promise<boolean> => (await 
   // A forwarded estimate can come from outside even when the envelope came from the team.
   const external = input.external || input.kind === 'web';
   const hash = text ? sha(text) : `file:${ctx.file?.hash ?? sha(input.key)}`;
-  // The same file from two places is one source. Two emails never are: "Approved." may come from two people.
+  // The same file from two places of one person is one source, and so is one that several mails bring. Of two people
+  // each has their own, or one would lose it when the other changes theirs. Two emails never are: "Approved." may come from two people.
   const same = (await sql.query<{ id: SourceId; key: string; to_screen: boolean }>(
     `select id, key, to_screen from sources where brain_id = $1 and replaced_by is null
         and (not $7 or trust = ${TRUST.external}) and metadata = $6::jsonb
-        and (key = $3 or (kind <> 'email' and not $8 and $6::jsonb = '{}' and not exists (
+        and (key = $3 or (kind <> 'email' and not $8 and $6::jsonb = '{}' and (fed_by is not distinct from $13 or ($14 and key like 'attachment:%')) and not exists (
           select 1 from sources other where other.brain_id = $1 and other.key = $3 and other.replaced_by is null
         )))
         and (not $8 or (kind = 'email' and title = $4
@@ -96,7 +97,7 @@ const isErased = async (sql: BrainSql, key: string): Promise<boolean> => (await 
           or ($5::text is not null and file_hash = $5 and not (key like 'mail:%' and $3 like 'mail:%')))
       order by (key = $3) desc limit 1`,
     [sql.brainId, hash, input.key, title, ctx.file?.hash ?? null, metadata, external, input.kind === 'email',
-      input.author ? author : null, raw.to ? to : null, raw.cc ? cc : null, input.at ?? null])).rows[0];
+      input.author ? author : null, raw.to ? to : null, raw.cc ? cc : null, input.at ?? null, ctx.memberId, Boolean(carrier)])).rows[0];
   if (same) {
     // Only here because of the mails that bring it: then this one is another that does.
     await attach(same.id, (await sql.query('select 1 from attachments where brain_id = $1 and child_id = $2 and brought limit 1', [sql.brainId, same.id])).count > 0);
