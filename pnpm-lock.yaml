@@ -12,8 +12,8 @@ importers:
         specifier: file:vendor/agent-access-client-0.3.0.tgz
         version: file:vendor/agent-access-client-0.3.0.tgz
       '@agent-doc-parser/client':
-        specifier: file:vendor/agent-doc-parser-client-0.2.0.tgz
-        version: file:vendor/agent-doc-parser-client-0.2.0.tgz
+        specifier: file:vendor/agent-doc-parser-client-0.3.0.tgz
+        version: file:vendor/agent-doc-parser-client-0.3.0.tgz
       '@agent-kit/product':
         specifier: file:vendor/agent-kit-product-0.1.0.tgz
         version: file:vendor/agent-kit-product-0.1.0.tgz
@@ -112,9 +112,9 @@ packages:
     resolution: {integrity: sha512-Xor2sOpqP5U8G4ktre7O9HY5OtNFNIf7FwYPcTjmUzS3sUIuz2QjXYUFZnt65m08ntT9LXGb3waNzUpXSc702Q==, tarball: file:vendor/agent-access-client-0.3.0.tgz}
     version: 0.3.0
 
-  '@agent-doc-parser/client@file:vendor/agent-doc-parser-client-0.2.0.tgz':
-    resolution: {integrity: sha512-NCSFUuqjlkSQ3Q4IJY/lg++rrExh+dBO/kB66qw6OMlxhEvNdT9qpMU34XxcD6NUgI5aDqYE1Lky1Lam5Cw9qQ==, tarball: file:vendor/agent-doc-parser-client-0.2.0.tgz}
-    version: 0.2.0
+  '@agent-doc-parser/client@file:vendor/agent-doc-parser-client-0.3.0.tgz':
+    resolution: {integrity: sha512-IqDWjSZnQeufWWnsmULDn1Ll10a/ySIG7LkDrs/XXN2IG166jGxc5PoUkwrJDCZjz1FY1GXCFM0kX973nCWZ1A==, tarball: file:vendor/agent-doc-parser-client-0.3.0.tgz}
+    version: 0.3.0
 
   '@agent-kit/product@file:vendor/agent-kit-product-0.1.0.tgz':
     resolution: {integrity: sha512-mnRGNPwuzedii6IGDYcBWswqmis62+ZObtmwU7PXQnNNGnpwhzD+tFruVyLNtGaFGC+9eXjoL8bXnPRKJMEq8A==, tarball: file:vendor/agent-kit-product-0.1.0.tgz}
@@ -1445,7 +1445,7 @@ snapshots:
 
   '@agent-access/client@file:vendor/agent-access-client-0.3.0.tgz': {}
 
-  '@agent-doc-parser/client@file:vendor/agent-doc-parser-client-0.2.0.tgz': {}
+  '@agent-doc-parser/client@file:vendor/agent-doc-parser-client-0.3.0.tgz': {}
 
   '@agent-kit/product@file:vendor/agent-kit-product-0.1.0.tgz': {}
 
