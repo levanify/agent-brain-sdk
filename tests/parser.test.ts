@@ -94,7 +94,10 @@ it('a file it never finishes holds up none behind it, is tried less and less, an
   expect(await isDue()).toBe(false);
   expect(await brain.tend()).toMatchObject({ read: 0, notRead: null });
   expect(service.sent).toHaveLength(sent);
-  for (let n = 1; n <= 5; n++) { await works(n); await later(); expect(await isDue()).toBe(true); await brain.tend(); }
+  // The first try counts if one of those read at the same time was done before it failed.
+  let more = 0;
+  while ((await open(bad.id)).source.waiting && more < 9) { await works(++more); await later(); expect(await isDue()).toBe(true); await brain.tend(); }
+  expect([4, 5]).toContain(more);
   expect((await open(bad.id)).source).toMatchObject({ waiting: null, unread: expect.stringMatching(/did not finish it in 5 tries.*The worker stopped/) as string });
   const all = service.sent.length;
   await later(); await brain.tend();
