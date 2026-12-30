@@ -17,6 +17,8 @@ afterAll(() => db.close());
 
 interface Asked { path?: string; body?: unknown; headers?: Record<string, string> }
 interface Endpoint {
+  /** What Agent Access calls it when an agent did it: as the tool that does the same, if there is one. Null where no agent gets that far. */
+  told: string | null;
   /** The least role that may. */
   needs: Role;
   /** Never for an agent, whoever it works for. */
@@ -31,6 +33,7 @@ interface Endpoint {
   /** What the same request comes to a second time. By default the same, and nothing more changes. */
   again?: number | 'more';
 }
+const TRACE = '0b9b6a3e-6a53-4a0e-9d8e-0123456789ab';
 const ok = { ok: true };
 const has = (...parts: object[]) => expect.arrayContaining(parts.map((p) => expect.objectContaining(p) as object)) as object[];
 const titles = async (s: Stock) => (await s.ask<{ sources: { title: string }[] }>(mei, 'GET', '/sources')).sources.map((x) => x.title).sort();
@@ -38,70 +41,70 @@ const NOTE = { key: 'gate', kind: 'note', title: 'Gate', text: 'The gate opens a
 
 /** All that stand under one brain: `/v1/brains/:brain` comes before each path. */
 const ENDPOINTS: Record<string, Endpoint> = {
-  'PATCH /': { needs: 'owner', ask: () => ({ body: { name: 'Renamed', domains: ['kestrel.example'] } }), says: () => ok,
+  'PATCH /': { told: 'update', needs: 'owner', ask: () => ({ body: { name: 'Renamed', domains: ['kestrel.example'] } }), says: () => ok,
     leaves: async (s) => expect(await s.ask(mei, 'GET', '/overview')).toMatchObject({ brain: { name: 'Renamed', purpose: 'Suppliers', domains: ['kestrel.example'] } }) },
-  'POST /switches': { needs: 'owner', ask: () => ({ body: { facts: false, labels: true } }), says: () => ok, again: 'more',
+  'POST /switches': { told: 'turn', needs: 'owner', ask: () => ({ body: { facts: false, labels: true } }), says: () => ok, again: 'more',
     leaves: async (s) => expect(await s.ask(mei, 'GET', '/overview')).toMatchObject({ on: { facts: false, labels: true } }) },
-  'DELETE /': { needs: 'owner', ask: () => ({}), says: () => ok, again: 404, leaves: async (s) => expect(await s.holds()).toEqual([]) },
-  'GET /sharing': { needs: 'viewer', person: true, ask: () => ({}), says: () => ({ shares: has({ role: 'owner' }) }) },
-  'POST /sharing': { needs: 'owner', ask: () => ({ body: { principal: zed.in(acme), role: 'viewer' } }), says: () => ({}),
+  'DELETE /': { told: 'delete', needs: 'owner', ask: () => ({}), says: () => ok, again: 404, leaves: async (s) => expect(await s.holds()).toEqual([]) },
+  'GET /sharing': { told: null, needs: 'viewer', person: true, ask: () => ({}), says: () => ({ shares: has({ role: 'owner' }) }) },
+  'POST /sharing': { told: null, needs: 'owner', ask: () => ({ body: { principal: zed.in(acme), role: 'viewer' } }), says: () => ({}),
     leaves: async (s) => expect((await send('GET', s.at('/overview'), as(zed))).status).toBe(200) },
-  'DELETE /sharing': { needs: 'owner', ask: () => ({ body: { principal: sofia.in(acme) } }), says: () => ({}),
+  'DELETE /sharing': { told: null, needs: 'owner', ask: () => ({ body: { principal: sofia.in(acme) } }), says: () => ({}),
     leaves: async (s) => expect((await send('GET', s.at('/overview'), as(sofia))).status).toBe(404) },
-  'GET /overview': { needs: 'viewer', ask: () => ({}), says: (s) => ({ brain: { id: s.id, name: 'Stock' }, on: { facts: true, labels: false } }) },
-  'POST /search': { needs: 'viewer', ask: () => ({ body: { query: 'Kestrel supplies cranes' } }), says: (s) => ({ weak: false, claims: has({ id: s.ids.claim }), passages: has({ sourceId: s.ids.note }) }) },
-  'POST /every': { needs: 'viewer', ask: () => ({ body: { query: 'quote' } }), says: (s) => ({ total: 2, sources: has({ sourceId: s.ids.file }, { sourceId: s.ids.reply }) }) },
-  'POST /open': { needs: 'viewer', ask: (s) => ({ body: { ids: [s.ids.note, s.ids.file] } }), says: (s) => ({ kind: 'batch', items: [{ id: s.ids.note, status: 'read' }, { id: s.ids.file, status: 'read' }] }) },
-  'GET /open/:id': { needs: 'viewer', ask: (s) => ({ path: `/open/${s.ids.claim}` }), says: (s) => ({ kind: 'claim', claim: { id: s.ids.claim, text: 'Kestrel supplies the cranes.' } }) },
-  'GET /related': { needs: 'viewer', ask: () => ({ path: '/related?from=Kestrel&hops=1' }), says: (s) => ({ from: [{ id: s.ids.kestrel }], links: has({ claim: expect.objectContaining({ id: s.ids.claim }) as object }) }) },
-  'GET /entities': { needs: 'viewer', ask: () => ({ path: '/entities?type=organisation' }), says: () => ({ total: 2, entities: has({ name: 'Kestrel' }, { name: 'Skylark' }) }) },
-  'GET /graph': { needs: 'viewer', ask: () => ({ path: '/graph?sources=1' }), says: () => ({ nodes: has({ name: 'Kestrel' }), links: expect.any(Array) as unknown }) },
-  'GET /sources': { needs: 'viewer', ask: () => ({}), says: (s) => ({ sources: has({ id: s.ids.note, title: 'Cranes' }, { id: s.ids.file }) }) },
-  'GET /skills': { needs: 'viewer', ask: () => ({}), says: (s) => ({ skills: [{ id: s.ids.skill, name: 'check-a-crane' }] }) },
-  'GET /gaps': { needs: 'viewer', ask: () => ({}), says: (s) => ({ gaps: [{ id: s.ids.gap, question: 'zebra migration' }] }) },
-  'DELETE /gaps/:id': { needs: 'editor', ask: (s) => ({ path: `/gaps/${s.ids.gap}` }), says: () => ok, leaves: async (s) => expect(await s.ask(mei, 'GET', '/gaps')).toEqual({ gaps: [] }) },
-  'GET /terms': { needs: 'viewer', ask: () => ({}), says: () => ({ terms: has({ of: 'entity', name: 'person' }) }) },
-  'POST /terms': { needs: 'owner', ask: () => ({ body: { of: 'entity', name: 'vessel', about: 'A ship' } }), says: () => ok,
+  'GET /overview': { told: 'search', needs: 'viewer', ask: () => ({}), says: (s) => ({ brain: { id: s.id, name: 'Stock' }, on: { facts: true, labels: false } }) },
+  'POST /search': { told: 'search', needs: 'viewer', ask: () => ({ body: { query: 'Kestrel supplies cranes' } }), says: (s) => ({ weak: false, claims: has({ id: s.ids.claim }), passages: has({ sourceId: s.ids.note }) }) },
+  'POST /every': { told: 'search', needs: 'viewer', ask: () => ({ body: { query: 'quote' } }), says: (s) => ({ total: 2, sources: has({ sourceId: s.ids.file }, { sourceId: s.ids.reply }) }) },
+  'POST /open': { told: 'open', needs: 'viewer', ask: (s) => ({ body: { ids: [s.ids.note, s.ids.file] } }), says: (s) => ({ kind: 'batch', items: [{ id: s.ids.note, status: 'read' }, { id: s.ids.file, status: 'read' }] }) },
+  'GET /open/:id': { told: 'open', needs: 'viewer', ask: (s) => ({ path: `/open/${s.ids.claim}` }), says: (s) => ({ kind: 'claim', claim: { id: s.ids.claim, text: 'Kestrel supplies the cranes.' } }) },
+  'GET /related': { told: 'related', needs: 'viewer', ask: () => ({ path: '/related?from=Kestrel&hops=1' }), says: (s) => ({ from: [{ id: s.ids.kestrel }], links: has({ claim: expect.objectContaining({ id: s.ids.claim }) as object }) }) },
+  'GET /entities': { told: 'entities', needs: 'viewer', ask: () => ({ path: '/entities?type=organisation' }), says: () => ({ total: 2, entities: has({ name: 'Kestrel' }, { name: 'Skylark' }) }) },
+  'GET /graph': { told: 'entities', needs: 'viewer', ask: () => ({ path: '/graph?sources=1' }), says: () => ({ nodes: has({ name: 'Kestrel' }), links: expect.any(Array) as unknown }) },
+  'GET /sources': { told: 'search', needs: 'viewer', ask: () => ({}), says: (s) => ({ sources: has({ id: s.ids.note, title: 'Cranes' }, { id: s.ids.file }) }) },
+  'GET /skills': { told: 'open', needs: 'viewer', ask: () => ({}), says: (s) => ({ skills: [{ id: s.ids.skill, name: 'check-a-crane' }] }) },
+  'GET /gaps': { told: 'feeding_plan', needs: 'viewer', ask: () => ({}), says: (s) => ({ gaps: [{ id: s.ids.gap, question: 'zebra migration' }] }) },
+  'DELETE /gaps/:id': { told: 'close_gap', needs: 'editor', ask: (s) => ({ path: `/gaps/${s.ids.gap}` }), says: () => ok, leaves: async (s) => expect(await s.ask(mei, 'GET', '/gaps')).toEqual({ gaps: [] }) },
+  'GET /terms': { told: 'entities', needs: 'viewer', ask: () => ({}), says: () => ({ terms: has({ of: 'entity', name: 'person' }) }) },
+  'POST /terms': { told: 'add_term', needs: 'owner', ask: () => ({ body: { of: 'entity', name: 'vessel', about: 'A ship' } }), says: () => ok,
     leaves: async (s) => expect(await s.ask(mei, 'GET', '/terms')).toMatchObject({ terms: has({ name: 'vessel', status: 'active', origin: 'owner' }) }) },
-  'POST /relabel': { needs: 'owner', ask: async (s) => {
+  'POST /relabel': { told: 'relabel', needs: 'owner', ask: async (s) => {
     await db.admin.query('update brains set labels = true where id = $1', [s.id]);
     await db.admin.query('update sources set labelled_at = now() where brain_id = $1', [s.id]);
     return {};
   }, says: () => ({ sources: 3 }), again: 'more', leaves: async (s) => expect((await s.holds()).filter((r) => r.startsWith('sources') && r.includes('"labelled_at": null'))).toHaveLength(3) },
-  'POST /feed': { needs: 'editor', ask: () => ({ body: NOTE }), says: () => ({ status: 'added' }), leaves: async (s) => expect(await titles(s)).toContain('Gate') },
-  'POST /files': { needs: 'editor', ask: () => ({ path: '/files?name=9.eml', body: eml(9), headers: { 'X-Brain-Metadata': '{"quarter":3}' } }), says: () => ({ status: 'added', title: 'Quote 9' }),
+  'POST /feed': { told: 'feed', needs: 'editor', ask: () => ({ body: NOTE }), says: () => ({ status: 'added' }), leaves: async (s) => expect(await titles(s)).toContain('Gate') },
+  'POST /files': { told: 'feed', needs: 'editor', ask: () => ({ path: '/files?name=9.eml', body: eml(9), headers: { 'X-Brain-Metadata': '{"quarter":3}' } }), says: () => ({ status: 'added', title: 'Quote 9' }),
     leaves: async (s) => expect(await s.ask(mei, 'POST', '/every', { metadata: { quarter: 3 }, metadataOnly: true })).toMatchObject({ total: 1, sources: [{ title: 'Quote 9' }] }) },
-  'GET /sources/:id/file': { needs: 'viewer', ask: (s) => ({ path: `/sources/${s.ids.file}/file` }), says: () => ({ bytes: new TextDecoder().decode(eml(1)) }) },
-  'GET /sources/:id/linked': { needs: 'viewer', ask: (s) => ({ path: `/sources/${s.ids.file}/linked` }), says: (s) => ({ brought: [], around: [{ id: s.ids.reply }] }) },
-  'DELETE /sources/:id': { needs: 'editor', person: true, own: true, ask: (s) => ({ path: `/sources/${s.ids.file}` }), says: (s) => ({ sources: expect.arrayContaining([s.ids.file, s.ids.reply]) as unknown }), again: 404,
+  'GET /sources/:id/file': { told: 'open', needs: 'viewer', ask: (s) => ({ path: `/sources/${s.ids.file}/file` }), says: () => ({ bytes: new TextDecoder().decode(eml(1)) }) },
+  'GET /sources/:id/linked': { told: 'open', needs: 'viewer', ask: (s) => ({ path: `/sources/${s.ids.file}/linked` }), says: (s) => ({ brought: [], around: [{ id: s.ids.reply }] }) },
+  'DELETE /sources/:id': { told: 'erase', needs: 'editor', person: true, own: true, ask: (s) => ({ path: `/sources/${s.ids.file}` }), says: (s) => ({ sources: expect.arrayContaining([s.ids.file, s.ids.reply]) as unknown }), again: 404,
     leaves: async (s) => { expect(await titles(s)).toEqual(['Cranes']); expect((await s.holds()).join('\n')).not.toMatch(/9,000|Quote 1/); } },
-  'DELETE /claims/:id': { needs: 'editor', person: true, own: true, ask: (s) => ({ path: `/claims/${s.ids.claim}` }), says: () => ok, again: 404,
+  'DELETE /claims/:id': { told: 'remove_claim', needs: 'editor', person: true, own: true, ask: (s) => ({ path: `/claims/${s.ids.claim}` }), says: () => ok, again: 404,
     leaves: async (s) => expect((await send('GET', s.at(`/open/${s.ids.claim}`), as(mei))).status).toBe(404) },
-  'GET /look': { needs: 'viewer', ask: () => ({ path: '/look?show=emails' }), says: () => ({ total: 2, sources: has({ title: 'Quote 1', fedByName: 'Arjun' }) }) },
-  'GET /policies': { needs: 'viewer', ask: () => ({}), says: () => ({ brain: { filters: [] }, mine: { screen: '' } }) },
-  'PUT /policies/:whose': { needs: 'editor', person: true, ask: () => ({ path: '/policies/mine', body: { filters: [{ do: 'leave_out', from: ['osprey.example'] }] } }), says: () => ok, again: 'more',
+  'GET /look': { told: 'search', needs: 'viewer', ask: () => ({ path: '/look?show=emails' }), says: () => ({ total: 2, sources: has({ title: 'Quote 1', fedByName: 'Arjun' }) }) },
+  'GET /policies': { told: 'policies', needs: 'viewer', ask: () => ({}), says: () => ({ brain: { filters: [] }, mine: { screen: '' } }) },
+  'PUT /policies/:whose': { told: 'set_policy', needs: 'editor', person: true, ask: () => ({ path: '/policies/mine', body: { filters: [{ do: 'leave_out', from: ['osprey.example'] }] } }), says: () => ok, again: 'more',
     leaves: async (s) => expect((await s.holds()).filter((r) => r.startsWith('policies') && r.includes('osprey.example'))).toHaveLength(1) },
-  'POST /allow': { needs: 'editor', person: true, own: true, ask: (s) => ({ body: { key: s.leftOut } }), says: () => ok,
+  'POST /allow': { told: 'allow', needs: 'editor', person: true, own: true, ask: (s) => ({ body: { key: s.leftOut } }), says: () => ok,
     leaves: async (s) => expect(await s.ask(arjun, 'POST', '/files?name=3.eml', eml(3, '', 'win@spam.example'))).toMatchObject({ status: 'added' }) },
-  'POST /claims/:id/correct': { needs: 'editor', ask: (s) => ({ path: `/claims/${s.ids.claim}/correct`, body: { text: 'Kestrel leases the cranes.', why: 'The contract says so.' } }), says: () => ({ claimId: expect.stringMatching(/^c_/) as unknown }), again: 409,
+  'POST /claims/:id/correct': { told: 'correct', needs: 'editor', ask: (s) => ({ path: `/claims/${s.ids.claim}/correct`, body: { text: 'Kestrel leases the cranes.', why: 'The contract says so.' } }), says: () => ({ claimId: expect.stringMatching(/^c_/) as unknown }), again: 409,
     leaves: async (s, said) => expect(await s.ask(sofia, 'GET', `/open/${(said as { claimId: string }).claimId}`)).toMatchObject({ claim: { text: 'Kestrel leases the cranes.', status: 'current' }, history: [{ id: s.ids.claim, status: 'past' }] }) },
-  'GET /rules': { needs: 'viewer', ask: () => ({}), says: (s) => ({ rules: [{ id: s.ids.rule, name: 'Cranes', ownerName: 'Arjun' }] }) },
-  'POST /rules': { needs: 'editor', ask: () => ({ body: { name: 'Gates', instructions: 'Bring what is said about gates.' } }), says: () => ({ id: expect.stringMatching(/^r_/) as unknown }), again: 'more',
+  'GET /rules': { told: 'feeding_plan', needs: 'viewer', ask: () => ({}), says: (s) => ({ rules: [{ id: s.ids.rule, name: 'Cranes', ownerName: 'Arjun' }] }) },
+  'POST /rules': { told: 'add_rule', needs: 'editor', ask: () => ({ body: { name: 'Gates', instructions: 'Bring what is said about gates.' } }), says: () => ({ id: expect.stringMatching(/^r_/) as unknown }), again: 'more',
     leaves: async (s) => expect(await s.ask(sofia, 'GET', '/rules')).toMatchObject({ rules: has({ name: 'Gates', instructions: 'Bring what is said about gates.' }) }) },
-  'DELETE /rules/:id': { needs: 'editor', own: true, ask: (s) => ({ path: `/rules/${s.ids.rule}` }), says: () => ok, again: 404, leaves: async (s) => expect(await s.ask(mei, 'GET', '/rules')).toEqual({ rules: [] }) },
-  'GET /review': { needs: 'owner', ask: () => ({}), says: (s) => ({ items: [{ id: s.ids.open, title: expect.stringContaining('Skylark') as unknown }] }) },
-  'POST /review': { needs: 'owner', ask: (s) => ({ body: { id: s.ids.open, approve: true } }), says: () => ok, again: 409,
+  'DELETE /rules/:id': { told: 'remove_rule', needs: 'editor', own: true, ask: (s) => ({ path: `/rules/${s.ids.rule}` }), says: () => ok, again: 404, leaves: async (s) => expect(await s.ask(mei, 'GET', '/rules')).toEqual({ rules: [] }) },
+  'GET /review': { told: 'review', needs: 'owner', ask: () => ({}), says: (s) => ({ items: [{ id: s.ids.open, title: expect.stringContaining('Skylark') as unknown }] }) },
+  'POST /review': { told: 'decide', needs: 'owner', ask: (s) => ({ body: { id: s.ids.open, approve: true } }), says: () => ok, again: 409,
     leaves: async (s) => expect(await s.ask(mei, 'GET', `/open/${s.ids.skylark}`)).toMatchObject({ kind: 'entity', entity: { id: s.ids.kestrel } }) },
-  'GET /entities/:id/merged': { needs: 'viewer', ask: (s) => ({ path: `/entities/${s.ids.kestrel}/merged` }), says: (s) => ({ merged: [{ id: s.ids.osprey, name: 'Osprey' }] }) },
-  'POST /entities/:id/separate': { needs: 'owner', ask: (s) => ({ path: `/entities/${s.ids.osprey}/separate` }), says: () => ok, again: 404,
+  'GET /entities/:id/merged': { told: 'open', needs: 'viewer', ask: (s) => ({ path: `/entities/${s.ids.kestrel}/merged` }), says: (s) => ({ merged: [{ id: s.ids.osprey, name: 'Osprey' }] }) },
+  'POST /entities/:id/separate': { told: 'separate', needs: 'owner', ask: (s) => ({ path: `/entities/${s.ids.osprey}/separate` }), says: () => ok, again: 404,
     leaves: async (s) => expect(await s.ask(mei, 'GET', `/open/${s.ids.osprey}`)).toMatchObject({ entity: { id: s.ids.osprey, name: 'Osprey' } }) },
-  'POST /tend': { needs: 'editor', ask: async (s) => {
+  'POST /tend': { told: 'tend', needs: 'editor', ask: async (s) => {
     await s.ask(arjun, 'POST', '/feed', { key: 'heron', title: 'Heron', text: 'Heron sells boats.' });
     model.next.length = 0;
     model.say(answer([{ ref: 'E1', name: 'Heron' }], [{ ref: 'C1', subject: 'E1', text: 'Heron sells boats.', quote: 'Heron sells boats' }]));
     return {};
   }, says: () => ({ organised: { claims: 1 } }), again: 'more', leaves: async (s) => expect(await s.ask(sofia, 'GET', '/open/Heron')).toMatchObject({ claims: [{ text: 'Heron sells boats.' }] }) },
-  'GET /export': { needs: 'viewer', ask: () => ({}), says: () => ({ files: has({ text: expect.stringContaining('Kestrel supplies the cranes.') as unknown }) }) },
+  'GET /export': { told: 'export', needs: 'viewer', ask: () => ({}), says: () => ({ files: has({ text: expect.stringContaining('Kestrel supplies the cranes.') as unknown }) }) },
 };
 const names = Object.keys(ENDPOINTS);
 
@@ -183,6 +186,18 @@ describe('under one brain', () => {
       expect({ asker, status, said }).toMatchObject({ asker, status: 200, said: e.says(s) });
       if (e.leaves) await s.back();
     }
+  });
+  it.each(names)('%s is told to Agent Access once when an agent asks, and never when a person does', async (name) => {
+    const e = ENDPOINTS[name]!;
+    const ask = await e.ask(s);
+    const id = /[a-z]_[0-9a-f]{16}/.exec(`${ask.path} ${JSON.stringify(ask.body)}`)?.[0];
+    people.actions.length = 0;
+    const { status } = await use(name, s, { ...ASKERS['the agent of an editor']!.headers, 'x-kit-trace': TRACE }, ask);
+    expect(people.actions).toEqual(e.told === null ? [] : [{ action: e.told, outcome: status === 200 ? 'ok' : 'refused', item: id ?? s.id, person: arjun.id, organization: acme, trace: TRACE, ms: expect.any(Number) as unknown }]);
+    await s.back();
+    people.actions.length = 0;
+    await use(name, s, as(mei), await e.ask(s));
+    expect(people.actions).toEqual([]);
   });
   it.each(names)('%s gives nothing of another brain, and changes nothing there', async (name) => {
     const e = ENDPOINTS[name]!;
@@ -273,4 +288,13 @@ async function sends(method: string) {
   expect((await send(method, `${path}?name=8.eml`, {}, eml(8))).status).toBe(404);
   expect((await s.holds()).filter((x) => !x.startsWith('tickets'))).toEqual(before.filter((x) => !x.startsWith('tickets')));
 }
+it('what an agent does with a link it was given is told as what it did', async () => {
+  const [reader, feeder] = [people.allow(sofia.id), people.allow(arjun.id)];
+  const link = async (key: string, tool: string, args: object) => /\/files\/[\w-]+/.exec((await (await o.agent(key)).call(tool, { brain: s.id, ...args })).text)?.[0] ?? 'no link';
+  const [fetch, feed] = [await link(reader, 'open', { id: s.ids.file }), await link(feeder, 'feed', { files: true })];
+  people.actions.length = 0;
+  await send('GET', fetch);
+  await send('PUT', `${feed}?name=9.eml`, {}, eml(9));
+  expect(people.actions).toMatchObject([{ action: 'open', outcome: 'ok', item: s.ids.file, person: sofia.id, organization: acme }, { action: 'feed', outcome: 'ok', item: s.id, person: arjun.id, organization: acme }]);
+});
 it.each(Object.keys(FRONT))('%s stands by itself, and does what it says', (name) => FRONT[name]!());
