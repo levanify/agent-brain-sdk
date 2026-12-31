@@ -1,7 +1,7 @@
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import pg from 'pg';
 import { vector } from '@electric-sql/pglite-pgvector';
@@ -36,13 +36,23 @@ it('keeps whom a brain is shared with out of reach of work inside a brain', asyn
 it('lets one process open a folder, and recovers a lock left by one that was killed', async () => {
   const dir = join(await mkdtemp(join(tmpdir(), 'brain-db-')), 'data');
   const first = await openDb(dir);
-  await expect(openDb(dir)).rejects.toThrow(/in use by process/);
+  await expect(openDb(dir)).rejects.toThrow(/in use by another process/);
   await first.close();
   // The process number a restarted container gets again, and one that no longer exists.
   for (const pid of [process.pid, 99_999_999]) {
     await writeFile(join(dir, 'agent-brain.lock'), String(pid));
     await (await openDb(dir)).close();
   }
+}, 90_000);
+it('refuses a folder that another container has open, where the server has the same process number', async () => {
+  const dir = join(await mkdtemp(join(tmpdir(), 'brain-db-')), 'data');
+  const first = await openDb(dir);
+  vi.resetModules();
+  const there = await import('../src/core/db.js');
+  try {
+    await expect(there.openDb(dir).then((db) => db.close())).rejects.toThrow(/in use by another process/);
+  } finally { await first.close(); }
+  await (await there.openDb(dir)).close();
 }, 90_000);
 it('keeps what an older database holds searchable after an upgrade, but not replaced versions', async () => {
   const dir = join(await mkdtemp(join(tmpdir(), 'brain-up-')), 'data');

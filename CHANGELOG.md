@@ -7,6 +7,7 @@ For whoever runs a server:
 - A server opens at most 5 connections to Postgres, no longer 10. Set `AGENT_BRAIN_DB_POOL` if it needs more. In code it is `openDb(url, { pool })`.
 - A connection to Postgres that is lost in the middle of the work fails that work only. It stopped the whole server before, for example when the database or a pooler restarted.
 - The database login needs no special rights. It has to own its database and have `CREATEROLE`. Where pgvector is left to an admin, they run `create extension vector` once. A pooler such as PgBouncer in transaction mode works too. This is now tested, and described under [Host it for a team](README.md#host-it-for-a-team).
+- **Fixed: two containers could open the same built-in database at once and destroy it**, for example during an update. The second is refused now. This does not hold for a folder of a Mac or Windows computer that Docker Desktop gives to two containers.
 
 The tools, the addresses and the stored data are as they were in 0.5.0. There is nothing to do.
 
