@@ -32,6 +32,13 @@ it('keeps the rows of one brain from another in every table that has a brain', a
   for (const table of ['shares', 'tickets']) expect((await db.admin.query<{ may: boolean }>(`select has_table_privilege('agent_brain_app', $1, 'select') as may`, [table])).rows).toEqual([{ may: false }]);
 });
 
+it('asks several at once in one place, where a failure of one does not end the others that are paid for', async () => {
+  // A program that is started may take only so long, and so may one answer of a model.
+  const single = new Set(['src/core/together.ts', 'src/core/models.ts']);
+  const atOnce = (await having('src/core/', /concurrency: (?!1\b)|\bEffect\.(?:race\w*|fork\w*|timeout\w*|partition|validate)\(|\bFiberSet\b/)).filter((file) => !single.has(file));
+  expect(atOnce, 'Use `each` or `untilOneFails` of core/together.ts, and `paidFor` for the wait itself.').toEqual([]);
+});
+
 it('uses the connection that sees every brain in few places', async () => {
   // Work inside a brain asks for `InBrain`. These ask for the whole database: who may open what, and what waits in every brain.
   expect(await having('src/', /yield\* Database\b|\(Database,/), 'Use InBrain: it sees one brain only.').toEqual(['src/core/access.ts', 'src/core/brain.ts', 'src/core/db.ts', 'src/core/organise.ts', 'src/core/overview.ts', 'src/core/upkeep.ts', 'src/promises.ts']);

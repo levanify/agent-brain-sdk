@@ -1,10 +1,13 @@
 /** What a brain spends on its organiser. Every call goes through here, so every call is counted and none passes the limit. */
 import type { AccessFailure, Billing } from '@agent-access/client/effect';
 import type { Database, DatabaseError } from '@agent-kit/database/effect';
-import { Effect, Schema } from 'effect';
+import { Cause, Effect, Schema } from 'effect';
 import { InBrain, inBrain } from './db.js';
-import type { Organiser, Request, Used } from './models.js';
+import { UnusableAnswer, type Organiser, type Request, type Used } from './models.js';
 import { newUuid } from './random.js';
+import { paidFor, unlessEnding } from './together.js';
+
+const isUnusable = Schema.is(UnusableAnswer);
 
 export class LimitReached extends Schema.TaggedError<LimitReached, { readonly brand: unique symbol }>()('LimitReached', { message: Schema.String }) {}
 
@@ -19,13 +22,13 @@ export type Metered = Organiser<NotPaid>;
 export const metered = Effect.fn('usage.metered')(function* (brainId: string, model: Organiser, monthlyTokenLimit: number | null, payer: Payer | null = null) {
   const database = yield* Effect.context<Database>();
   const complete = Effect.fn('usage.complete')(function* (input: Request) {
+    yield* unlessEnding;
     if (monthlyTokenLimit !== null && (yield* spent(brainId)) >= monthlyTokenLimit) return yield* new LimitReached({ message: 'The monthly model limit is used up. New sources are kept and searchable, and will be organised next month or when the limit is raised.' });
     return yield* Effect.uninterruptibleMask((restore) => Effect.gen(function* () {
       const settle = payer ? yield* hold(payer, model.name, most(input)) : () => Effect.void;
-      const c = yield* restore(model.complete(input)).pipe(
-        Effect.onInterrupt(() => settle(0)),
+      const c = yield* restore(paidFor(model.complete(input))).pipe(
         // Someone does not pay for an answer that never came or was of no use. Whoever runs the server did, so it counts for the limit.
-        Effect.tapError((e) => Effect.andThen(settle(0), e._tag === 'UnusableAnswer' && e.used ? count(brainId, e.used) : Effect.void)));
+        Effect.tapCause((why) => { const e = Cause.squash(why); return Effect.andThen(settle(0), isUnusable(e) && e.used ? count(brainId, e.used) : Effect.void); }));
       yield* settle(c.inputTokens + c.outputTokens);
       yield* count(brainId, c);
       return c;

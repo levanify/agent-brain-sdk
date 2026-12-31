@@ -3,7 +3,7 @@
  * knows. Code then checks that the names really stand there, finds them in the other parts itself, and works out who is
  * who by the same rules as everywhere else.
  */
-import { Effect, Exit, Result, Schema, Semaphore } from 'effect';
+import { Effect, Result, Schema, Semaphore } from 'effect';
 import type { DatedBy, EntityId, SourceId } from '../types.js';
 import { dropUnsupported } from './claims.js';
 import { dayShown, isSure, written } from '../rules/dates.js';
@@ -15,7 +15,7 @@ import { HEAD } from './labels.js';
 import { schemaFor, UnusableAnswer, type ModelFailed, type Organiser } from './models.js';
 import { newId } from './random.js';
 import { asSource, day, oneLine, passages, quotes, words } from '../rules/text.js';
-import { errorsOf, tellBugs } from './together.js';
+import { unlessEnding, untilOneFails } from './together.js';
 
 /** Calls at the same time. None needs to know what the others found. */
 const AT_ONCE = 10;
@@ -83,6 +83,7 @@ export const label = Effect.fn('labeller.label')(function* <E>(brainId: string, 
   // Two at a time could each make an entity for the same new name.
   const saving = yield* Semaphore.make(1);
   for (;;) {
+    yield* unlessEnding;
     const rows = yield* inBrain(brainId, take());
     if (!rows.length) break;
     const terms = yield* inBrain(brainId, vocabulary());
@@ -97,20 +98,12 @@ export const label = Effect.fn('labeller.label')(function* <E>(brainId: string, 
         done.dropped += dropped;
       }
     });
-    yield* untilOneFails(grouped(rows.map(cut)), one).pipe(
+    yield* untilOneFails(grouped(rows.map(cut)), one, AT_ONCE).pipe(
       // What is not done is free for the next try at once.
       Effect.ensuring(inBrain(brainId, free(rows.map((r) => r.id))).pipe(Effect.catchIf(isOfDatabase, (e) => Effect.logWarning(`These stay held for ${HOLD_MINUTES} minutes: ${e.message}`)))));
   }
   if (done.sources) yield* inBrain(brainId, dropUnsupported());
   return done;
-});
-/** After a failure none is begun any more. Those that are under way are finished, since they are paid for. */
-const untilOneFails = Effect.fnUntraced(function* <A, E, R>(items: A[], job: (item: A) => Effect.Effect<void, E, R>) {
-  let broken = false;
-  const all = yield* Effect.forEach(items, (item) => Effect.suspend(() => (broken ? Effect.succeed(null) : Effect.exit(job(item)).pipe(Effect.tap((r) => Effect.sync(() => { broken ||= Exit.isFailure(r); }))))), { concurrency: AT_ONCE });
-  const ended = all.flatMap((e) => (e ? [e] : []));
-  yield* tellBugs(ended);
-  for (const why of errorsOf(ended)) return yield* Effect.fail(why);
 });
 const free = Effect.fn('labeller.free')(function* (ids: SourceId[]) {
   const sql = yield* InBrain;
@@ -120,7 +113,7 @@ const free = Effect.fn('labeller.free')(function* (ids: SourceId[]) {
 const read = Effect.fn('labeller.read')(function* <E>(work: Labelling<E>, pieces: Piece[]) {
   // A long one takes several calls, one for each stretch.
   const calls = pieces.length > 1 && pieces.every((p) => p.source === pieces[0]!.source) ? pieces.map((p) => [p]) : [pieces];
-  return new Map((yield* Effect.forEach(calls, (some) => ask(work, some), { concurrency: STRETCHES })).flat());
+  return new Map((yield* untilOneFails(calls, (some) => ask(work, some), STRETCHES)).flat());
 });
 
 type Answered = [Piece, Found][];

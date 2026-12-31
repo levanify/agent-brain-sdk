@@ -27,7 +27,7 @@ import { Answer, numbered, whenOf, type Context, type Held, type Link, type OldC
 import { save } from './record.js';
 import { batches, BATCH_SOURCES, halved, split } from '../rules/stretches.js';
 import { clip, day, oneLine, words } from '../rules/text.js';
-import { errorsOf, tellBugs } from './together.js';
+import { each, failures, unlessEnding } from './together.js';
 
 const KNOWN_ENTITIES = 60;
 /** The entities shown are the likeliest of this many. */
@@ -61,6 +61,7 @@ export const waitAfter = Effect.fn('organise.waitAfter')(function* (brainId: str
 });
 export class TakenOver extends Schema.TaggedError<TakenOver, { readonly brand: unique symbol }>()('TakenOver', { message: Schema.String }) {}
 const isUnusable = Schema.is(UnusableAnswer);
+const ofNoUse = (why: Cause.Cause<unknown>) => isUnusable(Cause.squash(why));
 /** Whoever asked may not spend that much, or Agent Access is away. That is no fault of the brain's. */
 export const isUnpaid = Schema.is(Schema.Union([AccessRefused, AccessUnreachable]));
 
@@ -78,7 +79,7 @@ export const organise = Effect.fn('organise.organise')(function* <E>(brainId: st
     for (let sources = yield* next(brainId, atOnce); sources.length; sources = yield* next(brainId, atOnce)) {
       const groups = batches(sources).flatMap(split);
       const unread = new Set<SourceId>();
-      for (let i = 0; i < groups.length; i += atOnce) yield* round(turn, groups.slice(i, i + atOnce), unread);
+      for (let i = 0; i < groups.length; i += atOnce) { yield* unlessEnding; yield* round(turn, groups.slice(i, i + atOnce), unread); }
     }
     done.unusable = turn.unusable.size;
     yield* db.run('update brains set lease_until = null, failures = 0, retry_at = null, last_error = null where id = $1 and lease = $2', [brainId, lease]);
@@ -114,13 +115,13 @@ const next = Effect.fn('organise.next')(function* (brainId: string, atOnce: numb
 const round = Effect.fn('organise.round')(function* <E>(turn: Turn<E>, groups: Piece[][], unread: Set<SourceId>) {
   const { done } = turn;
   const skip = (pieces: Piece[]) => { for (const p of pieces) unread.add(p.source.id); };
-  const answers = yield* Effect.forEach(groups, (pieces) => Effect.exit(read(turn, pieces)), { concurrency: 'unbounded' });
+  const answers = yield* each(groups, (pieces) => read(turn, pieces));
   answers.forEach((r, i) => { if (Exit.isFailure(r)) skip(groups[i]!); });
   const readings = answers.flatMap((r) => (Exit.isSuccess(r) ? r.value : []));
-  const compared = yield* Effect.forEach(readings, (r, i) => Effect.exit(compare(turn, readings.slice(0, i), r)), { concurrency: 'unbounded' });
+  const compared = yield* each(readings, (r, i) => compare(turn, readings.slice(0, i), r));
 
   const found = compared.map((r) => (Exit.isSuccess(r) ? r.value : null));
-  const useless = compared.map((r) => errorsOf([r]).some(isUnusable));
+  const useless = compared.map((r) => failures([r]).some(ofNoUse));
 
   const held = new Map<string, Held>();
   let oneByOne = false;
@@ -139,9 +140,7 @@ const round = Effect.fn('organise.round')(function* <E>(turn: Turn<E>, groups: P
       done.dropped += saved.dropped;
     }
   }
-  yield* tellBugs([...answers, ...compared]);
-  const [failure] = [...errorsOf(answers), ...errorsOf(compared)].filter((why) => !isUnusable(why));
-  if (failure !== undefined) return yield* Effect.fail(failure);
+  for (const why of failures(answers, compared)) if (!ofNoUse(why)) return yield* Effect.failCause(why);
 });
 
 const hold = Effect.fn('organise.hold')(function* ({ brainId, lease }: Pick<Turn<never>, 'brainId' | 'lease'>) {

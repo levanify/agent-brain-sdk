@@ -41,6 +41,7 @@ import { LONG, search } from './search.js';
 import { listSkills, seekSkills, suspendStale } from './skills.js';
 import { around, attached, knownKeys, latestOf, latestSources, outlines, readSource } from './sources.js';
 import { addTerm, listTerms } from './terms.js';
+import { savingWhatCame } from './together.js';
 import { oneLine, words } from '../rules/text.js';
 import { momentOf } from '../rules/dates.js';
 import { LimitReached, metered, type NotPaid, type Payer } from './usage.js';
@@ -368,8 +369,8 @@ export function brainFor(models: Models, caller: Caller) {
 
     // Learning
 
-    /** One round of upkeep: end what has ended, read files, apply filters, understand what is new, label it, embed it, and unless told not to, look for skills. Cheap when nothing changed. Interrupting it stops it at once and frees the brain. What was not saved keeps waiting. */
-    tend: as('tend', Effect.fn('Brain.tend')(function* (options: { skills?: boolean | undefined; payer?: Payer | null | undefined } = {}) {
+    /** One round of upkeep: end what has ended, read files, apply filters, understand what is new, label it, embed it, and unless told not to, look for skills. Cheap when nothing changed. Interrupting it ends the waiting for models at once and frees the brain. What came back before is saved, and the rest keeps waiting. */
+    tend: as('tend', (options: { skills?: boolean | undefined; payer?: Payer | null | undefined } = {}) => savingWhatCame(Effect.gen(function* () {
       yield* need('editor');
       const suspended = yield* within(Effect.andThen(expire(), suspendStale()));
       const paid = (m: Organiser | null) => (m ? metered(brainId, m, models.monthlyTokenLimit ?? null, options.payer) : Effect.succeed(null));
@@ -409,7 +410,7 @@ export function brainFor(models: Models, caller: Caller) {
       }
       const result: TendResult = { read, screened, notRead, organised, labelled, embedded, skillsProposed, skillsSuspended: suspended.length };
       return result;
-    })),
+    })).pipe(Effect.withSpan('Brain.tend'))),
 
     /** Every page as a file, for a repository, a wiki or another brain. */
     export: as('export', Effect.fn('Brain.export')(function* () {

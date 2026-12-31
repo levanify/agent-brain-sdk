@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import type { DocParserFailure } from '@agent-doc-parser/client/effect';
 import { FileUnreadable, ParserRefused, ParserUnavailable } from '@agent-doc-parser/client/effect';
 import type { Database, DatabaseError } from '@agent-kit/database/effect';
-import { Effect, Result, Schema } from 'effect';
+import { Cause, Effect, Exit, Schema } from 'effect';
 import { NotFound, readAs, type BrainRefusal } from '../errors.js';
 import { METADATA, TRUST, type FeedInput, type FeedResult, type FileResult, type SourceId } from '../types.js';
 import { InBrain, inBrain } from './db.js';
@@ -20,7 +20,7 @@ import { newId } from './random.js';
 import { NEEDS_PARSER, readFileAs, type ReadFile } from './read.js';
 import { oneLine } from '../rules/text.js';
 import { momentOf } from '../rules/dates.js';
-import { errorsOf, tellBugs } from './together.js';
+import { each, failures, paidFor } from './together.js';
 
 export interface Door {
   brainId: string; memberId: string | null; domains: string[];
@@ -162,6 +162,7 @@ const WRONGLY_BLAMED = `unread like 'The document parser could not read it:%' an
 
 const isRefused = Schema.is(ParserRefused);
 const isOfParser = Schema.is(Schema.Union([FileUnreadable, ParserUnavailable, ParserRefused]));
+const isOfFile = Schema.is(Schema.Union([NotStored, FileUnreadable, ParserUnavailable, ParserRefused]));
 
 /** Files a document parser has still to read. Those from before there was one are read now too. `notRead` says why some are still waiting. `lastRead`: when this parser last finished a file, of any brain. */
 export const readPending = Effect.fn('intake.readPending')(function* (brainId: string, files: FileStore, parser: Parser, lastRead: Effect.Effect<string | null, DatabaseError, Database>) {
@@ -172,9 +173,12 @@ export const readPending = Effect.fn('intake.readPending')(function* (brainId: s
     const original = files.get(blob(brainId, id)).pipe(
       Effect.catchTag('StoreFailed', (e) => Effect.fail(new NotStored({ message: `The file store did not give the original: ${e.message}` }))),
       Effect.filterOrFail((bytes) => bytes !== null, () => new NotStored({ message: 'The original file is missing from the store.' })));
-    const found = yield* Effect.result(Effect.flatMap(original, (bytes) => parsed(parser, file_name, bytes)));
-    if (Result.isFailure(found)) {
-      const why = found.failure;
+    const found = yield* Effect.exit(Effect.flatMap(original, (bytes) => parsed(parser, file_name, bytes)));
+    if (Exit.isFailure(found)) {
+      if (Cause.hasInterrupts(found.cause)) return yield* Effect.interrupt;
+      const thrown = Cause.squash(found.cause);
+      // A bug in reading this file is told as the reason, and holds up no other work.
+      const why = isOfFile(thrown) ? thrown : new ParserUnavailable({ message: thrown instanceof Error ? thrown.message : String(thrown), cause: thrown });
       if (why._tag !== 'NotStored' && (isRefused(why) || !(yield* parser.ready))) { yield* putBack([id]); return yield* why; }
       const last = yield* lastRead;
       if (yield* inBrain(brainId, failed(id, why, last))) notRead = why.message;
@@ -182,8 +186,8 @@ export const readPending = Effect.fn('intake.readPending')(function* (brainId: s
     }
     yield* inBrain(brainId, Effect.gen(function* () {
       const sql = yield* InBrain;
-      yield* setText(id, found.success);
-      if (found.success.finished) yield* sql.run('update sources set tried_at = now() where brain_id = $1 and id = $2', [sql.brainId, id]);
+      yield* setText(id, found.value);
+      if (found.value.finished) yield* sql.run('update sources set tried_at = now() where brain_id = $1 and id = $2', [sql.brainId, id]);
     }));
     read++;
   });
@@ -200,11 +204,10 @@ export const readPending = Effect.fn('intake.readPending')(function* (brainId: s
       yield* putBack(rows.map((r) => r.id));
       return { read, notRead: 'It is not ready. It is down or still starting, or its address is wrong.' };
     }
-    const all = yield* Effect.forEach(rows, (row) => Effect.exit(Effect.onInterrupt(one(row), () => putBack([row.id]))), { concurrency: 'unbounded' });
+    const all = yield* each(rows, (row) => Effect.onInterrupt(one(row), () => putBack([row.id])));
     // The parser is down or refuses everything: all that is left keeps waiting, and the reason is told.
-    yield* tellBugs(all);
-    const stopped = errorsOf(all);
-    for (const e of stopped) if (!isOfParser(e)) return yield* Effect.fail(e);
+    for (const why of failures(all)) if (!isOfParser(Cause.squash(why))) return yield* Effect.failCause(why);
+    const stopped = failures(all).map(Cause.squash).filter(isOfParser);
     const refused = stopped.find(isRefused);
     if (refused) return { read, notRead: `${refused.message} Someone has to change its address, key or settings.` };
     const [first] = stopped;
@@ -238,7 +241,7 @@ const parsed = Effect.fn('intake.parsed')(function* (parser: Parser, name: strin
     if (own.text) return found({ text: own.text, warning: own.inside.length ? 'What is inside was not read. Feed the file again, and it is.' : null });
     return found({ unread: !own.unread || own.unread === NEEDS_PARSER ? `Nothing here can read "${own.ending}" files.` : own.unread });
   }
-  return yield* parser.parse(right, bytes).pipe(
+  return yield* paidFor(parser.parse(right, bytes)).pipe(
     // The page is what a person looks for in the original.
     Effect.map(({ text, pages, missing }) => found({ finished: true, warning: missing, text: pages && pages.length > 1 ? pages.map((p, i) => (p ? `# Page ${i + 1}\n\n${p.replace(/^# /gm, '## ')}` : '')).filter(Boolean).join('\n\n') : text })),
     Effect.catchTag('FileUnreadable', (e) => Effect.succeed(found({ unread: `The document parser could not read it: ${e.message}` }))));

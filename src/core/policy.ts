@@ -9,6 +9,7 @@ import { InBrain, inBrain, stored } from './db.js';
 import { mailOf } from '../rules/names.js';
 import { schemaFor, UnusableAnswer, type Organiser } from './models.js';
 import { asSource, clip, oneLine } from '../rules/text.js';
+import { unlessEnding } from './together.js';
 import { trustOf } from '../rules/trust.js';
 
 const NONE: Policy = { filters: [], screen: '', extract: '' };
@@ -122,6 +123,7 @@ export const screen = Effect.fn('policy.screen')(function* <E>(brainId: string, 
   const judged = new Set<SourceId>();
   let unusable = 0;
   for (;;) {
+    yield* unlessEnding;
     const rows = yield* inBrain(brainId, InBrain.use((sql) => sql.all<Row>(
       `select s.id, s.title, s.author, s.sent_to, s.copied_to, s.at, s.text, s.fed_by, s.read_tries, (select array_agg(a.name) from attachments a where a.brain_id = s.brain_id and a.parent_id = s.id) as files
          from sources s where s.brain_id = $1 and s.to_screen and s.replaced_by is null and (s.reading_until is null or s.reading_until < now()) and not s.id = any($2::text[])
