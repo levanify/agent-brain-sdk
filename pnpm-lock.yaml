@@ -29,36 +29,21 @@ importers:
       '@effect/platform-node':
         specifier: 4.2.3
         version: 4.2.3(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1))
-      '@electric-sql/pglite':
-        specifier: ^0.6.4
-        version: 0.6.4
       '@electric-sql/pglite-pgvector':
         specifier: ^0.2.0
         version: 0.2.0(@electric-sql/pglite@0.6.4)
-      '@hono/node-server':
-        specifier: ^2.1.13
-        version: 2.1.13(hono@5.0.5)
       '@kenjiuno/msgreader':
         specifier: ^1.29.0
         version: 1.29.0
-      '@modelcontextprotocol/server':
-        specifier: ^2.6.0
-        version: 2.6.0
       effect:
         specifier: 4.2.3
         version: 4.2.3
       fflate:
         specifier: ^0.8.4
         version: 0.8.4
-      hono:
-        specifier: ^5.0.5
-        version: 5.0.5
       mammoth:
         specifier: ^1.13.1
         version: 1.13.1
-      pg:
-        specifier: ^8.23.1
-        version: 8.23.1
       postal-mime:
         specifier: ^4.3.0
         version: 4.3.0
@@ -74,9 +59,6 @@ importers:
       word-extractor:
         specifier: ^1.0.4
         version: 1.0.4
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
     devDependencies:
       '@effect/tsgo':
         specifier: 0.81.1
@@ -84,6 +66,9 @@ importers:
       '@effect/vitest':
         specifier: 4.2.3
         version: 4.2.3(effect@4.2.3)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@electric-sql/pglite':
+        specifier: ^0.6.4
+        version: 0.6.4
       '@modelcontextprotocol/client':
         specifier: ^2.6.0
         version: 2.6.0
@@ -108,6 +93,9 @@ importers:
       oxlint-tsgolint:
         specifier: ^7.1.2000
         version: 7.1.2000
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
       playwright:
         specifier: 1.66.1
         version: 1.66.1
@@ -120,6 +108,9 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
 packages:
 
@@ -146,7 +137,7 @@ packages:
         optional: true
 
   '@agent-kit/product@file:vendor/agent-kit-product-0.2.0.tgz':
-    resolution: {integrity: sha512-wyl2okiH90q5PrmVDMYk8kge+LoxnHSnF8r6v3bdtr+fq44A9gOx4ukaGDk2Ui3NpODRaepWAp88LIk/sLsnyg==, tarball: file:vendor/agent-kit-product-0.2.0.tgz}
+    resolution: {integrity: sha512-aMgtjotx7/YwcO+vfwxnHRs1SZbNBOJxF7AuzI7NsU0DWcu3B4RJ8RZFJ/PQ+Z4Dc2ixYtmb1Fkl4neRg32sMg==, tarball: file:vendor/agent-kit-product-0.2.0.tgz}
     version: 0.2.0
     peerDependencies:
       '@effect/platform-node': 4.2.3
@@ -456,12 +447,6 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@hono/node-server@2.1.13':
-    resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
-    engines: {node: '>=20'}
-    peerDependencies:
-      hono: ^4 || ^5.0.0-0
-
   '@jridgewell/resolve-uri@3.1.3':
     resolution: {integrity: sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==}
     engines: {node: '>=6.0.0'}
@@ -488,10 +473,6 @@ packages:
 
   '@modelcontextprotocol/core@2.6.0':
     resolution: {integrity: sha512-FQ6rdYfD52Nn+wQCUYi+QpHNvFfiBobEcWyUYsWCo4gbmwHoaDwaTTjRQccRW7d4MtfQgdG1JlNlkGh5OzR5bA==}
-    engines: {node: '>=20'}
-
-  '@modelcontextprotocol/server@2.6.0':
-    resolution: {integrity: sha512-pNAHpwuJ7EhB70XxG3EQOiRSe7/LMA70OaHzK38xnoUaSl/tVxTlqE2OR3fHDcwJsPyS6wNqLMlT4pvWiG7iFg==}
     engines: {node: '>=20'}
 
   '@napi-rs/canvas-android-arm64@1.2.1':
@@ -1127,10 +1108,6 @@ packages:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
-
-  hono@5.0.5:
-    resolution: {integrity: sha512-mvf36xYOsOlniL5LK7y1wyFKoF3YjoMDn82/IXNgTsYy9XXkpgr3/sfasrgo+ezNMwFjdS9uTOIjiHvtSztumw==}
-    engines: {node: '>=22.12.0'}
 
   hyparquet@1.35.3:
     resolution: {integrity: sha512-iBBq9l7g5oVRDO7y9x0/Sst8/hcH3NSNuJ2lsIiDDasi3eRFsKK89pjv6gDjZSShWsHjdH7MW0HjtqvXZyRWRQ==}
@@ -1933,10 +1910,6 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@hono/node-server@2.1.13(hono@5.0.5)':
-    dependencies:
-      hono: 5.0.5
-
   '@jridgewell/resolve-uri@3.1.3': {}
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
@@ -1968,12 +1941,6 @@ snapshots:
 
   '@modelcontextprotocol/core@2.6.0':
     dependencies:
-      zod: 4.6.7
-
-  '@modelcontextprotocol/server@2.6.0':
-    dependencies:
-      '@modelcontextprotocol/core': 2.6.0
-      '@opentelemetry/api': 1.9.1
       zod: 4.6.7
 
   '@napi-rs/canvas-android-arm64@1.2.1':
@@ -2400,8 +2367,6 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
-
-  hono@5.0.5: {}
 
   hyparquet@1.35.3: {}
 

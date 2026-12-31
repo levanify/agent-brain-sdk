@@ -27,19 +27,19 @@ export function feeding(here: Here, { rules, gaps, pending, outside, over, sent 
   } }), h('strong', 'Drop files here, or choose them'), h('div.soft.small', 'Any file: emails with what is attached to them, PDF, scans, pictures, Word, Excel, PowerPoint, archives'));
 
   const noteKey = `note ${base}`;
-  const note = h('form.stack', { name: 'note', ...sends(({ title, text }) => job(here, 'POST', '/feed', { key: `note:${unique()}`, kind: 'note', title, text, author: me.me.name }, { key: noteKey, said: 'Added.', then: { is: 'empty', form: 'note' } })) },
+  const note = h('form.stack', { name: 'note', ...sends(({ title, text }) => job(here, 'POST', '/feed', { key: `note:${unique()}`, kind: 'note', title, text, author: me.me.name }, { key: noteKey, said: 'Added.', next: { is: 'empty', form: 'note' } })) },
     h('label', 'Title', h('input', { name: 'title', required: true, maxlength: 300, placeholder: 'Coffee with Priya' })), h('label', 'What happened', h('textarea', { name: 'text', required: true })), h('button.go', { disabled: model.busy.has(noteKey) }, 'Add the note'));
   const addRule = job(here, 'POST', '/rules', undefined);
-  const rule = h('form.stack', { name: 'rule', ...sends((fields) => job(here, 'POST', '/rules', fields, { said: 'Rule added.', then: { ...fill, form: 'rule' } })) },
+  const rule = h('form.stack', { name: 'rule', ...sends((fields) => job(here, 'POST', '/rules', fields, { said: 'Rule added.', next: { ...fill, form: 'rule' } })) },
     h('label', 'Name', h('input', { name: 'name', required: true, maxlength: 100, placeholder: 'Vendor mail' })),
     h('label', 'What your agent should bring, and leave out', h('textarea', { name: 'instructions', required: true, maxlength: 4000, placeholder: 'Emails and meeting notes about robotics vendors we are talking to. Leave out invoices and anything about individuals’ performance.' })),
     h('label', 'When', h('input', { name: 'schedule', value: 'every weekday morning', maxlength: 100 })), h('button.go', { disabled: model.busy.has(addRule.key) }, 'Add the rule'));
-  const read = job(here, 'POST', '/tend', undefined, { first: 'Reading. This can take a few minutes.', then: { is: 'tended', base } });
+  const read = job(here, 'POST', '/tend', undefined, { first: 'Reading. This can take a few minutes.', next: { is: 'tended', base } });
 
   return [top('Feeding', 'The brain learns only what people bring to it, and everyone it is shared with can read what you bring.', me.pending > 0 && (me.model.organiser || me.model.labeller) && editor && h('button', { hidden: !pending, ...does(here, read) }, `Read ${pending} now`)),
     editor && h('div.two', h('section', area, h('label.small', h('input', { type: 'checkbox', checked: outside, onchange: (e) => ({ is: 'outside', on: isChecked(e) }) }), ' Written by someone outside the team'), h('ul.list', sent.map((s) => line(here, s)))), h('section', h('h2', 'Write a note'), note)),
     h('div.two', h('section', h('h2', 'Rules'), h('p.soft', 'Your own agent follows your rules with your own mailbox and files. Ask it to “feed the brain”, or schedule that.'),
-      h('ul.list', rules.map((r) => h('li', { key: r.id }, h('div.apart', h('strong', r.name), (r.owner === me.me.id || may(me, 'owner')) && h('button.quiet', does(here, job(here, 'DELETE', `/rules/${r.id}`, undefined, { said: 'Rule removed.', then: fill })), 'Remove')), h('p', r.instructions), h('div.soft.small', `${r.ownerName ? `${r.ownerName}, ` : ''}${r.schedule}, last finished ${r.lastRunAt ? day(r.lastRunAt) : 'never'}`)))),
+      h('ul.list', rules.map((r) => h('li', { key: r.id }, h('div.apart', h('strong', r.name), (r.owner === me.me.id || may(me, 'owner')) && h('button.quiet', does(here, job(here, 'DELETE', `/rules/${r.id}`, undefined, { said: 'Rule removed.', next: fill })), 'Remove')), h('p', r.instructions), h('div.soft.small', `${r.ownerName ? `${r.ownerName}, ` : ''}${r.schedule}, last finished ${r.lastRunAt ? day(r.lastRunAt) : 'never'}`)))),
       editor && h('details', h('summary', 'Add a rule'), rule)),
-    h('section', h('h2', 'It could not answer'), h('div', gaps.length ? h('ul.list', gaps.map((g) => h('li.apart', { key: g.id }, h('span', g.question, g.times > 1 && h('span.soft', `, ${g.times} times`)), editor && h('button.quiet', does(here, job(here, 'DELETE', `/gaps/${g.id}`, undefined, { then: fill })), 'Dismiss')))) : h('p.soft', 'No open questions.'))))];
+    h('section', h('h2', 'It could not answer'), h('div', gaps.length ? h('ul.list', gaps.map((g) => h('li.apart', { key: g.id }, h('span', g.question, g.times > 1 && h('span.soft', `, ${g.times} times`)), editor && h('button.quiet', does(here, job(here, 'DELETE', `/gaps/${g.id}`, undefined, { next: fill })), 'Dismiss')))) : h('p.soft', 'No open questions.'))))];
 }

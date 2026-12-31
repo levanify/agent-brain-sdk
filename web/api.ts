@@ -5,18 +5,17 @@ import type { Address, Call, Connecting, Looking, Named, Open, OwnBrain, Page, R
 import { SHOW } from './model.js';
 import { policyOf } from './policy.js';
 
-export class Problem extends Error {
-  readonly status: number;
-  constructor(status: number, message: string) { super(message); this.status = status; }
-}
+/** What did not work. `status` is 0 if no answer came. */
+const problem = (status: number, message: string) => Object.assign(new Error(message), { status });
+export const statusOf = (e: unknown): unknown => (e instanceof Error && 'status' in e ? e.status : undefined);
 const sayingOf = (out: unknown): string | undefined => (out as { error?: { message?: string } } | null)?.error?.message;
 /** `path` is below `/v1`. The answer has the shape that the server's own types say. */
 export async function call<Answer>({ method, path, body }: Call): Promise<Answer> {
   const isFile = body instanceof File;
   const res = await fetch(`/v1${path}`, { method, headers: body !== undefined && !isFile ? { 'content-type': 'application/json' } : {}, ...(body === undefined ? {} : { body: isFile ? body : JSON.stringify(body) }) })
-    .catch(() => { throw new Problem(0, 'The server cannot be reached. Check that it is running.'); });
+    .catch(() => { throw problem(0, 'The server cannot be reached. Check that it is running.'); });
   const out: unknown = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Problem(res.status, sayingOf(out) ?? `The server answered ${res.status}.`);
+  if (!res.ok) throw problem(res.status, sayingOf(out) ?? `The server answered ${res.status}.`);
   return out as Answer;
 }
 const get = <Answer>(path: string) => call<Answer>({ method: 'GET', path });
@@ -29,7 +28,7 @@ export const lists = async (base: string) => {
 };
 const openAs = async <Kind extends brain.Opened['kind']>(base: string, id: string, ...kinds: Kind[]) => {
   const opened = await get<brain.Opened>(`${base}/open/${encodeURIComponent(id)}`);
-  if (!isKind(opened, kinds)) throw new Problem(404, `This is a ${opened.kind}. Look for it by its name.`);
+  if (!isKind(opened, kinds)) throw problem(404, `This is a ${opened.kind}. Look for it by its name.`);
   return opened;
 };
 const isKind = <Kind extends brain.Opened['kind']>(opened: brain.Opened, kinds: readonly Kind[]): opened is Extract<brain.Opened, { kind: Kind }> => kinds.some((k) => k === opened.kind);
@@ -95,8 +94,8 @@ export async function load(address: Address): Promise<Open> {
     return { us, me: null, address, page: { is: 'agents', connecting, brains } };
   }
   const me = await get<brain.Overview>(`/brains/${encodeURIComponent(place)}/overview`);
-  const load_ = Object.hasOwn(PAGES, page) ? PAGES[page] : undefined;
-  return { us, me, address, page: await (load_ ?? PAGES['']!)(baseOf(me.brain.id), address, me) };
+  const loader = Object.hasOwn(PAGES, page) ? PAGES[page] : undefined;
+  return { us, me, address, page: await (loader ?? PAGES['']!)(baseOf(me.brain.id), address, me) };
 }
 
 /** Everything that goes along with what they chose. */
@@ -115,7 +114,7 @@ export async function remove({ base, chosen }: Removing, linked: boolean) {
   const gone = { sources: 0, claims: 0 };
   for (const { id } of chosen) {
     // It may be gone already: linked to one that was chosen too.
-    const now = await call<{ sources: string[]; claims: string[] }>({ method: 'DELETE', path: `${base}/sources/${id}${linked ? '' : '?linked=false'}` }).catch((e: unknown) => { if (e instanceof Problem && e.status === 404) return null; throw e; });
+    const now = await call<{ sources: string[]; claims: string[] }>({ method: 'DELETE', path: `${base}/sources/${id}${linked ? '' : '?linked=false'}` }).catch((e: unknown) => { if (statusOf(e) === 404) return null; throw e; });
     if (now) { gone.sources += now.sources.length; gone.claims += now.claims.length; }
   }
   return gone;

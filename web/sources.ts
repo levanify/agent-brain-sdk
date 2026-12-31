@@ -26,7 +26,7 @@ export function look(here: Here, { looking, found: r, chosen }: Extract<Page, { 
 
   const picked = [...chosen].map(([id, title]) => ({ id, title }));
   const removes = (): Message => (facts ? { is: 'asks', words: `Remove ${plural(chosen.size, 'fact')}? The emails and files they came from stay. If something is wrong or over, correct it instead: that keeps its history.`,
-    job: { key: `remove ${base}`, calls: picked.map(({ id }) => ({ method: 'DELETE', path: `${base}/claims/${id}` })), said: 'Removed.', then: { is: 'again' } } } : { is: 'removes', base, chosen: picked, after: { is: 'again' } });
+    job: { key: `remove ${base}`, calls: picked.map(({ id }) => ({ method: 'DELETE', path: `${base}/claims/${id}` })), said: 'Removed.', next: { is: 'again' } } } : { is: 'removes', base, chosen: picked, after: { is: 'again' } });
   const rows = facts ? r.claims.map(fact) : show === 'left_out' ? r.leftOut.map(kept) : r.sources.map(source);
   const last = Math.min(from + PAGE, r.total);
   return [top('Sources', 'Every email, file and fact in this brain. Removing one takes what came with it, and every fact that only it supports.',

@@ -1,5 +1,5 @@
 /** Does what `update` asks for, and says what came of it. */
-import { call, linkedTo, lists, load, Problem, remove } from './api.js';
+import { call, linkedTo, lists, load, remove, statusOf } from './api.js';
 import type { Send } from './dom.js';
 import type { Command, Job } from './model.js';
 import type { FileResult } from '../src/types.js';
@@ -19,7 +19,7 @@ export function perform(command: Command, send: Send, opened: (run: number) => v
   switch (command.do) {
     case 'load':
       load(command.address).then((open) => { send({ is: 'loaded', run: command.run, open }); opened(command.run); }, (e: unknown) => {
-        send({ is: 'failed', run: command.run, hash: command.hash, signedOut: e instanceof Problem && e.status === 401, message: messageOf(e) });
+        send({ is: 'failed', run: command.run, hash: command.hash, signedOut: statusOf(e) === 401, message: messageOf(e) });
       });
       return;
     case 'show': send({ is: 'moved', hash: location.hash }); return;

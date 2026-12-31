@@ -286,7 +286,6 @@ describe('an agent of someone with several brains', () => {
     expect((await call('open', { brain: board, id: 'skill://brain-research/SKILL.md' })).text).toContain('name: brain-research');
     expect(client.getInstructions()!.slice(0, 512)).toMatch(/2 shared brains.*Say which one.*"Board", "Emerging tech"/);
     const selected = await client.callTool({ name: 'search', arguments: { brain: 'Board' } });
-    console.log(JSON.stringify(selected).slice(0,600));
     expect(selected).toMatchObject({ _meta: { brain: { id: board, name: 'Board' } } });
     const which = await call('search', { query: 'drones' });
     expect(which).toMatchObject({ failed: true });

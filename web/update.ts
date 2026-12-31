@@ -38,7 +38,7 @@ const whatWasRead = ({ labelled, organised }: Tended): string => [
   labelled && `Labelled ${plural(labelled.sources, 'source')}.`, organised && `Took ${plural(organised.claims, 'fact')} from ${plural(organised.sources, 'source')}.`,
 ].filter(Boolean).join(' ') || 'Nothing was done: it is already being done, or no model is set.';
 
-function follow(model: Model, { key, said, then: next }: Job, answer: unknown): Next {
+function follow(model: Model, { key, said, next }: Job, answer: unknown): Next {
   const told = said === undefined ? stay(model) : say(said)(model);
   const over = (): Next => { const [m, commands] = told; return [free(key)(m), commands]; };
   switch (next.is) {
@@ -50,7 +50,7 @@ function follow(model: Model, { key, said, then: next }: Job, answer: unknown): 
     case 'fill': return then(told, also({ do: 'fill', key, base: next.base, form: next.form }));
     case 'empty': return then(over(), also({ do: 'empty', form: next.form }));
     case 'relabelled': return then(then(over(), say(`${plural((answer as { sources: number }).sources, 'source')} will be labelled again.`)), also({ do: 'show' }));
-    case 'tended': return then(say(whatWasRead(answer as Tended))(model), also({ do: 'call', job: { key, calls: [{ method: 'GET', path: `${next.base}/overview` }], then: { is: 'pending' } } }));
+    case 'tended': return then(say(whatWasRead(answer as Tended))(model), also({ do: 'call', job: { key, calls: [{ method: 'GET', path: `${next.base}/overview` }], next: { is: 'pending' } } }));
     case 'pending': return stay(on(free(key)(model), 'feeding', (page) => ({ ...page, pending: (answer as { pending: number }).pending })));
   }
 }
@@ -120,7 +120,7 @@ export function update(model: Model, message: Message): Next {
     case 'decided': return model.removing ? decide(model, model.removing, message.yes, message.linked) : stay(model);
     case 'removed': {
       const { key, after } = message.removing;
-      return follow(model, { key, calls: [], said: `Removed ${plural(message.sources, 'source')} and ${plural(message.claims, 'fact')}.`, then: after }, null);
+      return follow(model, { key, calls: [], said: `Removed ${plural(message.sources, 'source')} and ${plural(message.claims, 'fact')}.`, next: after }, null);
     }
 
     case 'rule': return stay({ ...changePolicy(model, message.whose, (policy) => ({ ...policy, rules: change(policy.rules, model.last + 1, message.change) })), last: model.last + 2 });
@@ -130,7 +130,7 @@ export function update(model: Model, message: Message): Next {
       const { base, whose, screen, extract } = message;
       const filters = filtersOf(page[whose].rules, whose === 'brain');
       if (typeof filters === 'string') return say(filters, true)(model);
-      return press(model, { key: `policy ${whose}`, calls: [{ method: 'PUT', path: `${base}/policies/${whose}`, body: { filters, screen, extract } }], said: 'Saved. It holds for what is fed from now on.', then: { is: 'stay' } });
+      return press(model, { key: `policy ${whose}`, calls: [{ method: 'PUT', path: `${base}/policies/${whose}`, body: { filters, screen, extract } }], said: 'Saved. It holds for what is fed from now on.', next: { is: 'stay' } });
     }
 
     // It holds for the files that wait too.

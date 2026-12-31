@@ -14,7 +14,7 @@ const belongs = (brain: Overview['brain'], us: Us) => (us.alone ? null : brain.o
 
 function yours(model: Model, us: Us, brains: readonly OwnBrain[]): View {
   const key = 'POST /brains';
-  const form = h('form.stack', sends((body) => ({ key, calls: [{ method: 'POST', path: '/brains', body }], then: { is: 'made' } })),
+  const form = h('form.stack', sends((body) => ({ key, calls: [{ method: 'POST', path: '/brains', body }], next: { is: 'made' } })),
     h('label', 'Name', h('input', { name: 'name', required: true, maxlength: 100, placeholder: 'Emerging tech' })),
     h('label', 'What it is for ', h('span.soft', '(optional)'), h('textarea', { name: 'purpose', maxlength: 2000, placeholder: 'What we know about robotics vendors, and what we decided.' })),
     us.organizations.length > 1 && h('label', 'Organisation', h('select', { name: 'organization' }, us.organizations.map((o) => h('option', { value: o.id }, o.name)))),

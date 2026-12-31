@@ -38,7 +38,7 @@ const inSvg = new Set(['svg', 'g', 'line', 'circle', 'text', 'path', 'title']);
 /** An empty element: `svg.map`, `h2`. */
 export function made(tag: string): HTMLElement | SVGElement {
   const [name = 'div', ...classes] = tag.split('.');
-  const el = inSvg.has(name) ? document.createElementNS(SVG, name) as SVGElement : document.createElement(name);
+  const el = inSvg.has(name) ? document.createElementNS(SVG, name) : document.createElement(name);
   if (classes.length) el.setAttribute('class', classes.join(' '));
   return el;
 }

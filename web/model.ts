@@ -72,7 +72,7 @@ export interface Job {
   /** Said before it starts, for what takes long. */
   first?: string;
   said?: string;
-  then: Then;
+  next: Then;
 }
 export type Then =
   /** The page is loaded again. */

@@ -85,7 +85,7 @@
       "v": 1
      },
      "ui": {
-      "resourceUri": "ui://agent-brain/2998910ded096208.html"
+      "resourceUri": "ui://agent-brain/df98455915aa543a.html"
      }
     },
     "annotations": {
@@ -345,7 +345,7 @@
       "v": 1
      },
      "ui": {
-      "resourceUri": "ui://agent-brain/2998910ded096208.html"
+      "resourceUri": "ui://agent-brain/df98455915aa543a.html"
      }
     },
     "annotations": {
@@ -395,7 +395,7 @@
       "v": 1
      },
      "ui": {
-      "resourceUri": "ui://agent-brain/2998910ded096208.html"
+      "resourceUri": "ui://agent-brain/df98455915aa543a.html"
      }
     },
     "annotations": {
@@ -695,7 +695,7 @@
       "v": 1
      },
      "ui": {
-      "resourceUri": "ui://agent-brain/2998910ded096208.html"
+      "resourceUri": "ui://agent-brain/df98455915aa543a.html"
      }
     },
     "annotations": {
@@ -955,7 +955,7 @@
       "v": 1
      },
      "ui": {
-      "resourceUri": "ui://agent-brain/2998910ded096208.html"
+      "resourceUri": "ui://agent-brain/df98455915aa543a.html"
      }
     },
     "annotations": {
@@ -1005,7 +1005,7 @@
       "v": 1
      },
      "ui": {
-      "resourceUri": "ui://agent-brain/2998910ded096208.html"
+      "resourceUri": "ui://agent-brain/df98455915aa543a.html"
      }
     },
     "annotations": {
@@ -1066,7 +1066,7 @@
       "v": 1
      },
      "ui": {
-      "resourceUri": "ui://agent-brain/2998910ded096208.html"
+      "resourceUri": "ui://agent-brain/df98455915aa543a.html"
      }
     },
     "annotations": {
@@ -1326,7 +1326,7 @@
       "v": 1
      },
      "ui": {
-      "resourceUri": "ui://agent-brain/2998910ded096208.html"
+      "resourceUri": "ui://agent-brain/df98455915aa543a.html"
      }
     },
     "annotations": {
@@ -1376,7 +1376,7 @@
       "v": 1
      },
      "ui": {
-      "resourceUri": "ui://agent-brain/2998910ded096208.html"
+      "resourceUri": "ui://agent-brain/df98455915aa543a.html"
      }
     },
     "annotations": {
@@ -1448,7 +1448,7 @@
    {
     "mimeType": "text/html;profile=mcp-app",
     "name": "Brain",
-    "uri": "ui://agent-brain/2998910ded096208.html"
+    "uri": "ui://agent-brain/df98455915aa543a.html"
    },
    {
     "description": "Investigate questions across many Brain records, including historical decisions, changing plans, comparisons and lessons. Use when a few examples could mislead.",

@@ -13,8 +13,8 @@ export const thing = (here: Here, e: Thing) => h(`a.of.${kind(e.type)}`, { href:
 export const sourceLink = (here: Here, id: string, title: string) => h('a', { href: to(here, `source/${id}`) }, title);
 
 /** One call to this brain, which is its own name. */
-export const job = ({ base }: Here, method: Call['method'], path: string, body: unknown, rest: Partial<Pick<Job, 'key' | 'first' | 'said' | 'then'>> = {}): Job =>
-  ({ key: `${method} ${base}${path}`, calls: [{ method, path: base + path, ...(body === undefined ? {} : { body }) }], then: { is: 'again' }, ...rest });
+export const job = ({ base }: Here, method: Call['method'], path: string, body: unknown, rest: Partial<Pick<Job, 'key' | 'first' | 'said' | 'next'>> = {}): Job =>
+  ({ key: `${method} ${base}${path}`, calls: [{ method, path: base + path, ...(body === undefined ? {} : { body }) }], next: { is: 'again' }, ...rest });
 /** For a button: what it does, and that it cannot be pressed again before that is over. */
 export const does = ({ model }: Pick<Here, 'model'>, what: Job) => ({ disabled: model.busy.has(what.key), onclick: (): Message => ({ is: 'pressed', job: what }) });
 /** For a form: what its fields are for. The name of the job is that of the form, whatever is typed. */
