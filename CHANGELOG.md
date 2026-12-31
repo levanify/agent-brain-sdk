@@ -11,6 +11,7 @@ For whoever runs a server:
 - A wrong option of a command, such as `--limt 3`, says what is wrong in one line. It printed a stack trace before.
 - An answer of Claude Code that has only text, and no fields, is taken as such.
 - When the server stops, what is still being written gets eight seconds in all. Whoever waits for it hears after three that the server stopped and that it may have been saved. Their connection was cut before.
+- A path has to be written as it is: `/v1/brains/<id>/%6fverview` is not found, where `%6f` was read as `o` before. Encoded parts of ids and queries are read as before.
 - If the database fails in the background, the dashboard names the code, and only the log has the statement.
 
 For programs that use the package:
