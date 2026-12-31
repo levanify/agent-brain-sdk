@@ -8,7 +8,7 @@ import { Brain } from '../src/index.js';
 import type { Organiser } from '../src/index.js';
 import type { Request } from '../src/core/models.js';
 import { due } from './inside.js';
-import { answer, crew, Scripted, testDb } from './helpers.js';
+import { answer, crew, newBrain, Scripted, testDb } from './helpers.js';
 
 let db: Db;
 beforeAll(async () => { db = await testDb(); });
@@ -144,4 +144,15 @@ describe('the switches', () => {
     expect((await old.query('select facts, labels from brains order by id')).rows).toEqual([{ facts: true, labels: null }, { facts: false, labels: true }, { facts: false, labels: null }]);
     await old.close();
   });
+});
+
+it('has texts embedded in the order of the document, wherever the database keeps them', async () => {
+  const asked: string[][] = [];
+  const { brain } = await newBrain(db);
+  const embedding = new Brain(db, { organiser: null, embedder: { name: 'e', embed: (all) => { asked.push(all); return Promise.resolve(all.map(() => [1, 0])); } } }, brain.caller);
+  await brain.feed({ key: 'boats', title: 'Boats', text: '# Ferries\n\nThe ferry sails at nine.\n\n# Tugs\n\nTugs wait.\n\n# Rafts\n\nRafts drift.' });
+  // Older models embedded them, the last one first, so they stand the other way round on the disk and in the index.
+  for (const [i, n] of [2, 1, 0].entries()) await db.admin.query('update passages set embedding_model = $3 where brain_id = $1 and n = $2', [brain.caller.brain.id, n, `old ${i}`]);
+  await embedding.tend();
+  expect(asked.map((texts) => texts.map((t) => t.split('\n')[0]))).toEqual([['Ferries', 'Tugs', 'Rafts']]);
 });
