@@ -72,12 +72,12 @@ export type Brain = ReturnType<typeof brainFor>;
 export function brainFor(models: Models, caller: Caller) {
   const { brain, member: me, acting } = caller;
   const { id: brainId } = brain;
-  const labeller = models.labeller ?? models.organiser;
+  // What is in `models` can change while this brain is there, so it is read at each use.
+  const labellerNow = () => models.labeller ?? models.organiser;
   const within = <A, E, R>(work: Effect.Effect<A, E, R>) => inBrain(brainId, work);
 
   // A link keeps only this much of an agent, which is all that a report reads.
-  const { record } = models;
-  const tell = acting && record ? (done: Done) => record(acting, done) : undefined;
+  const tell = acting ? (done: Done) => models.record?.(acting, done) ?? Effect.void : undefined;
   /**
    * What Agent Access calls each thing that an agent does here: as the tool that does the same, if there is one.
    * Here, and not at a door, so that there is no way for an agent to act without it being told.
@@ -91,7 +91,7 @@ export function brainFor(models: Models, caller: Caller) {
     const refused = Effect.fail(new Forbidden({ message: `Only ${role === 'owner' ? 'an owner' : 'an editor or owner'} of "${brain.name}" can do this.${me.agent ? ' If the person you work for is one, they may have let you read only.' : ''}` }));
     return role === 'owner' ? Effect.andThen(needPerson, refused) : refused;
   };
-  const door: Door = { brainId, memberId: me.id, domains: brain.domains, files: models.files ?? null, parser: models.parser ?? null, fed: (id) => note(me, 'fed', [id]) };
+  const doorNow = (): Door => ({ brainId, memberId: me.id, domains: brain.domains, files: models.files ?? null, parser: models.parser ?? null, fed: (id) => note(me, 'fed', [id]) });
 
   const review = as('review', Effect.fn('Brain.review')(function* () {
     yield* need('owner');
@@ -117,7 +117,7 @@ export function brainFor(models: Models, caller: Caller) {
     yield* need('owner');
     const to = yield* checked(Switches, raw);
     if (to.facts && !models.organiser) return yield* new Conflict({ message: 'No model is set that can make facts. Whoever runs this server can set AGENT_BRAIN_LLM.' });
-    if (to.labels && !labeller) return yield* new Conflict({ message: 'No model is set that can label. Whoever runs this server can set AGENT_BRAIN_LLM, or AGENT_BRAIN_LABEL.' });
+    if (to.labels && !labellerNow()) return yield* new Conflict({ message: 'No model is set that can label. Whoever runs this server can set AGENT_BRAIN_LLM, or AGENT_BRAIN_LABEL.' });
     yield* turn(brainId, to);
     yield* within(note(me, 'switched'));
   }));
@@ -134,7 +134,7 @@ export function brainFor(models: Models, caller: Caller) {
       const { facts, labels } = yield* switchesOf(brainId);
       const on = { facts, labels: labels ?? false };
       const { calls, tokens, ...held } = yield* within(holdings(on));
-      return { brain, me, review: asked, ...held, on, model: { organiser: models.organiser?.name ?? null, labeller: labeller?.name ?? null, embedder: models.embedder?.name ?? null, calls, tokens, lastError: yield* lastError(brainId) } };
+      return { brain, me, review: asked, ...held, on, model: { organiser: models.organiser?.name ?? null, labeller: labellerNow()?.name ?? null, embedder: models.embedder?.name ?? null, calls, tokens, lastError: yield* lastError(brainId) } };
     })),
 
     search: as('search', Effect.fn('Brain.search')(function* (raw: SearchInput) {
@@ -178,12 +178,12 @@ export function brainFor(models: Models, caller: Caller) {
 
     feed: as('feed', Effect.fn('Brain.feed')(function* (input: FeedInput) {
       yield* need('editor');
-      return yield* takeText(door, input);
+      return yield* takeText(doorNow(), input);
     })),
     /** A file as it is. Its format decides who wrote it and when; `key` and `external` say what the file cannot. */
     feedFile: as('feed', Effect.fn('Brain.feedFile')(function* (name: string, bytes: Uint8Array, options: FileOptions = {}) {
       yield* need('editor');
-      return yield* takeFile(door, name, bytes, options);
+      return yield* takeFile(doorNow(), name, bytes, options);
     })),
     /** The original, byte for byte. */
     file: as('open', Effect.fn('Brain.file')(function* (sourceId: string) {
@@ -326,7 +326,7 @@ export function brainFor(models: Models, caller: Caller) {
       const term = yield* checked(TermInput, raw);
       yield* within(addTerm(term));
       const { facts, labels } = yield* switchesOf(brainId);
-      if (labels === null && labeller && (term.of === 'topic' || (term.of === 'entity' && !facts))) yield* turned({ labels: true });
+      if (labels === null && labellerNow() && (term.of === 'topic' || (term.of === 'entity' && !facts))) yield* turned({ labels: true });
     })),
     turn: turned,
     /** After types or topics have changed: put the labels on again, with the next upkeep. The old ones hold until then. */
@@ -384,7 +384,7 @@ export function brainFor(models: Models, caller: Caller) {
         return Effect.succeed<A | B>(instead);
       });
       // What a filter in someone's own words lets in needs a model, whichever there is and whatever is switched on.
-      const reader = yield* paid(models.organiser ?? labeller);
+      const reader = yield* paid(models.organiser ?? labellerNow());
       const screened = reader ? yield* goingOn(screenAll(brainId, reader), 0) : 0;
       const { files, parser } = models;
       if (files) yield* sweep(brainId, files);
@@ -393,7 +393,7 @@ export function brainFor(models: Models, caller: Caller) {
       const model = on.facts ? yield* paid(models.organiser) : null;
       const organised = model && (yield* organise(brainId, model, models.callsAtOnce));
       // Before the embeddings, which take the labels in.
-      const byLabeller = on.labels ? yield* paid(labeller) : null;
+      const byLabeller = on.labels ? yield* paid(labellerNow()) : null;
       const labelled = byLabeller && (yield* goingOn(labelAll(brainId, byLabeller), null));
       const embedded = models.embedder ? (yield* goingOn(embedPending(brainId, models.embedder), 0)) : 0;
       // Not organised here means another worker has this brain: it will look for skills when it is done.

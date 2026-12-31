@@ -1,5 +1,5 @@
 /** The same brains for programs with promises. The only file that runs effects for others, with the names that the package has had from the start. */
-import { AccessError, type AgentIdentity, type Billing, type Done, type People as Directory, type Share } from '@agent-access/client';
+import { AccessError, type Done, type People as Directory, type Share } from '@agent-access/client';
 import { AccessRefused, AccessUnreachable, layerFrom, People } from '@agent-access/client/effect';
 import { DocParserError, type DocParser, type Parsed } from '@agent-doc-parser/client';
 import { FileUnreadable, ParserRefused, ParserUnavailable } from '@agent-doc-parser/client/effect';
@@ -23,7 +23,8 @@ import * as ocr from './core/ocr.js';
 import * as read from './core/read.js';
 import { MIGRATIONS } from './schema.js';
 import { isRefused, readAs, type Invalid } from './errors.js';
-import type { App, BrainSql, McpOptions, Sql, Transport } from './promised.js';
+import { databaseFrom, embedderOf, embedders, organiserOf, organisers, parserOf, parsers, payerOf, storeOf, stores, theirs, Theirs, type Db, type Embedder, type FileStore, type Models, type Organiser, type Payer } from './given.js';
+import type { App, McpOptions, Sql, Transport } from './promised.js';
 import * as research from './research.js';
 import * as http from './server/http.js';
 import { linesTo } from './server/log.js';
@@ -39,8 +40,6 @@ export class BrainError extends Error {
   /** `issues` names each field that is wrong, if the input itself was. */
   constructor(readonly code: 'invalid' | 'unauthorized' | 'forbidden' | 'not_found' | 'conflict', message: string, readonly issues?: Invalid['issues']) { super(message); }
 }
-/** What code that somebody gave us went wrong with. */
-class Theirs extends Schema.TaggedError<Theirs, { readonly brand: unique symbol }>()('Theirs', { message: Schema.String, reason: Schema.Unknown }) {}
 const isWrapped = Schema.is(Schema.Union([model.ModelFailed, store.StoreFailed, Theirs]));
 const isNotPaid = Schema.is(Schema.Union([AccessRefused, AccessUnreachable]));
 const CODE = { Invalid: 'invalid', SignedOut: 'unauthorized', Forbidden: 'forbidden', NotFound: 'not_found', Conflict: 'conflict' } as const;
@@ -49,15 +48,12 @@ function rejects(error: unknown): unknown {
   if (isRefused(error)) return new BrainError(CODE[error._tag], error.message, error._tag === 'Invalid' ? error.issues : undefined);
   if (isNotPaid(error)) return error.cause instanceof AccessError ? error.cause : new AccessError(error.code, error.message);
   if (isWrapped(error) && error.reason !== undefined) return error.reason;
-  if (error === 'ManagedRuntime disposed') return new Error('The database is closed.');
   return error;
 }
 function now<T>(result: Result.Result<T, unknown>): T {
   if (Result.isFailure(result)) throw rejects(result.failure);
   return result.success;
 }
-const said = (reason: unknown) => ({ message: reason instanceof Error ? reason.message : String(reason), reason });
-const theirs = <A>(work: () => Promise<A>): Effect.Effect<A, Theirs> => Effect.tryPromise({ try: work, catch: (reason) => new Theirs(said(reason)) });
 
 // What goes in
 
@@ -114,17 +110,7 @@ export type CoveragePlan = research.CoveragePlan;
 // The database
 export type { App, BrainSql, McpOptions, Rows, Sql, Transport } from './promised.js';
 
-export interface Db {
-  /** As the database owner: brains, members, tokens, and work that spans brains. */
-  admin: Sql;
-  adminTx<T>(run: (sql: Sql) => Promise<T>): Promise<T>;
-  /**
-   * Inside one brain, in a transaction, seeing only that brain's rows. Do not use `admin` inside
-   * `run`: the embedded database has a single connection and would wait for itself.
-   */
-  inBrain<T>(brainId: string, run: (sql: BrainSql) => Promise<T>): Promise<T>;
-  close(): Promise<void>;
-}
+export type { Db } from './given.js';
 export interface DbOptions {
   /** Start an embedded in-memory database from a saved copy, which is far quicker than a new one. */
   snapshot?: Blob;
@@ -139,14 +125,23 @@ export const databaseAt = (url: string, { snapshot, pool = 5 }: DbOptions = {}) 
   hold: (folder) => Effect.runPromise(holdFolder(folder)).then((release) => () => Effect.runPromise(release())),
 })))));
 
-/** By the owner's side of it, so that a copy of a `Db` with one method changed still works. */
-const opened = new WeakMap<Sql, Bridge<Database, unknown>>();
-/** Runs an effect with the database that `openDb` gave. */
-export function runOn<A, E>(db: Pick<Db, 'admin'>, work: Effect.Effect<A, E, Database>, options?: { readonly signal?: AbortSignal | undefined }): Promise<A> {
-  const own = opened.get(db.admin);
-  if (!own) return Promise.reject(new Error('This is not a database that `openDb` gave.'));
+/** What `openDb` gave, by each of its functions: a program may hand in a copy with some of them replaced. */
+interface Opened { own: Bridge<Database, unknown>; parts: object[]; /** Upkeep has no end of its own, so closing ends it first. */ upkeep: Set<() => void> }
+const opened = new WeakMap<object, Opened>();
+const notHere = () => Promise.reject(new Error('A brain does not ask this of a `Db` that a program made.'));
+const partOf = (from: object, name: string): object => Object(Reflect.get(from, name)) as object;
+const partsOf = (db: Db) => [partOf(db.admin, 'query'), partOf(db, 'adminTx'), partOf(db, 'inBrain')];
+const openedFor = (db: Db) => [...partsOf(db), partOf(db, 'close')].map((part) => opened.get(part)).find((found) => found !== undefined);
+/** Runs an effect with this database. What a program has put around it is used as well. */
+export function runOn<A, E>(db: Db, work: Effect.Effect<A, E, Database>, options?: { readonly signal?: AbortSignal | undefined }): Promise<A> {
+  const [parts, known] = [partsOf(db), openedFor(db)];
   const signal = options?.signal;
-  const done = own.run(work, signal && { signal });
+  const isOurs = known?.parts.every((part, i) => part === parts[i]);
+  const theirsToo = () => Effect.provideService(work, Database, watched({
+    ...databaseFrom(db, (context, inner) => Effect.runPromiseWith(context)(inner)),
+    promises: { all: notHere, one: notHere, run: notHere, query: notHere, transaction: notHere, copy: notHere, close: () => db.close() },
+  }));
+  const done = known ? known.own.run(isOurs ? work : theirsToo(), signal && { signal }) : run(theirsToo(), signal);
   return signal ? done.catch((error: unknown) => Promise.reject(signal.aborted ? signal.reason : error)) : done;
 }
 
@@ -155,14 +150,29 @@ const overOf = (sql: Pick<Database['Service']['promises'], 'query'>): Sql => ({ 
 export function openDb(url: string, options: DbOptions = {}): Promise<Db> {
   const own = bridge(databaseAt(url, options), { rejects });
   return own.run(Effect.map(Database, ({ promises }) => {
-    const admin = overOf(promises);
-    opened.set(admin, own);
+    /** What the program asked by itself, which the bridge does not know of. */
+    const begun = new Set<Promise<void>>();
+    const noted = <T>(work: Promise<T>): Promise<T> => {
+      const over: Promise<void> = work.then(() => {}, () => {}).then(() => { begun.delete(over); });
+      begun.add(over);
+      return work;
+    };
+    const ask = overOf(promises);
+    const admin: Sql = { query: (text, params) => noted(ask.query(text, params)) };
+    const upkeep: Opened['upkeep'] = new Set();
     const db: Db = {
       admin,
-      adminTx: (run) => promises.transaction((sql) => sql.query("select set_config('statement_timeout', '0', true), set_config('lock_timeout', '0', true)").then(() => run(overOf(sql)))),
-      inBrain: (brainId, run) => promises.transaction((sql) => run({ brainId, ...overOf(sql) }), { as: rightsOf(brainId) }),
-      close: own.close,
+      adminTx: (run) => noted(promises.transaction((sql) => sql.query("select set_config('statement_timeout', '0', true), set_config('lock_timeout', '0', true)").then(() => run(overOf(sql))))),
+      inBrain: (brainId, run) => noted(promises.transaction((sql) => run({ brainId, ...overOf(sql) }), { as: rightsOf(brainId) })),
+      close: () => {
+        for (const end of upkeep) end();
+        // It takes too long only if closing does.
+        if (begun.size) own.run(Effect.promise(() => Promise.all(begun))).catch(() => {});
+        return own.close();
+      },
     };
+    const parts = partsOf(db);
+    for (const part of [...parts, partOf(db, 'close')]) opened.set(part, { own, parts, upkeep });
     return db;
   }));
 }
@@ -170,64 +180,18 @@ export function openDb(url: string, options: DbOptions = {}): Promise<Db> {
 // What a brain works with, given as promises
 
 export type { Completion, Request, Used } from './core/models.js';
-export interface Organiser { name: string; complete(input: model.Request): Promise<model.Completion> }
-export interface Embedder { name: string; embed(texts: string[]): Promise<number[][]> }
-export interface FileStore {
-  name: string;
-  put(key: string, bytes: Uint8Array, type: string): Promise<void>;
-  /** Null when there is no such file. */
-  get(key: string): Promise<Uint8Array | null>;
-  /** Deleting what is not there is no error. */
-  remove(key: string): Promise<void>;
-  /** Everything under a key, for when a brain is deleted. */
-  removeAll(prefix: string): Promise<void>;
-}
-/** Who pays, for work that a person asked for. */
-export interface Payer { credits: Billing; organization: string; person: string; /** Credits for a million tokens. */ price: number }
-/** What a brain works with. All of it is optional: without a model there are no facts and no labels, without a store no originals are kept, without a parser scans have no text. */
-export interface Models {
-  organiser: Organiser | null;
-  /** A small model that says whom and what each part is about. Without one, `organiser` does it. */
-  labeller?: Organiser | null;
-  embedder: Embedder | null;
-  files?: FileStore | null;
-  parser?: DocParser | null;
-  monthlyTokenLimit?: number | null;
-  callsAtOnce?: number | undefined;
-  /** Hears of each thing that an agent did with the brain, however it ended. For `people.record` of `@agent-access/client`. */
-  record?: ((who: AgentIdentity, done: Done) => void) | undefined;
-}
-
-/** What we made ourselves goes back to what it was, so that it can be stopped at once. */
-const [organisers, embedders, stores, parsers] = [new WeakMap<Organiser, model.Organiser>(), new WeakMap<Embedder, model.Embedder>(), new WeakMap<FileStore, store.FileStore>(), new WeakMap<DocParser, ocr.Parser>()];
-const isUnusable = Schema.is(model.UnusableAnswer);
-const failed = (reason: unknown) => new model.ModelFailed(said(reason));
-const organiserOf = (o: Organiser): model.Organiser => organisers.get(o) ?? {
-  name: o.name, complete: (input) => Effect.tryPromise({ try: () => o.complete(input), catch: (reason) => (isUnusable(reason) ? reason : failed(reason)) }),
-};
-const embedderOf = (e: Embedder): model.Embedder => embedders.get(e) ?? { name: e.name, embed: (texts) => Effect.tryPromise({ try: () => e.embed(texts), catch: failed }) };
-function storeOf(s: FileStore): store.FileStore {
-  const kept = <A>(work: () => Promise<A>) => Effect.tryPromise({ try: work, catch: store.storeFailed });
-  return stores.get(s) ?? { name: s.name, put: (...file) => kept(() => s.put(...file)), get: (key) => kept(() => s.get(key)), remove: (key) => kept(() => s.remove(key)), removeAll: (prefix) => kept(() => s.removeAll(prefix)) };
-}
-function parserFailure(reason: unknown) {
-  const { message } = said(reason);
-  if (!(reason instanceof DocParserError)) return new ParserUnavailable({ message, cause: reason });
-  return reason.code === 'unreadable' ? new FileUnreadable({ message }) : reason.code === 'refused' ? new ParserRefused({ message }) : new ParserUnavailable({ message, cause: reason });
-}
-const parserOf = (p: DocParser): ocr.Parser => parsers.get(p) ?? {
-  reads: (name) => p.reads(name), parse: (name, bytes) => Effect.tryPromise({ try: (signal) => p.parse(name, bytes, signal), catch: parserFailure }),
-  ready: Effect.match(Effect.tryPromise({ try: () => p.ready(), catch: parserFailure }), { onSuccess: (is) => is, onFailure: () => false }),
-};
-const paid = <A>(work: () => Promise<A>) => Effect.tryPromise({ try: work, catch: (cause) => {
-  const { message } = said(cause);
-  return cause instanceof AccessError && cause.code !== 'upstream' ? new AccessRefused({ code: cause.code, message, cause }) : new AccessUnreachable({ message, cause });
-} });
-const payerOf = ({ credits, ...payer }: Payer) => ({ ...payer, credits: { reserve: (input: Parameters<Billing['reserve']>[0]) => paid(() => credits.reserve(input)), settle: (input: Parameters<Billing['settle']>[0]) => paid(() => credits.settle(input)) } });
+export type { Embedder, FileStore, Models, Organiser, Payer } from './given.js';
 const maybe = <A, B>(given: A | null | undefined, to: (given: A) => B): B | null => (given ? to(given) : null);
-const modelsOf = ({ organiser, labeller, embedder, files, parser, record, ...limits }: Models): own.Models => ({
-  ...limits, organiser: maybe(organiser, organiserOf), labeller: maybe(labeller, organiserOf), embedder: maybe(embedder, embedderOf), files: maybe(files, storeOf), parser: maybe(parser, parserOf),
-  record: record && ((who, done) => Effect.sync(() => { record(identityOf(who), done); })),
+/** Read at each use, so a program can change them while a brain, an app or the upkeep has them. */
+const modelsOf = (given: Models): own.Models => ({
+  get organiser() { return maybe(given.organiser, organiserOf); },
+  get labeller() { return maybe(given.labeller, organiserOf); },
+  get embedder() { return maybe(given.embedder, embedderOf); },
+  get files() { return maybe(given.files, storeOf); },
+  get parser() { return maybe(given.parser, parserOf); },
+  get monthlyTokenLimit() { return given.monthlyTokenLimit ?? null; },
+  get callsAtOnce() { return given.callsAtOnce; },
+  get record() { const { record } = given; return record && ((who: Parameters<typeof identityOf>[0], done: Done) => Effect.sync(() => { record(identityOf(who), done); })); },
 });
 
 /** These need nothing that is open. */
@@ -236,23 +200,20 @@ const run = <A, E>(work: Effect.Effect<A, E>, signal?: AbortSignal): Promise<A> 
 export function organiserFrom(spec: string | undefined, env?: Env): Organiser | null {
   return maybe(now(model.organiserFrom(spec, env)), (made) => {
     const given: Organiser = { name: made.name, complete: (input) => run(made.complete(input)) };
-    organisers.set(given, made);
-    return given;
+    return organisers.add(given, made);
   });
 }
 export function embedderFrom(spec: string | undefined, env?: Env): Embedder | null {
   return maybe(now(model.embedderFrom(spec, env)), (made) => {
     const given: Embedder = { name: made.name, embed: (texts) => run(made.embed(texts)) };
-    embedders.set(given, made);
-    return given;
+    return embedders.add(given, made);
   });
 }
 /** `s3://<bucket>/<folder>`, or a folder on this computer. */
 export function filesFrom(spec: string, s3?: store.S3Settings): FileStore {
   const made = now(Effect.runSync(Effect.result(store.filesFrom(spec, s3))));
   const given: FileStore = { name: made.name, put: (...file) => run(made.put(...file)), get: (key) => run(made.get(key)), remove: (key) => run(made.remove(key)), removeAll: (prefix) => run(made.removeAll(prefix)) };
-  stores.set(given, made);
-  return given;
+  return stores.add(given, made);
 }
 /** Requires Tesseract and its language packs. Poppler makes pictures of scanned PDF pages, and ImageMagick turns those that lie on their side. */
 export function localOcr(language?: string): DocParser {
@@ -262,8 +223,7 @@ export function localOcr(language?: string): DocParser {
     reads: (name) => made.reads(name), ready: () => run(made.ready),
     parse: (name, bytes, signal): Promise<Parsed> => Effect.runPromise(made.parse(name, bytes), signal && { signal }).catch((error: unknown) => Promise.reject(asked(error))),
   };
-  parsers.set(given, made);
-  return given;
+  return parsers.add(given, made);
 }
 const isUnread = Schema.is(Schema.Union([FileUnreadable, ParserRefused, ParserUnavailable]));
 export type { ReadFile } from './core/read.js';
@@ -404,16 +364,19 @@ export function createApp({ db, models, people: given, creditsPerMillionTokens =
   const stopping = Deferred.makeUnsafe<void>();
   const stop = () => { Effect.runSync(Deferred.succeed(stopping, undefined)); };
   if (signal?.aborted) stop(); else signal?.addEventListener('abort', stop, { once: true });
-  const around = Layer.mergeAll(site, linesTo(log), Layer.succeed(Stopping, stopping));
+  const around = Layer.mergeAll(site, linesTo(log && hearing(log)), Layer.succeed(Stopping, stopping));
   return runOn(db, webHandler(app).pipe(Effect.provide(around), Effect.map((handle): App => {
     // The answer to HEAD is the one to GET without what is in it.
     const answer = (request: Request) => handle(request).then((response) => (request.method === 'HEAD' ? new Response(null, response) : response));
     return {
-      fetch: answer, request: (url, init) => answer(new Request(url, init)),
+      fetch: answer, request: (asked, init) => answer(new Request(asked instanceof Request ? asked : new URL(asked, 'http://localhost'), init)),
       routes: app.routes.flatMap(({ methods, path }) => (http.every.every((m) => methods.includes(m)) ? ['ALL'] : methods).map((method) => ({ method, path }))),
     };
   })));
 }
+
+/** For those who only listen, such as a log. Whatever goes wrong there, at once or later, ends nothing here. */
+const hearing = <Told extends unknown[]>(listener: (...told: Told) => unknown) => (...told: Told): void => { Effect.runFork(Effect.ignore(theirs(() => Promise.resolve(listener(...told))))); };
 
 /** For the brains that an agent may open, which are all its person may, or fewer. */
 export function mcpServer(brains: Brain[], origin: string, { report, log }: McpOptions = {}) {
@@ -421,27 +384,39 @@ export function mcpServer(brains: Brain[], origin: string, { report, log }: McpO
   const [first] = brains;
   // Without a brain nothing asks a database.
   const answered = <A>(work: Effect.Effect<A, never, Database>) => (first ? runOn(insideOf(first).db, work) : Effect.runPromise(Effect.provideContext(work, Context.empty() as Context.Context<Database>)));
-  const entered = enteredWith(all, origin, report && ((done) => Effect.sync(() => { report(done); })));
+  const [heard, says] = [report && hearing(report), log && hearing(log)];
+  const entered = enteredWith(all, origin, heard && ((done) => Effect.sync(() => { heard(done); })));
+  const answerTo = (message: unknown) => answered(answerLine({ product: serverOf(all), entered, trace: null }, JSON.stringify(message)).pipe(Effect.provide(linesTo(says))))
+    .then((line) => (line === undefined ? undefined : JSON.parse(line) as object), (error: unknown) => {
+      says?.(`mcp: ${String(error)}`);
+      // Whoever asked must not wait for ever.
+      return typeof message === 'object' && message !== null && 'id' in message ? { jsonrpc: '2.0', id: message.id, error: { code: -32_603, message: 'Something went wrong on the server.' } } : undefined;
+    });
   let over: Transport | undefined;
   return Promise.resolve({
     connect(transport: Transport): Promise<void> {
       over = transport;
-      // Transports of MCP have this one, and no `addEventListener`.
+      // Transports of MCP have this one, and no `addEventListener`. Nobody waits for what it starts, and a client may have left before its answer: that ends nothing.
       Object.assign(transport, { onmessage: (message: unknown) => {
-        void answered(answerLine({ product: serverOf(all), entered, trace: null }, JSON.stringify(message)).pipe(Effect.provide(linesTo(log))))
-          .then((line) => (line === undefined ? undefined : transport.send(JSON.parse(line) as object)));
+        answerTo(message).then((answer) => answer && transport.send(answer)).catch((error: unknown) => { says?.(`mcp: the answer did not arrive: ${String(error)}`); });
       } });
-      return transport.start();
+      return run(theirs(() => transport.start()));
     },
-    close: (): Promise<void> => over?.close() ?? Promise.resolve(),
+    close: (): Promise<void> => run(theirs(() => over?.close() ?? Promise.resolve())),
   });
 }
 
 /** Upkeep every half minute. What it gives ends that, and what a model is asked at that moment. */
 export function startWorker(db: Db, models: Models, log: (message: string) => void): () => Promise<void> {
   const stop = new AbortController();
-  const running = runOn(db, upkeep(modelsOf(models), (line) => Effect.sync(() => { log(line); })), { signal: stop.signal }).catch(() => {});
-  return () => { stop.abort(); return running; };
+  const says = hearing(log);
+  const others = openedFor(db)?.upkeep;
+  const end = () => { others?.delete(end); stop.abort(); };
+  others?.add(end);
+  const running = runOn(db, upkeep(modelsOf(models), (line) => Effect.sync(() => { says(line); })), { signal: stop.signal }).catch((error: unknown) => {
+    if (!stop.signal.aborted) says(`The upkeep has ended: ${error instanceof Error ? error.message : String(error)}`);
+  });
+  return () => { end(); return running; };
 }
 
 // Reviews of many records

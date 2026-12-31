@@ -35,6 +35,7 @@ node --import tsx src/cli.ts serve    # the server and dashboard on http://local
 | `src/cli/` | services | the commands: calls to a server, and files on this computer |
 | `src/cli/serve.ts` | start | `agent-brain serve`: the server with all its services |
 | `src/cli.ts` | start | the command line |
+| `src/given.ts` | services | what programs with promises hand in, as the brain works with it |
 | `src/promises.ts` | runtime | the public functions with promises |
 | `src/index.ts` | index | what the package exports |
 | `src/effect.ts` | index | what it exports for programs with Effect |

@@ -96,7 +96,13 @@
             }
           },
           {
-            "include": ["src/core/**/*", "src/analysis.ts", "src/research.ts", "src/cli/**/*"],
+            "include": [
+              "src/core/**/*",
+              "src/analysis.ts",
+              "src/research.ts",
+              "src/cli/**/*",
+              "src/given.ts"
+            ],
             "options": {
               "diagnosticSeverity": {
                 "globalFetchInEffect": "off"

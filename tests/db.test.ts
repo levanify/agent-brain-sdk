@@ -98,7 +98,7 @@ it('is for programs what it was: rows of any type, roles that may be changed, an
   const roles: Role[] = brain.sharing().roles;
   expect(roles.reverse()).toEqual(['owner', 'editor', 'viewer']);
   await own.close();
-  await expect(brain.overview()).rejects.toThrow(new Error('The database is closed.'));
+  await expect(brain.overview()).rejects.toThrow(new Error('This is closed already.'));
 });
 it.runIf(server)('waits for a free connection for as long as others need theirs, since a model may be paid for already', async () => {
   const few = await hostedDatabase(server!);

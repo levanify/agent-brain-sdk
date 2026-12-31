@@ -9,8 +9,8 @@ export interface BrainSql extends Sql { readonly brainId: string }
 /** Answers requests. Give `fetch` to any server that speaks in those. */
 export interface App {
   readonly fetch: (request: Request) => Promise<Response>;
-  /** The same by an address, for tests. */
-  request(url: string, init?: RequestInit): Promise<Response>;
+  /** The same by an address, for tests. A path is enough. */
+  request(asked: string | URL | Request, init?: RequestInit): Promise<Response>;
   readonly routes: readonly { method: string; path: string }[];
 }
 

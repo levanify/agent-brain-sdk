@@ -89,6 +89,11 @@
       "holds": "the command line"
     },
     {
+      "path": "src/given.ts",
+      "kind": "services",
+      "holds": "what programs with promises hand in, as the brain works with it"
+    },
+    {
       "path": "src/promises.ts",
       "kind": "runtime",
       "holds": "the public functions with promises"
