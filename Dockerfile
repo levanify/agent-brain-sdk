@@ -4,7 +4,7 @@ COPY package.json pnpm-lock.yaml ./
 RUN npm install --global "$(node -p 'require("./package.json").packageManager')"
 COPY vendor ./vendor
 RUN pnpm install --frozen-lockfile --ignore-scripts
-COPY tsconfig.json tsconfig.build.json ./
+COPY effect.json tsconfig.json tsconfig.build.json ./
 COPY src ./src
 RUN pnpm exec tsc -p tsconfig.build.json && pnpm prune --prod --ignore-scripts
 
