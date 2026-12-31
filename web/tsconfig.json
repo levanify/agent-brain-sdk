@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "rootDir": "..", "lib": ["ES2024", "ESNext.Collection", "DOM", "DOM.Iterable"], "types": [], "moduleDetection": "force", "erasableSyntaxOnly": true },
+  "include": ["*.ts"]
+}
