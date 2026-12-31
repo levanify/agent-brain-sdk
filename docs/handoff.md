@@ -65,7 +65,7 @@ Decided by the owner on 26 December 2026, and built ([why](design.md#only-search
 - Facts only when switched on. The code and the facts people already have stay.
 - An empty people page or map says why it is empty, and offers the switch.
 
-The switches are two columns of `brains`. `Brain.turn` sets them, `Brain.tend` and `due` in `src/server/worker.ts` keep to them.
+The switches are two columns of `brains`. `Brain.turn` sets them, `Brain.tend` and `due` in `src/core/upkeep.ts` keep to them.
 
 ## What to do next
 

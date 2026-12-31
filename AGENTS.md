@@ -68,25 +68,26 @@ node --import tsx src/cli.ts serve    # the server and dashboard on http://local
 
 | To add | Go to |
 |---|---|
-| something someone can do in a brain | a method in `src/core/brain.ts`: check the role, call a module, note it. Then a route, tool or command, and its lines in `catalogue.json` |
-| a tool | an entry in `TOOLS` in `src/server/tools.ts`. What it says to the agent is in `src/server/say.ts` |
-| an address | `src/server/http.ts` |
-| a command | `src/cli.ts` |
-| a table | a new migration at the end of `src/core/schema.ts` |
+| something someone can do in a brain | a method in `src/core/brain.ts`: check the role, call a module, note it. Then an action, tool or command, and its lines in `catalogue.json` |
+| a tool | an entry in `tools` in `src/actions/tools.ts`. What it says to the agent is in `src/rules/say.ts` |
+| an address | an action with a `path` in `src/actions/brains.ts`. `src/server/http.ts` has only what is no action: files, links, signing in |
+| a command | `src/cli/commands.ts`, and its help in `src/cli/words.ts` |
+| a public function | `src/promises.ts` with promises, and the Effect of it in `src/effect.ts` |
+| a table | a new migration at the end of `src/schema.ts` |
 | a kind of id | `src/ids.ts` |
 | something an owner decides | an entry in `KINDS` in `src/core/review.ts` |
 | a setting | `src/config.ts`, passed in as an argument |
-| a model provider | `src/core/models.ts`, with a zod schema for its reply |
+| a model provider | `src/core/models.ts`, with a schema for its reply |
 | a file format | `src/core/read.ts` |
 | something a label can say | nothing in code: an owner adds a kind. What the model may answer is in `src/core/labeller.ts` |
-| a page of the dashboard | `web/brain.js`, or `web/audit.js` for what an owner checks |
-| the panel in a chat | `web/panel.js` |
+| a page of the dashboard | what it loads in `PAGES` in `web/api.ts`, its kind in `web/model.ts`, how it looks in `web/brain.ts`. What happens there is a message for `web/update.ts` |
+| the panel in a chat | `web/panel.ts` |
 
 ## Rules
 
 | Rule | Enforced by |
 |---|---|
-| The core knows nothing of servers, settings or the command line. The server goes through `Brain`. | lint, `no-restricted-imports` |
+| The core knows nothing of servers or the command line. The server goes through actions, and they go through `Brain`. | lint, `scripts/standard.mjs` |
 | No `any`, no lost promise, no circular import | lint |
 | Nothing in `src` needs tests or evals | `tests/architecture.test.ts` |
 | A released migration never changes | `tests/architecture.test.ts` |
@@ -108,7 +109,7 @@ node --import tsx src/cli.ts serve    # the server and dashboard on http://local
 
 No check sees these.
 
-- `src/types.ts` is the contract. Who may open a brain is decided by `callerOf` in `src/core/access.ts` only, and roles are checked in `src/core/brain.ts` only. `src/server` and `src/cli.ts` hold no rules.
+- `src/types.ts` is the contract. Who may open a brain is decided by `callerOf` in `src/core/access.ts` only, and roles are checked in `src/core/brain.ts` only. `src/actions`, `src/server` and `src/cli` hold no rules.
 - A principal is compared, never read or put together, except for the owner of a new brain. Accounts, groups and invitations belong in `@agent-access/client`, which is in `vendor/`.
 - The model proposes, code decides. A new kind of model output needs a check in code and a test that feeds it something wrong.
 - Everything a model or agent reads from the brain goes through `wrap()`.

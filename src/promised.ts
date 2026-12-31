@@ -6,7 +6,7 @@ export interface Sql { query<T extends object = Record<string, unknown>>(text: s
 /** Work inside one brain. Only `inBrain` makes one, so a function that takes it cannot be handed the owner's connection, which sees every brain. */
 export interface BrainSql extends Sql { readonly brainId: string }
 
-/** Answers requests. Give `fetch` to any server that speaks in those, such as `serve` of `@hono/node-server`. */
+/** Answers requests. Give `fetch` to any server that speaks in those. */
 export interface App {
   readonly fetch: (request: Request) => Promise<Response>;
   /** The same by an address, for tests. */

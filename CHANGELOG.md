@@ -1,5 +1,22 @@
 # Changes
 
+## Next
+
+The inside of the server moved to [Effect](https://effect.website). The tools, the addresses, the commands, the settings, the stored data and what a model is asked are as before.
+
+For whoever runs a server:
+
+- An installed package takes about 190 MB, not 94 MB: it brings Effect.
+- At the start, Node says once that `stripTypeScriptTypes` is experimental. That is about the pages, and changes nothing.
+- A wrong option of a command, such as `--limt 3`, says what is wrong in one line. It printed a stack trace before.
+- An answer of Claude Code that has only text, and no fields, is taken as such.
+
+For programs that use the package:
+
+- `agent-brain-sdk/effect` has the same as Effects and layers. What `agent-brain-sdk` exports keeps its names, arguments and promises.
+- `mcpServer` gives a small object with `connect`, `close` and nothing else of the class that it was. Schemas have no `.shape` any more.
+- Over MCP, a tool that does not exist answers with an error of a tool, and not with one of the protocol. Answers come as JSON, not as a stream of events.
+
 ## 0.6.0
 
 For whoever runs a server:
