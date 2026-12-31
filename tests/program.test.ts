@@ -170,6 +170,14 @@ describe('closing a `Db`', () => {
     await again.close();
     await rm(folder, { recursive: true });
   }, 30_000);
+  it('does not wait for ever for a transaction that never ends', async () => {
+    const own = await testDb();
+    let hasBegun = false;
+    const hangs = own.adminTx(() => { hasBegun = true; return new Promise<never>(() => {}); });
+    hangs.catch(() => {});
+    await expect.poll(() => hasBegun).toBe(true);
+    await own.close();
+  }, 30_000);
   it('ends the upkeep, and does not wait for a model that never answers', async () => {
     const own = await testDb();
     const { caller } = await newBrain(own, { organiser: new Scripted() });
