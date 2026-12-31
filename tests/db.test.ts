@@ -5,7 +5,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import pg from 'pg';
 import { vector } from '@electric-sql/pglite-pgvector';
+import { Database } from '@agent-kit/database/effect';
+import { Effect } from 'effect';
+import { InBrain, inBrain } from '../src/core/db.js';
 import { openDb, type Db } from '../src/index.js';
+import { runOn } from '../src/promises.js';
 import { MIGRATIONS } from '../src/schema.js';
 import { search } from './inside.js';
 import { toVector, wordNumber, wordPrefix, words } from '../src/rules/text.js';
@@ -86,6 +90,18 @@ it.runIf(server)('a connection that is lost in the middle of the work fails that
   await expect(work).rejects.toThrow();
   expect((await db.inBrain(A, (sql) => sql.query('select * from entities'))).count).toBe(1);
 });
+it.runIf(server)('waits for a free connection for as long as others need theirs, since a model may be paid for already', async () => {
+  const few = await hostedDatabase(server!);
+  const db = await openDb(few.url, { pool: 1 });
+  try {
+    const busy = db.admin.query('select pg_sleep(11)');
+    await new Promise((later) => { setTimeout(later, 200); });
+    const alone = runOn(db, Effect.flatMap(Database, (d) => d.one('select 1 as n')));
+    const together = runOn(db, inBrain(A, InBrain.use((sql) => sql.one('select 2 as n'))));
+    expect(await Promise.all([alone, together])).toEqual([{ n: 1 }, { n: 2 }]);
+    await busy;
+  } finally { await db.close(); await few.close(); }
+}, 40_000);
 // Every test that uses `testDb` runs like this on a server. These are the parts that need more than one of something.
 describe.runIf(server)('hosted: a login that only owns its database, behind a pooler', () => {
   it('lets several copies start at once, also where another database of the server made the role already', async () => {

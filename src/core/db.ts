@@ -1,8 +1,8 @@
 /**
  * What holds inside one brain. The database itself, a Postgres server or one built in, is that of `@agent-kit/database`.
  */
-import { ConstraintViolation, Database, type DatabaseError, DatabaseErrors, type DatabaseService, type Statements, UniqueViolation } from '@agent-kit/database/effect';
-import { Context, Effect, Result, Schema } from 'effect';
+import { ConstraintViolation, Database, type DatabaseError, DatabaseErrors, type DatabaseService, DatabaseUnavailable, type Statements, UniqueViolation } from '@agent-kit/database/effect';
+import { Context, Effect, Result, Schedule, Schema } from 'effect';
 
 /**
  * Work inside one brain, seeing only that brain's rows. Only `inBrain` gives one, so a function that needs it cannot be
@@ -29,6 +29,10 @@ export const isUp = Effect.fn('db.isUp')(function* () { yield* (yield* Database)
 export const isOfDatabase = Schema.is(Schema.Union(DatabaseErrors));
 
 const isBroken = Schema.is(Schema.Union([ConstraintViolation, UniqueViolation]));
+const isUnavailable = Schema.is(DatabaseUnavailable);
+/** No connection was free for ten seconds, and nothing was sent. Large documents keep all of them that long, and what a model answered meanwhile is paid for: so it waits on, for ten minutes at most. */
+const waiting = <A, E, R>(work: Effect.Effect<A, E, R>, isUnsent: () => boolean = () => true) =>
+  Effect.retry(work, { while: (e) => isUnavailable(e) && e.reason === 'lost' && !e.maybeSaved && isUnsent(), schedule: Schedule.spaced('50 millis'), times: 60 });
 /**
  * The same database, for this product. It asks before it writes, so a rule of the database that is broken is a fault of
  * ours: nobody hears the name of that rule, and it is written down. So is a database that could not do it, once.
@@ -38,9 +42,14 @@ export const watched = (db: DatabaseService): DatabaseService => {
     Effect.catchIf(isBroken, (e) => Effect.die(e)),
     Effect.tapError((e) => (isOfDatabase(e) ? Effect.flatMap(db.isInside, (inside) => (inside ? Effect.void : Effect.logError(e.message))) : Effect.void)),
   );
+  // Inside a transaction there is a connection already. If that is lost, so is the transaction.
+  const alone = <A, E, R>(work: Effect.Effect<A, E, R>) => watch(Effect.flatMap(db.isInside, (inside) => (inside ? work : waiting(work))));
   return {
     ...db,
-    all: (text, values) => watch(db.all(text, values)), one: (text, values) => watch(db.one(text, values)), run: (text, values) => watch(db.run(text, values)),
-    transaction: (work, options) => watch(db.transaction(work, options)),
+    all: (text, values) => alone(db.all(text, values)), one: (text, values) => alone(db.one(text, values)), run: (text, values) => alone(db.run(text, values)),
+    transaction: (work, options) => watch(Effect.suspend(() => {
+      let hasBegun = false;
+      return waiting(db.transaction(Effect.suspend(() => { hasBegun = true; return work; }), options), () => !hasBegun);
+    })),
   };
 };
