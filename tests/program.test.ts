@@ -1,7 +1,9 @@
 /** A program that uses the package as a library: what it hands in is used as it is then, and what goes wrong with it ends nothing. */
+import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { Brain, createApp, createBrain, embedderFrom, listBrains, mcpServer, openDb, startWorker, type Db, type Embedder, type Models } from '../src/index.js';
 import { crew, newBrain, ORIGIN, Scripted, testDb } from './helpers.js';
@@ -169,6 +171,18 @@ describe('closing a `Db`', () => {
     expect(await new Brain(again, none, caller).sources()).toHaveLength(3);
     await again.close();
     await rm(folder, { recursive: true });
+  }, 30_000);
+  it('is not needed for a program to end, with three feeds under way', async () => {
+    const program = `
+      const { readFile } = await import('node:fs/promises');
+      const { Brain, createBrain, openDb } = await import(${JSON.stringify(new URL('../src/index.ts', import.meta.url).href)});
+      const db = await openDb('memory:', { snapshot: new Blob([new Uint8Array(await readFile(${JSON.stringify(inject('snapshot'))}))]) });
+      const mei = { id: 'usr_mei', name: 'Mei', email: 'mei@acme.example', confirmed: true };
+      const caller = await createBrain(db, { person: mei, organizations: [], principals: ['person:usr_mei'] }, { name: 'Short' });
+      const brain = new Brain(db, { organiser: null, embedder: null }, caller);
+      for (const key of ['a', 'b', 'c']) brain.feed({ key, title: key, text: 'Kestrel supplies ' + key }).then((fed) => { console.log(fed.status); });`;
+    const { stdout } = await promisify(execFile)(process.execPath, ['--import', 'tsx', '--input-type=module', '--eval', program]);
+    expect(stdout.trim().split('\n')).toEqual(['added', 'added', 'added']);
   }, 30_000);
   it('does not wait for ever for a transaction that never ends', async () => {
     const own = await testDb();

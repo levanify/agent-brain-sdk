@@ -16,7 +16,7 @@ import { AccessRefused, AccessUnreachable } from '@agent-access/client/effect';
 import { Database, type DatabaseError } from '@agent-kit/database/effect';
 import { Cause, Effect, Exit, Result, Schema } from 'effect';
 import type { EntityId, SourceId } from '../types.js';
-import { InBrain, inBrain } from './db.js';
+import { InBrain, inBrain, reasonOf } from './db.js';
 import { groups, mentioned } from './entities.js';
 import { nameKeys } from '../rules/names.js';
 import { COMPARE, prompt, withWishes } from '../rules/instructions.js';
@@ -90,7 +90,7 @@ export const organise = Effect.fn('organise.organise')(function* <E>(brainId: st
     const why = Cause.squash(exit.cause);
     // Nobody pays, or the server is stopping: then it does not have to wait. After any other failure it waits longer each
     // time, up to a day. The sources stay pending, and stay searchable.
-    return Cause.hasInterrupts(exit.cause) || isUnpaid(why) ? free : Effect.andThen(free, waitAfter(brainId, why instanceof Error ? why.message : String(why)));
+    return Cause.hasInterrupts(exit.cause) || isUnpaid(why) ? free : Effect.andThen(free, waitAfter(brainId, reasonOf(why)));
   });
 });
 

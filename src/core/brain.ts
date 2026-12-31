@@ -16,7 +16,7 @@ import { note } from './audit.js';
 import { openBatch } from './batch.js';
 import { claimsAbout, claimsBefore, claimsFrom, changes, expire, loadClaims, removeClaim } from './claims.js';
 import { correctClaim, type Correction } from './correct.js';
-import { InBrain, inBrain, isOfDatabase } from './db.js';
+import { InBrain, inBrain, isOfDatabase, reasonOf } from './db.js';
 import { embedPending } from './embed.js';
 import { describe, groups, mergedInto, separate } from './entities.js';
 import { everything } from './every.js';
@@ -405,7 +405,7 @@ export function brainFor(models: Models, caller: Caller) {
         organised?.unusable ? `The model gave no usable answer for ${organised.unusable} of the documents. They can be searched, and what was known from an earlier version still stands.` : null]);
       if (failed) {
         const why = Cause.squash(failed);
-        if (!isForLater(why)) yield* waitAfter(brainId, why instanceof Error ? why.message : String(why));
+        if (!isForLater(why)) yield* waitAfter(brainId, reasonOf(why));
         return yield* Effect.failCause(failed);
       }
       const result: TendResult = { read, screened, notRead, organised, labelled, embedded, skillsProposed, skillsSuspended: suspended.length };
