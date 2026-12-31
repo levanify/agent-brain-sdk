@@ -253,6 +253,17 @@ docker compose up -d
 
 Then sign in and create the first brain in the dashboard. It listens on 127.0.0.1 only. Put a proxy with TLS in front. Back up the `db` volume, and the `home` volume, which holds the original files unless they are in S3.
 
+To use a Postgres server that you have, set `AGENT_BRAIN_DB=postgres://…`. The database needs a login of its own that owns it and has `CREATEROLE`. It needs no other rights, but pgvector is often left to an admin. Your admin runs this once:
+
+```sql
+create role agent_brain login createrole password '…';
+create database agent_brain owner agent_brain;
+\c agent_brain
+create extension vector;
+```
+
+If another login on the same server already runs Agent Brain, also run `grant agent_brain_app to agent_brain with admin option;`. A pooler such as PgBouncer may stand in between, also in transaction mode. Several servers may start at the same moment. `AGENT_BRAIN_DB_POOL` (5) says how many connections one server opens at most.
+
 ## Reviewing an archive
 
 For questions across teams, use the [research workspace and batched open](docs/analysis.md#research-across-teams). The [evaluation report](evals/institution/RESEARCH.md) includes keyless comparisons and a decision-review protocol.

@@ -1,5 +1,15 @@
 # Changes
 
+## 0.6.0
+
+For whoever runs a server:
+
+- A server opens at most 5 connections to Postgres, no longer 10. Set `AGENT_BRAIN_DB_POOL` if it needs more. In code it is `openDb(url, { pool })`.
+- A connection to Postgres that is lost in the middle of the work fails that work only. It stopped the whole server before, for example when the database or a pooler restarted.
+- The database login needs no special rights. It has to own its database and have `CREATEROLE`. Where pgvector is left to an admin, they run `create extension vector` once. A pooler such as PgBouncer in transaction mode works too. This is now tested, and described under [Host it for a team](README.md#host-it-for-a-team).
+
+The tools, the addresses and the stored data are as they were in 0.5.0. There is nothing to do.
+
 ## 0.5.0
 
 For people:
