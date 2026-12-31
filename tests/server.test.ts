@@ -1,12 +1,11 @@
-import { tmpdir } from 'node:os';
 import { AccessError, type People } from '@agent-access/client';
 import { afterAll, describe, expect, it } from 'vitest';
-import { createApp } from '../src/server/http.js';
-import { due } from '../src/server/worker.js';
+import { createApp } from '../src/index.js';
+import { due } from './inside.js';
 import { answer, newBrain, ORIGIN, Scripted } from './helpers.js';
 import { office } from './office.js';
 
-const { db, model, people, acme, joins, mei, arjun, sofia, zed, keys, emerging, send, as, by, at, made, shares, names, agent } = await office();
+const { db, model, people, acme, joins, mei, arjun, sofia, zed, keys, emerging, send, as, by, at, made, shares, names, agent, log } = await office();
 afterAll(() => db.close());
 
 it('gives the map to whoever may read the brain, and refuses what makes no sense', async () => {
@@ -25,6 +24,40 @@ it('accepts typed metadata on a file upload and rejects a malformed header', asy
   const file = await (await upload('{"series":"sage","quarter":3}')).json() as { id: string };
   const listed = await send('POST', at('/every'), as(mei), { metadata: { quarter: 3 }, metadataOnly: true });
   expect(await listed.json()).toMatchObject({ total: 1, sources: [{ sourceId: file.id, metadata: { series: 'sage' } }] });
+});
+
+it('says nothing of a rule of the database that is broken, and writes it down without what was sent', async () => {
+  const id = await made(mei, { name: 'Broken' });
+  await db.admin.query(`alter table sources add constraint picky check (title <> 'forbidden title')`);
+  try {
+    log.length = 0;
+    const res = await send('POST', `/v1/brains/${id}/feed`, as(mei), { key: 'k', title: 'forbidden title', text: 'a secret text' });
+    expect([res.status, await res.json()]).toEqual([500, { error: { code: 'internal', message: 'Something went wrong on the server.' } }]);
+    const told = await (await agent(keys.owner, `/mcp/${id}`)).call('feed', { items: [{ key: 'k', kind: 'note', title: 'forbidden title', text: 'a secret text' }] });
+    expect(told.text).toBe('Something went wrong on the server.');
+    expect(log.filter((line) => line.includes('picky'))).toHaveLength(2);
+    expect(log.join('\n')).not.toMatch(/secret text|forbidden title/);
+  } finally {
+    await db.admin.query('alter table sources drop constraint picky');
+  }
+});
+
+it('answers only the addresses that it has, however else they are spelled', async () => {
+  const [mine, agents] = [as(mei), by(keys.owner)];
+  expect((await send('GET', '/v1/brains', mine)).status).toBe(200);
+  for (const path of ['/V1/brains', '/v1/Brains', '/v1//brains', '//v1/brains', '/%761/brains', '/v1%2fbrains', '/v1/brains/', `/V1/brains/${emerging}/overview`, `/v1/brains//${emerging}/overview`, `/v1/brains/${emerging}/Overview`, `/v1/brains/${emerging}/%2e%2e/overview`]) {
+    for (const who of [{}, mine]) {
+      const { status, headers } = await send('GET', path, who);
+      // The last ones are below /v1, where whoever is not signed in hears that first.
+      expect([404, 401], `${path} gave ${status}`).toContain(status);
+      expect(headers.get('content-type')).not.toContain('html');
+    }
+    expect((await send('GET', path, mine)).status, path).toBe(404);
+  }
+  for (const path of ['/MCP', '//mcp', '/mcp/', '/%6dcp', `/MCP/${emerging}`, `/mcp//${emerging}`, `/mcp/${emerging}/`, `/%6Dcp/${emerging}`, `/mcp/${emerging}%2f..`]) for (const who of [{}, agents]) {
+    const { status } = await send('POST', path, who, { jsonrpc: '2.0', id: 1, method: 'tools/list' });
+    expect([404, 401], `${path} gave ${status}`).toContain(status);
+  }
 });
 
 describe('the dashboard', () => {
@@ -227,7 +260,7 @@ describe('credits', () => {
       reserve: async (r) => { if (refuse) throw refuse; bill.held.push(r.credits); bill.by.push(r.person); return { id: 'r1', available: null }; },
       settle: async (r) => { bill.paid.push(r.credits); return { available: null }; },
     } };
-    const shopApp = await createApp({ db, models: { organiser: new Scripted(), embedder: null }, people: paying, creditsPerMillionTokens: 1000, origin: ORIGIN, webDir: tmpdir() });
+    const shopApp = await createApp({ db, models: { organiser: new Scripted(), embedder: null }, people: paying, creditsPerMillionTokens: 1000, origin: ORIGIN, webDir: 'web' });
     const id = await made(mei, { name: 'Paid', facts: true });
     await send('POST', `/v1/brains/${id}/feed`, as(mei), quote);
     return { bill, id, tend: () => shopApp.request(`${ORIGIN}/v1/brains/${id}/tend`, { method: 'POST', headers: as(mei) }) };

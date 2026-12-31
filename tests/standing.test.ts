@@ -1,7 +1,7 @@
 /** What a claim stands on: what is left of it when a source, or an owner's word, takes something away. */
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import type { Brain } from '../src/core/brain.js';
-import type { Db } from '../src/core/db.js';
+import type { Brain } from '../src/index.js';
+import type { Db } from '../src/index.js';
 import { answer, newBrain, refOf, Scripted, testDb } from './helpers.js';
 
 let db: Db;

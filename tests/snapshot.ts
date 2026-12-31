@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { vector } from '@electric-sql/pglite-pgvector';
 import type { TestProject } from 'vitest/node';
-import { MIGRATIONS } from '../src/core/schema.js';
+import { MIGRATIONS } from '../src/schema.js';
 
 declare module 'vitest' { interface ProvidedContext { snapshot: string } }
 

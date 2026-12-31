@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { Brain, createBrain } from '../src/index.js';
 import { discover } from '../evals/portfolio/discover.js';
 import { testDb } from './helpers.js';
-import { wrap } from '../src/core/text.js';
+import { wrap } from '../src/rules/text.js';
 import { bench } from '../evals/bench.js';
 import { world, background, domain } from '../evals/portfolio/world.js';
 import { groups, validate } from '../evals/portfolio/questions.js';

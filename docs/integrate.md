@@ -87,4 +87,18 @@ await mine.tend();
 const found = await mine.search({ query: 'What did Priya say?' });
 ```
 
+In a program with Effect, take the same from `agent-brain-sdk/effect`. The database is a layer, and what can go wrong stands in the type:
+
+```ts
+import { Effect } from 'effect';
+import { brainFor, createBrain, databaseAt, organiserFrom, type Who } from 'agent-brain-sdk/effect';
+
+const asked = Effect.fn('asked')(function* (mei: Who) {
+  const caller = yield* createBrain(mei, { name: 'Robotics' });
+  const mine = brainFor({ organiser: yield* Effect.fromResult(organiserFrom('claude/haiku')), embedder: null }, caller);
+  yield* mine.feed({ key: 'note:1', kind: 'note', title: 'Call with Priya', text: '...' });
+  return yield* mine.search({ query: 'What did Priya say?' });
+}, Effect.provide(databaseAt('./data')));
+```
+
 `createApp({ db, models, people, origin, webDir })` is the whole server. Only one process can open a folder. Use a Postgres server with the `vector` extension to share one.

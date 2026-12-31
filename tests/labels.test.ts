@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Brain } from '../src/core/brain.js';
-import type { Db } from '../src/core/db.js';
+import type { Brain } from '../src/index.js';
+import type { Db } from '../src/index.js';
 import type { LabelAnswer } from '../src/core/labeller.js';
 import { UnusableAnswer } from '../src/core/models.js';
-import { due } from '../src/server/worker.js';
+import { due } from './inside.js';
 import { newBrain, Scripted, testDb } from './helpers.js';
 
 let db: Db;
@@ -242,10 +242,30 @@ describe('when the model fails', () => {
   it('one text it cannot answer for does not hold up the others', async () => {
     const model = new Labeller({ Good: { labels: [label('project', 'Lantern')] } });
     const ask = model.complete.bind(model);
-    model.complete = async (input) => { if (input.user.includes('POISON')) throw new UnusableAnswer('no'); return ask(input); };
+    model.complete = async (input) => { if (input.user.includes('POISON')) throw new UnusableAnswer({ message: 'no' }); return ask(input); };
     const { brain } = await newBrain(db, { labeller: model });
     for (const [title, text] of [['Good', 'Lantern starts.'], ['Bad', 'POISON'], ['Fine', 'Nothing here.']] as const) await brain.feed({ key: title, title, text });
     expect((await brain.tend()).labelled).toMatchObject({ sources: 3, labels: 1 });
     expect((await brain.tend()).labelled).toMatchObject({ sources: 0, calls: 0 });
   });
+});
+
+it('finishes what a model is still asked when another document cannot be saved, because it is paid for', async () => {
+  const by = { Quick: { labels: [label('organisation', 'Unlucky Corp')] }, Slow: { labels: [label('organisation', 'Harbour Fund')] } };
+  const model = new (class extends Labeller {
+    override async complete(input: { system: string; user: string; schema: object }) {
+      if (input.user.includes('Title: Slow')) await new Promise((done) => { setTimeout(done, 400); });
+      return super.complete(input);
+    }
+  })(by);
+  const { brain, caller } = await newBrain(db, { labeller: model });
+  const long = (name: string) => `${name} pays. ${'The harbour is open today. '.repeat(800)}`;
+  await brain.feed({ key: 'q', title: 'Quick', text: long('Unlucky Corp'), at: '2026-03-01' });
+  await brain.feed({ key: 's', title: 'Slow', text: long('Harbour Fund'), at: '2026-03-02' });
+  await db.admin.query("alter table labels add constraint unlucky check (value <> 'Unlucky Corp') not valid");
+  try {
+    await expect(brain.tend()).rejects.toThrow('unlucky');
+    await expect.poll(async () => (await db.admin.query('select title from sources where brain_id = $1 and labelled_at is not null', [caller.brain.id])).rows).toEqual([{ title: 'Slow' }]);
+    expect(model.asked).toHaveLength(2);
+  } finally { await db.admin.query('alter table labels drop constraint unlucky'); }
 });

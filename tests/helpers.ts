@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { inject } from 'vitest';
-import { openDb, type Db } from '../src/core/db.js';
+import { openDb, type Db } from '../src/index.js';
 import { hostedDatabase } from './pooler.js';
 
 /** Embedded by default. With AGENT_BRAIN_TEST_DB=postgres://... each file gets a database of its own on that server, reached as the hosted service does. */
@@ -23,12 +23,13 @@ export async function freePort(): Promise<number> {
 }
 
 import { pretendPeople } from '@agent-access/client/testing';
-import { createBrain, type Caller } from '../src/core/access.js';
-import { Brain, type Models } from '../src/core/brain.js';
-import type { Organiser, Request } from '../src/core/models.js';
-import type { Answer } from '../src/core/reading.js';
-import { projectOf } from '../src/server/http.js';
-import type { Role } from '../src/types.js';
+import { createBrain, type Caller } from '../src/index.js';
+import { Brain, type Models } from '../src/index.js';
+import type { Organiser } from '../src/index.js';
+import type { Request } from '../src/core/models.js';
+import type { Answer } from '../src/rules/reading.js';
+import { projectOf } from '../src/index.js';
+import type { Role } from '../src/index.js';
 
 type E = Partial<Answer['entities'][number]> & { ref: string; name: string };
 type C = Partial<Answer['claims'][number]> & { ref: string; subject: string; text: string; quote: string };

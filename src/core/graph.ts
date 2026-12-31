@@ -1,17 +1,20 @@
 /** The graph. A link is a claim between two entities, so it is read from the claims and never stored twice. */
+import { Effect } from 'effect';
+import { InBrain } from './db.js';
 import { isId } from '../ids.js';
-import type { Claim, ClaimId, Entity, EntityId, EntityRef } from '../types.js';
+import type { Claim, ClaimId, EntityId, EntityRef } from '../types.js';
 import { claimTime, loadClaims } from './claims.js';
-import { written } from './dates.js';
-import type { BrainSql } from './db.js';
-import { describe, groups, mentioned, nameKey, namesAgree, type Known } from './entities.js';
+import { written } from '../rules/dates.js';
+import { describe, groups, mentioned } from './entities.js';
+import { nameKey, namesAgree, type Known } from '../rules/names.js';
 
 /** With how many claims speak of each, under any of its merged names. One query, as a list can hold a thousand; a lookup for each and not a join, which embedded Postgres plans badly. */
-export async function toEntities(sql: BrainSql, known: Known[]): Promise<Entity[]> {
+export const toEntities = Effect.fn('graph.toEntities')(function* (known: Known[]) {
+  const sql = yield* InBrain;
   if (!known.length) return [];
-  const { members } = await groups(sql);
+  const { members } = yield* groups();
   const pairs = known.flatMap((e) => members(e.id).map((id) => [id, e.id] as const));
-  const { rows } = await sql.query<{ id: EntityId; claims: number; sources: number; latest: Date | null }>(
+  const rows = yield* sql.all<{ id: EntityId; claims: number; sources: number; latest: Date | null }>(
     `select h.id, (select count(distinct c.claim_id) from claim_entities c where c.brain_id = $1 and c.entity_id = any(h.members))::int as claims, s.sources, s.latest
        from (select id, array_agg(member) as members from unnest($2::text[], $3::text[]) x(member, id) group by id) h
        cross join lateral (select count(*)::int as sources, max(${written('s')}) as latest from sources s where s.brain_id = $1 and s.id = any(array(
@@ -20,7 +23,7 @@ export async function toEntities(sql: BrainSql, known: Known[]): Promise<Entity[
     [sql.brainId, pairs.map(([member]) => member), pairs.map(([, id]) => id)]);
   const held = new Map(rows.map((r) => [r.id, r]));
   return known.map((e) => { const h = held.get(e.id); return { id: e.id, type: e.type, name: e.name, also: [...e.names, ...e.mails], claims: h?.claims ?? 0, sources: h?.sources ?? 0, latest: h?.latest?.toISOString() ?? null }; });
-}
+});
 
 export interface Link { claim: Claim; hop: number }
 const PER_ENTITY = 25;
@@ -32,12 +35,13 @@ const CROWDED = 150;
  * are followed first and only so many of them, so one famous name cannot drag in the whole brain. Between two, a way around
  * what is linked to everything is looked for first.
  */
-export async function related(sql: BrainSql, from: EntityId, options: { to?: EntityId | undefined; hops?: number | undefined; limit?: number }): Promise<Link[]> {
-  const around = options.to ? await walk(sql, from, { ...options, around: true }) : [];
-  return around.length ? around : walk(sql, from, options);
-}
-async function walk(sql: BrainSql, from: EntityId, options: { to?: EntityId | undefined; hops?: number | undefined; limit?: number; around?: boolean }): Promise<Link[]> {
-  const { root, members } = await groups(sql);
+export const related = Effect.fn('graph.related')(function* (from: EntityId, options: { to?: EntityId | undefined; hops?: number | undefined; limit?: number }) {
+  const around = options.to ? (yield* walk(from, { ...options, around: true })) : [];
+  return around.length ? around : yield* walk(from, options);
+});
+const walk = Effect.fn('graph.walk')(function* (from: EntityId, options: { to?: EntityId | undefined; hops?: number | undefined; limit?: number; around?: boolean }) {
+  const sql = yield* InBrain;
+  const { root, members } = yield* groups();
   const goal = options.to ? root(options.to) : null;
   const hops = goal ? 4 : Math.min(options.hops ?? 1, 3);
   const limit = options.limit ?? 40;
@@ -46,7 +50,7 @@ async function walk(sql: BrainSql, from: EntityId, options: { to?: EntityId | un
   let edge = [root(from)];
   for (let hop = 1; hop <= hops && edge.length && (goal ? !came.has(goal) : links.size < limit); hop++) {
     const ids = edge.flatMap(members);
-    const { rows } = await sql.query<{ id: ClaimId; here: EntityId; there: EntityId }>(
+    const rows = yield* sql.all<{ id: ClaimId; here: EntityId; there: EntityId }>(
       `select x.id, x.here, o.entity_id as there from (
          select c.id, h.here, row_number() over (partition by h.here order by c.trust desc, ${claimTime('c')} desc) as place
            from unnest($2::text[]) h(here) join claim_entities l on l.brain_id = $1 and l.entity_id = h.here join claims c on c.brain_id = $1 and c.id = l.claim_id and c.status <> 'past'
@@ -62,7 +66,7 @@ async function walk(sql: BrainSql, from: EntityId, options: { to?: EntityId | un
     }
     edge = next;
     if (options.around && next.length) {
-      const { rows: busy } = await sql.query<{ id: EntityId }>(
+      const busy = yield* sql.all<{ id: EntityId }>(
         `select id from unnest($2::text[]) h(id) where exists (select 1 from entities where brain_id = $1 and id = h.id and type = 'place') or (select count(*) from (select 1 from claim_entities where brain_id = $1 and entity_id = h.id limit ${CROWDED + 1}) x) > ${CROWDED}`, [sql.brainId, next.flatMap(members)]);
       const skip = new Set(busy.map((b) => root(b.id)));
       edge = next.filter((id) => !skip.has(id));
@@ -72,23 +76,24 @@ async function walk(sql: BrainSql, from: EntityId, options: { to?: EntityId | un
     if (!came.has(goal)) return [];
     const path: ClaimId[] = [];
     for (let at = came.get(goal); at; at = came.get(at.from)) path.unshift(at.via);
-    return (await loadClaims(sql, path)).map((claim, i) => ({ claim, hop: i + 1 }));
+    return (yield* loadClaims(path)).map((claim, i) => ({ claim, hop: i + 1 }));
   }
-  return (await loadClaims(sql, [...links.keys()])).map((claim) => ({ claim, hop: links.get(claim.id)! }));
-}
+  return (yield* loadClaims([...links.keys()])).map((claim) => ({ claim, hop: links.get(claim.id)! }));
+});
 
 /** An entity by id, or by any name it goes by. Several come back when a name is shared. */
-export async function lookup(sql: BrainSql, idOrName: string): Promise<Known[]> {
-  if (isId('entity', idOrName)) return describe(sql, [idOrName]);
-  const near = await mentioned(sql, idOrName, [idOrName], 12);
+export const lookup = Effect.fn('graph.lookup')(function* (idOrName: string) {
+  if (isId('entity', idOrName)) return yield* describe([idOrName]);
+  const near = yield* mentioned(idOrName, [idOrName], 12);
   const exact = near.filter((e) => [e.name, ...e.names, ...e.mails].some((n) => n.toLowerCase() === idOrName.trim().toLowerCase()));
   return exact.length ? exact : near.filter((e) => [e.name, ...e.names].some((n) => namesAgree(n, idOrName)));
-}
+});
 
 export interface EntityQuery { type?: string | undefined; /** Words of the name, or of any other name it has. */ words?: string | undefined; limit?: number | undefined; offset?: number | undefined }
 /** What this brain knows by name, of one type or all, what is spoken of most first. */
-export async function listEntities(sql: BrainSql, { type, words = '', limit = 200, offset = 0 }: EntityQuery): Promise<{ total: number; entities: Entity[] }> {
-  const { rows } = await sql.query<{ id: EntityId; total: number }>(
+export const listEntities = Effect.fn('graph.listEntities')(function* ({ type, words = '', limit = 200, offset = 0 }: EntityQuery) {
+  const sql = yield* InBrain;
+  const rows = yield* sql.all<{ id: EntityId; total: number }>(
     `with said as materialized (select entity_id, count(*) as n from claim_entities where brain_id = $1 group by entity_id),
         labelled as materialized (select n.entity_id, count(distinct l.source_id) as n from labels l join names n on n.brain_id = $1 and n.key = l.key where l.brain_id = $1 group by n.entity_id)
       select e.id, count(*) over ()::int as total from entities e left join said on said.entity_id = e.id left join labelled on labelled.entity_id = e.id where e.brain_id = $1 and e.merged_into is null and ($2::text is null or e.type = $2)
@@ -96,8 +101,8 @@ export async function listEntities(sql: BrainSql, { type, words = '', limit = 20
           and not exists (select 1 from unnest($3::text[]) w where position(w in n.key) = 0)))
       order by coalesce(said.n, 0) + coalesce(labelled.n, 0) desc, e.name, e.id
       limit $4 offset $5`, [sql.brainId, type ?? null, nameKey(words).split(' ').filter(Boolean), limit, offset]);
-  return { total: rows[0]?.total ?? 0, entities: await toEntities(sql, await describe(sql, rows.map((r) => r.id))) };
-}
+  return { total: rows[0]?.total ?? 0, entities: yield* toEntities(yield* describe(rows.map((r) => r.id))) };
+});
 
 export interface Drawing {
   /** How many sources a link needs to be here. */
@@ -116,9 +121,10 @@ const ENOUGH_TO_DRAW = 30;
  * The graph for a person to look at. On real mail three links in four rest on one source, and one or two things are linked
  * to nearly everything, so all of it is a tangle. What is drawn are the links that several sources support, strongest first.
  */
-export async function drawing(sql: BrainSql, options: { sources?: number | undefined; crowded?: boolean | undefined; limit?: number | undefined } = {}): Promise<Drawing> {
-  const { root } = await groups(sql);
-  const { rows } = await sql.query<{ things: EntityId[]; sources: string[] }>(
+export const drawing = Effect.fn('graph.drawing')(function* (options: { sources?: number | undefined; crowded?: boolean | undefined; limit?: number | undefined } = {}) {
+  const sql = yield* InBrain;
+  const { root } = yield* groups();
+  const rows = yield* sql.all<{ things: EntityId[]; sources: string[] }>(
     `select (select array_agg(l.entity_id) from claim_entities l where l.brain_id = c.brain_id and l.claim_id = c.id) as things,
         (select array_agg(e.source_id) from evidence e where e.brain_id = c.brain_id and e.claim_id = c.id) as sources
        from claims c where c.brain_id = $1 and c.status <> 'past'`, [sql.brainId]);
@@ -144,10 +150,10 @@ export async function drawing(sql: BrainSql, options: { sources?: number | undef
   const limit = options.limit ?? 300;
   const links = backed(sources).sort((a, b) => b.by.size - a.by.size || b.claims - a.claims);
   for (const l of links) if (drawn.size + Number(!drawn.has(l.from)) + Number(!drawn.has(l.to)) <= limit) drawn.add(l.from).add(l.to);
-  const known = new Map((await describe(sql, [...drawn, ...crowded])).map((e) => [e.id, { id: e.id, type: e.type, name: e.name }]));
+  const known = new Map((yield* describe([...drawn, ...crowded])).map((e) => [e.id, { id: e.id, type: e.type, name: e.name }]));
   return {
     sources, crowded: [...crowded].flatMap((id) => known.get(id) ?? []), all: { nodes: near.size, links: pairs.size },
     nodes: [...drawn].flatMap((id) => known.get(id) ?? []).map((e) => ({ ...e, links: near.get(e.id)!.size })),
     links: links.filter((l) => drawn.has(l.from) && drawn.has(l.to)).map((l) => ({ from: l.from, to: l.to, sources: l.by.size, claims: l.claims })),
   };
-}
+});

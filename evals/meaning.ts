@@ -5,10 +5,10 @@
  */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createBrain } from '../src/core/access.js';
-import { Brain, type Models } from '../src/core/brain.js';
-import { openDb } from '../src/core/db.js';
-import { embedderFrom } from '../src/core/models.js';
+import { createBrain } from '../src/index.js';
+import { Brain, type Models } from '../src/index.js';
+import { openDb } from '../src/index.js';
+import { embedderFrom } from '../src/index.js';
 import { bench } from './bench.js';
 
 const [folder = '.', url = 'memory:'] = process.argv.slice(2);

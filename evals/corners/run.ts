@@ -5,11 +5,11 @@
  *   tsx evals/corners/run.ts ask <folder> <agent model> <label> [only cases that start with, ...]
  */
 import { readFile, rm } from 'node:fs/promises';
-import { createBrain } from '../../src/core/access.js';
-import { Brain } from '../../src/core/brain.js';
-import { openDb } from '../../src/core/db.js';
-import { organiserFrom } from '../../src/core/models.js';
-import { sha } from '../../src/core/text.js';
+import { createBrain } from '../../src/index.js';
+import { Brain } from '../../src/index.js';
+import { openDb } from '../../src/index.js';
+import { organiserFrom } from '../../src/index.js';
+import { sha } from '../../src/rules/text.js';
 import { bench, idsOf } from '../bench.js';
 import { build } from '../firm/build.js';
 import { quiz } from '../quiz.js';

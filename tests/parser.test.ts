@@ -5,10 +5,11 @@ import { join } from 'node:path';
 import { docParser } from '@agent-doc-parser/client';
 import { strToU8, zipSync } from 'fflate';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
-import { Brain, type Opened } from '../src/core/brain.js';
-import type { Db } from '../src/core/db.js';
-import { filesFrom } from '../src/core/files.js';
-import { due } from '../src/server/worker.js';
+import { Brain } from '../src/index.js';
+import type { Opened } from '../src/types.js';
+import type { Db } from '../src/index.js';
+import { filesFrom } from '../src/index.js';
+import { due } from './inside.js';
 import { answer, newBrain, Scripted, testDb } from './helpers.js';
 
 let db: Db;

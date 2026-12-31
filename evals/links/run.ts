@@ -5,10 +5,10 @@
  *   tsx evals/links/run.ts show                                the questions and their answers
  */
 import { rm } from 'node:fs/promises';
-import { createBrain } from '../../src/core/access.js';
-import { Brain } from '../../src/core/brain.js';
-import { openDb } from '../../src/core/db.js';
-import { organiserFrom } from '../../src/core/models.js';
+import { createBrain } from '../../src/index.js';
+import { Brain } from '../../src/index.js';
+import { openDb } from '../../src/index.js';
+import { organiserFrom } from '../../src/index.js';
 import { bench, idsOf } from '../bench.js';
 import { quiz } from '../quiz.js';
 import { FILES, QUESTIONS, TODAY } from './world.js';

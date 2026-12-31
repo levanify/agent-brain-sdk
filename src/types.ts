@@ -11,8 +11,10 @@
  * A brain is its own audience. Everyone who can read it can read all of it; people who should see
  * different things get different brains.
  */
-import { z } from 'zod';
+import { int, isoDate, isoDateTimeOffset, record, trimmed, urlOf, withDefault } from '@agent-kit/product/effect/schema';
+import { Result, Schema, SchemaTransformation } from 'effect';
 import type { ClaimId, EntityId, Id, SkillId, SourceId } from './ids.js';
+import { atMost, date, flag, line, list, object, small, upTo, whole, yesNo } from './fields.js';
 
 export type { ClaimId, EntityId, Id, SkillId, SourceId } from './ids.js';
 
@@ -34,71 +36,79 @@ const TRUST_NAME: Record<Trust, TrustName> = { 1: 'external', 2: 'internal', 3: 
 export const trustName = (level: Trust): TrustName => TRUST_NAME[level];
 
 /** owner: decides what is reviewed, who it is shared with, settings. editor: feeds and corrects. viewer: asks. */
-export const Role = z.enum(['viewer', 'editor', 'owner']);
-export type Role = z.infer<typeof Role>;
+export const Role = Schema.Literals(['viewer', 'editor', 'owner']);
+export type Role = typeof Role.Type;
 export const RANK: Record<Role, number> = { viewer: 0, editor: 1, owner: 2 };
 
-const Line = (max: number) => z.string().trim().min(1).max(max);
-
-export const BrainInput = z.object({
-  name: Line(100),
+export const BrainInput = object({
+  name: line(100),
   /** What this brain is for. The organiser reads it to decide what matters. */
-  purpose: z.string().trim().max(2000).default(''),
+  purpose: upTo(2000),
   /** Email domains of the people it belongs to. Mail from anywhere else counts as external. */
-  domains: z.array(z.string().trim().toLowerCase().regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/)).max(50).default([]),
+  domains: list(small.check(Schema.isPattern(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/))).check(Schema.isMaxLength(50)).pipe(withDefault([])),
   /** Which organisation it belongs to. Needed from someone who is in several. */
-  organization: z.string().max(200).optional(),
+  organization: Schema.optional(atMost(200)),
   /** Dated claims, with their history and the map. The dearest by far, so nothing makes them unless asked. */
-  facts: z.boolean().default(false),
+  facts: flag,
   /** Whom and what each part is about. Left out, defining a kind of thing puts it on. */
-  labels: z.boolean().optional(),
+  labels: Schema.optional(Schema.Boolean),
 });
-export type BrainInput = z.input<typeof BrainInput>;
+export type BrainInput = typeof BrainInput.Encoded;
 /** What a brain has made of its sources, besides searching them. What is left out stays as it is. */
-export const Switches = BrainInput.pick({ labels: true }).extend({ facts: z.boolean().optional() });
-export type Switches = z.input<typeof Switches>;
+export const Switches = object({ labels: Schema.optional(Schema.Boolean), facts: Schema.optional(Schema.Boolean) });
+export type Switches = typeof Switches.Encoded;
 /** `organization` is null for a brain that belongs to one person alone, and cannot be shared. */
 export interface Brain { id: string; organization: string | null; name: string; purpose: string; domains: string[]; createdAt: string }
 
-export const SourceKind = z.enum(['email', 'meeting', 'document', 'chat', 'note', 'web']);
-export type SourceKind = z.infer<typeof SourceKind>;
+export const SourceKind = Schema.Literals(['email', 'meeting', 'document', 'chat', 'note', 'web']);
+export type SourceKind = typeof SourceKind.Type;
 
 /** Not a limit on what a brain can understand, but on what one request may hold in memory. Too long is refused, never cut. */
 export const MAX_SOURCE_CHARS = 100_000_000;
 /** Lists out of real mail hold empty entries. One of those is no reason to refuse the mail. */
-const Lines = (max: number) => z.array(z.string().trim().max(max)).max(5000).default([]).transform((all) => all.filter(Boolean));
+const Lines = (max: number) => list(trimmed.check(Schema.isMaxCodePoints(max))).check(Schema.isMaxLength(5000)).pipe(
+  Schema.decodeTo(list(Schema.String), SchemaTransformation.transform({ decode: (all) => all.filter(Boolean), encode: (all) => all })), withDefault([]));
 /** Supplied by the feeder, never a way to set trust. Keep dates in UTC for exact filtering. */
-const dateValue = z.union([z.iso.date(), z.iso.datetime({ offset: true })]).refine(v => Number.isFinite(Date.parse(v)), 'Invalid instant');
-const metadataKey = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$/).refine(k => !['constructor', 'prototype'].includes(k));
-export const SourceMetadata = z.record(metadataKey, z.union([Line(500), z.number(), z.boolean()]))
-  .superRefine((values, ctx) => {
-    if (Object.keys(values).length > 32) ctx.addIssue({ code: 'custom', message: 'At most 32 fields' });
-    for (const [key, value] of Object.entries(values)) {
-      if (typeof value === 'string' && value.includes('\0')) ctx.addIssue({ code: 'custom', path: [key], message: 'NUL in metadata' });
-      const schema = key === 'effectiveAt' || key === 'effectiveUntil' ? dateValue
-        : key === 'status' ? z.enum(['draft', 'proposed', 'approved', 'final', 'withdrawn'])
-        : ['proposedBy', 'reviewedBy', 'approvedBy'].includes(key) ? Line(300) : null;
-      if (schema && !schema.safeParse(value).success)
-        ctx.addIssue({ code: 'custom', path: [key], message: 'Invalid ' + key });
-    }
-  }).transform(values => Object.fromEntries(Object.keys(values).sort().map(key => [key,
-    key === 'effectiveAt' || key === 'effectiveUntil' ? new Date(String(values[key])).toISOString() : values[key]!,
-  ])) as Record<string, string | number | boolean>);
-export type SourceMetadata = z.output<typeof SourceMetadata>;
+const dateValue = Schema.Union([isoDate, isoDateTimeOffset]).check(Schema.makeFilter((v) => Number.isFinite(Date.parse(v)), { message: 'Invalid instant' }));
+const metadataKey = Schema.String.check(Schema.isPattern(/^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$/), Schema.makeFilter((k) => !['constructor', 'prototype'].includes(k)));
+const EFFECTIVE = ['effectiveAt', 'effectiveUntil'];
+/** The fields that this SDK reads itself have one way to be written. */
+const metadataRule = (key: string) => (EFFECTIVE.includes(key) ? dateValue
+  : key === 'status' ? Schema.Literals(['draft', 'proposed', 'approved', 'final', 'withdrawn'])
+  : ['proposedBy', 'reviewedBy', 'approvedBy'].includes(key) ? line(300) : null);
+const metadataIssues = (values: Readonly<Record<string, string | number | boolean>>): Schema.FilterIssue[] => [
+  ...(Object.keys(values).length > 32 ? ['At most 32 fields'] : []),
+  ...Object.entries(values).flatMap(([key, value]) => {
+    const rule = metadataRule(key);
+    return [
+      ...(typeof value === 'string' && value.includes('\0') ? [{ path: [key], issue: 'NUL in metadata' }] : []),
+      ...(rule && Result.isFailure(Schema.decodeUnknownResult(rule)(value)) ? [{ path: [key], issue: 'Invalid ' + key }] : []),
+    ];
+  }),
+];
+export const SourceMetadata = record(metadataKey, Schema.Union([line(500), Schema.Finite, Schema.Boolean])).check(Schema.makeFilter(metadataIssues)).pipe(
+  Schema.decodeTo(Schema.Record(Schema.String, Schema.Union([Schema.String, Schema.Number, Schema.Boolean])), SchemaTransformation.transform({
+    decode: (values) => Object.fromEntries(Object.entries(values).toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([key, value]) => [key, EFFECTIVE.includes(key) ? new Date(String(value)).toISOString() : value])),
+    encode: (values) => values,
+  })));
+export type SourceMetadata = typeof SourceMetadata.Type;
 
-export const FeedInput = z.object({
+/** What a source can be sorted by, given with it. */
+export const METADATA = Schema.optional(SourceMetadata.check(Schema.makeFilter((m) => !m.effectiveUntil || Boolean(m.effectiveAt && m.effectiveAt < m.effectiveUntil),
+  { message: 'effectiveUntil must follow effectiveAt' })));
+
+export const FeedInput = object({
   /**
    * A stable name for the original: a message id, a file's URL, a meeting id. Feeding the same key
    * again with the same text and metadata does nothing. Changing either creates a new version.
    */
-  key: Line(500),
-  metadata: SourceMetadata.refine(m => !m.effectiveUntil || (m.effectiveAt && m.effectiveAt < m.effectiveUntil),
-    'effectiveUntil must follow effectiveAt').optional(),
-  kind: SourceKind.default('document'),
-  title: Line(300),
-  text: Line(MAX_SOURCE_CHARS),
+  key: line(500),
+  metadata: METADATA,
+  kind: SourceKind.pipe(withDefault('document')),
+  title: line(300),
+  text: line(MAX_SOURCE_CHARS),
   /** Who wrote it, ideally with an address: "Mei Lin Tan <mei@example.com>". */
-  author: Line(300).optional(),
+  author: Schema.optional(line(300)),
   /** Everyone present or named on it. Whoever is in `author`, `to` or `cc` need not be repeated. */
   people: Lines(300),
   /** Whom an email or message was sent to: "you" in its text. */
@@ -106,18 +116,18 @@ export const FeedInput = z.object({
   /** Who only got a copy. */
   cc: Lines(300),
   /** The key of the email or archive this came with. Its sender, date and trust hold for this too. */
-  attachedTo: Line(500).optional(),
+  attachedTo: Schema.optional(line(500)),
   /** Message ids of the conversation an email is part of, the first one first. */
   thread: Lines(500),
   /** When it was written or held, which may be long before it is fed. Leave it out if you do not know: the text may say it. */
-  at: z.coerce.date().optional(),
-  url: z.url({ protocol: /^https?$/ }).max(2000).optional(),
+  at: Schema.optional(date),
+  url: Schema.optional(urlOf(/^https?$/).check(Schema.isMaxCodePoints(2000))),
   /** Lowers trust when the feeder knows the content came from outside. It can never raise it. */
-  external: z.boolean().default(false),
+  external: flag,
   /** Why the feeder thinks the brain should have it. */
-  why: z.string().trim().max(500).default(''),
+  why: upTo(500),
 });
-export type FeedInput = z.input<typeof FeedInput>;
+export type FeedInput = typeof FeedInput.Encoded;
 
 export type FeedResult =
   /** `key`: what it is kept under, which can be another than it was fed with. Its files name that in `attachedTo`. */
@@ -133,38 +143,39 @@ export type FileResult = FeedResult & { title: string; unread: string | null; in
  * A rule like those of a mail program. All its conditions must hold; within one, any of the words. Without conditions
  * it holds for everything, which ends a list that lets in only what it names.
  */
-export const Filter = z.object({
-  do: z.enum(['take', 'leave_out']),
-  name: z.string().trim().max(100).default(''),
+export const Filter = object({
+  do: Schema.Literals(['take', 'leave_out']),
+  name: upTo(100),
   /** An address, a domain, or part of a name. */
-  from: z.array(Line(200)).max(500).optional(),
+  from: Schema.optional(list(line(200)).check(Schema.isMaxLength(500))),
   /** The same, for whoever it was sent or copied to. */
-  to: z.array(Line(200)).max(500).optional(),
+  to: Schema.optional(list(line(200)).check(Schema.isMaxLength(500))),
   /** Words or phrases in the subject. `*` stands for any letters. */
-  subject: z.array(Line(200)).max(500).optional(),
+  subject: Schema.optional(list(line(200)).check(Schema.isMaxLength(500))),
   /** The same, in the subject or the text. */
-  words: z.array(Line(200)).max(500).optional(),
+  words: Schema.optional(list(line(200)).check(Schema.isMaxLength(500))),
   /** Names of files, like `*.ics`. */
-  file: z.array(Line(200)).max(500).optional(),
-  kind: z.array(SourceKind).optional(),
-  external: z.boolean().optional(),
-  olderThanDays: z.number().int().min(1).optional(),
-  largerThanMb: z.number().positive().optional(),
+  file: Schema.optional(list(line(200)).check(Schema.isMaxLength(500))),
+  kind: Schema.optional(list(SourceKind)),
+  external: Schema.optional(Schema.Boolean),
+  olderThanDays: Schema.optional(int.check(Schema.isGreaterThanOrEqualTo(1))),
+  largerThanMb: Schema.optional(Schema.Finite.check(Schema.isGreaterThan(0))),
   /** Only in the rules of a brain: comes before everyone's own rules, so only an owner can let in what it keeps out. */
-  fixed: z.boolean().default(false),
+  fixed: flag,
 });
-export type Filter = z.output<typeof Filter>;
+export type Filter = typeof Filter.Type;
 /** What may come in, and what to look for in it. Of a brain, set by an owner, or of one person, for what they feed. */
-export const PolicyInput = z.object({
+export const POLICY = {
   /** The first that fits decides. What none fits is taken. */
-  filters: z.array(Filter).max(500).default([]),
+  filters: list(Filter).check(Schema.isMaxLength(500)).pipe(withDefault([])),
   /** For a model that looks at each email the rules let through: what to keep and what to leave out, in plain words. */
-  screen: z.string().trim().max(4000).default(''),
+  screen: upTo(4000),
   /** For the organiser: what to look for and record, in plain words. */
-  extract: z.string().trim().max(4000).default(''),
-});
-export type PolicyInput = z.input<typeof PolicyInput>;
-export type Policy = z.output<typeof PolicyInput>;
+  extract: upTo(4000),
+};
+export const PolicyInput = object(POLICY);
+export type PolicyInput = typeof PolicyInput.Encoded;
+export type Policy = typeof PolicyInput.Type;
 export interface LeftOut { key: string; title: string; author: string | null; at: string | null; reason: string; by: string | null; leftAt: string; allowed: boolean }
 
 /**
@@ -174,11 +185,11 @@ export interface LeftOut { key: string; title: string; author: string | null; at
  */
 export type DatedBy = 'given' | 'text' | 'name' | 'file' | 'mail' | 'added';
 /** One bounded set of complete originals. Never accepts names, passages, or actions. */
-export const BatchInput = z.object({
-  ids: z.array(z.string().regex(/^s_[a-f0-9]{16}$/)).min(1).max(4)
-    .refine(ids => new Set(ids).size === ids.length, 'Duplicate source ID'),
-}).strict();
-export type BatchInput = z.input<typeof BatchInput>;
+export const BatchInput = Schema.Struct({
+  ids: list(Schema.String.check(Schema.isPattern(/^s_[a-f0-9]{16}$/))).check(Schema.isMinLength(1), Schema.isMaxLength(4),
+    Schema.makeFilter((ids) => new Set(ids).size === ids.length, { message: 'Duplicate source ID' })),
+});
+export type BatchInput = typeof BatchInput.Encoded;
 export type BatchItem =
   | { id: string; status: 'deferred' | 'unavailable' }
   | { id: string; status: 'read' | 'unread' | 'partial' | 'superseded'; version: number; at: string | null;
@@ -207,14 +218,14 @@ export interface Source {
 }
 
 /** One look through everything someone fed: page by page, newest first. */
-export const LookInput = z.object({
-  show: z.enum(['all', 'emails', 'files', 'facts', 'left_out']).default('all'),
+export const LookInput = object({
+  show: Schema.Literals(['all', 'emails', 'files', 'facts', 'left_out']).pipe(withDefault('all')),
   /** Only what the one who asks fed. */
-  mine: z.stringbool().or(z.boolean()).default(false),
-  words: z.string().trim().max(200).default(''),
-  offset: z.coerce.number().int().min(0).default(0), limit: z.coerce.number().int().min(1).max(200).default(50),
+  mine: yesNo.pipe(withDefault(false)),
+  words: upTo(200),
+  offset: whole(0).pipe(withDefault(0)), limit: whole(1, 200).pipe(withDefault(50)),
 });
-export type LookInput = z.input<typeof LookInput>;
+export type LookInput = typeof LookInput.Encoded;
 export interface Look { total: number; sources: (Source & { claims: number; inside: number; cameWith: string | null })[]; claims: Claim[]; leftOut: LeftOut[] }
 
 /** What a long document is made of: where each section begins. */
@@ -228,8 +239,8 @@ export interface Attached { id: SourceId; name: string; title: string; kind: Sou
  * past        was true, or was believed; a later claim or a new version closed it
  * disputed    contradicts a better-supported claim, so an owner has to settle it
  */
-export const ClaimStatus = z.enum(['current', 'past', 'disputed']);
-export type ClaimStatus = z.infer<typeof ClaimStatus>;
+export const ClaimStatus = Schema.Literals(['current', 'past', 'disputed']);
+export type ClaimStatus = typeof ClaimStatus.Type;
 
 /** `at` is the day this was said there: that of the source, or of the entry it stands in. */
 export interface Evidence { sourceId: SourceId; title: string; kind: SourceKind; author: string | null; at: string | null; trust: TrustName; quote: string }
@@ -253,12 +264,12 @@ export interface Entity extends EntityRef {
 
 /** The ontology: what kinds of thing and link this brain knows, and the topics it sorts by. It grows by proposal. */
 export interface Term { name: string; of: 'entity' | 'relation' | 'topic'; about: string; status: 'active' | 'proposed' | 'rejected'; origin: 'seed' | 'owner' | 'brain'; uses: number }
-export const TermInput = z.object({
-  of: z.enum(['entity', 'relation', 'topic']),
-  name: z.string().trim().toLowerCase().regex(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/, 'use lowercase words joined by underscores').max(40),
-  about: Line(300),
+export const TermInput = object({
+  of: Schema.Literals(['entity', 'relation', 'topic']),
+  name: small.check(Schema.isPattern(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/, { message: 'use lowercase words joined by underscores' }), Schema.isMaxCodePoints(40)),
+  about: line(300),
 });
-export type TermInput = z.input<typeof TermInput>;
+export type TermInput = typeof TermInput.Encoded;
 
 export interface Skill {
   id: SkillId; name: string; description: string; body: string; version: number;
@@ -269,81 +280,84 @@ export interface Skill {
 }
 
 /** A standing instruction someone's own agent follows on a schedule to bring the brain new material. */
-export const RuleInput = z.object({
-  name: Line(100),
+export const RuleInput = object({
+  name: line(100),
   /** Plain words: where to look, what is relevant, what to leave out. */
-  instructions: Line(4000),
-  schedule: Line(100).default('every weekday morning'),
+  instructions: line(4000),
+  schedule: line(100).pipe(withDefault('every weekday morning')),
 });
-export type RuleInput = z.input<typeof RuleInput>;
+export type RuleInput = typeof RuleInput.Encoded;
 export interface Rule { id: Id<'rule'>; name: string; instructions: string; schedule: string; owner: string; ownerName: string | null; lastRunAt: string | null; paused: boolean }
 
 /** One, or a list. */
-const OneOrMore = (max: number, most: number) => z.union([Line(max), z.array(Line(max)).min(1).max(most)]).transform((v) => [v].flat());
+const OneOrMore = (max: number, most: number) => Schema.Union([line(max), list(line(max)).check(Schema.isMinLength(1), Schema.isMaxLength(most))]).pipe(
+  Schema.decodeTo(list(Schema.String), SchemaTransformation.transform({ decode: (v) => [v].flat(), encode: (v) => v })));
 /** What to look in. All given conditions must hold. They hold for originals, and for claims through the originals they rest on. */
-const SearchScope = z.object({
+const scope = {
   /** Match every supplied scalar exactly, including its type. */
-  metadata: SourceMetadata,
+  metadata: Schema.optional(SourceMetadata),
   /** Explicit validity interval on a current original. Distinct from when it was written. */
-  effectiveOn: dateValue,
-  kind: z.array(SourceKind).min(1),
+  effectiveOn: Schema.optional(dateValue),
+  kind: Schema.optional(list(SourceKind).check(Schema.isMinLength(1))),
   /** Types or names of files: "pdf", "xlsx", "budget*". */
-  file: z.array(Line(200)).min(1).max(50),
+  file: Schema.optional(list(line(200)).check(Schema.isMinLength(1), Schema.isMaxLength(50))),
   /** Exact author, mailbox or chat/meeting speaker labels. Any supplied label may match. */
-  by: OneOrMore(200, 10),
+  by: Schema.optional(OneOrMore(200, 10)),
   /** Who wrote it: a name or an address. */
-  from: Line(200),
+  from: Schema.optional(line(200)),
   /** Case-insensitive literal substring of an email subject, never the body. */
-  subject: Line(300),
+  subject: Schema.optional(line(300)),
   /** Emails in the same conversation as this source, including the source. */
-  threadOf: Line(100),
+  threadOf: Schema.optional(line(100)),
   /** A direct addressee or a copied recipient. An email address matches a whole mailbox. */
-  to: Line(200),
-  cc: Line(200),
+  to: Schema.optional(line(200)),
+  cc: Schema.optional(line(200)),
   /** Parent originals carrying a matching direct attachment, e.g. ["xlsx", "budget*"]. */
-  attachment: z.array(Line(200)).min(1).max(50),
+  attachment: Schema.optional(list(line(200)).check(Schema.isMinLength(1), Schema.isMaxLength(50))),
   /** Anyone on it: who wrote it, got it, was copied or attended. */
-  person: Line(200),
+  person: Schema.optional(line(200)),
   /** Written on this day or later, and before this day. */
-  after: z.coerce.date(), before: z.coerce.date(),
+  after: Schema.optional(date), before: Schema.optional(date),
   /** Leaves out what was written outside the team. */
-  internal: z.boolean(),
+  internal: Schema.optional(Schema.Boolean),
   /** Names or `e_` ids: only originals that name all of them, under any of their names, and claims about all of them. */
-  about: OneOrMore(300, 10),
+  about: Schema.optional(OneOrMore(300, 10)),
   /** Only claims with this relation, and originals such claims rest on. */
-  relation: Line(40),
+  relation: Schema.optional(line(40)),
   /** `s_` ids: only these originals, what came with them, and their conversations. */
-  within: OneOrMore(100, 50),
-}).partial();
-export type SearchScope = z.output<typeof SearchScope>;
-export type SearchScopeInput = z.input<typeof SearchScope>;
-export const SCOPE = Object.keys(SearchScope.shape) as (keyof SearchScope)[];
-export const SearchInput = z.object({
-  ...SearchScope.shape,
+  within: Schema.optional(OneOrMore(100, 50)),
+};
+const SearchScope = object(scope);
+export type SearchScope = typeof SearchScope.Type;
+export type SearchScopeInput = typeof SearchScope.Encoded;
+export const SCOPE = Object.keys(scope) as (keyof SearchScope)[];
+const NOTHING_ASKED = { path: ['query'], issue: 'Give words to look for, or a condition.' };
+export const SearchInput = object({
+  ...scope,
   /** Empty lists what fits the conditions, newest first. */
-  query: z.string().trim().max(2000).default(''),
-  limit: z.coerce.number().int().min(1).max(50).default(10),
+  query: upTo(2000),
+  limit: whole(1, 50).pipe(withDefault(10)),
   /** Also return what used to be true. Dates in the question turn this on by themselves. */
-  history: z.boolean().default(false),
+  history: flag,
   /** Rough size of the answer in tokens. */
-  budget: z.coerce.number().int().min(200).max(20_000).default(3000),
-}).refine((q) => q.query || SCOPE.some((k) => q[k] !== undefined), { message: 'Give words to look for, or a condition.', path: ['query'] });
-export type SearchInput = z.input<typeof SearchInput>;
+  budget: whole(200, 20_000).pipe(withDefault(3000)),
+}).check(Schema.makeFilter((q) => q.query || SCOPE.some((k) => q[k] !== undefined) ? undefined : NOTHING_ASKED));
+export type SearchInput = typeof SearchInput.Encoded;
 
 /** Everything that fits, page by page. */
-export const EveryInput = z.object({
-  ...SearchScope.shape,
+export const EveryInput = object({
+  ...scope,
   /** Chronological order of dated originals. Undated records sort last. */
-  order: z.enum(['newest', 'oldest']).default('newest'),
-  metadataOnly: z.boolean().default(false),
+  order: Schema.Literals(['newest', 'oldest']).pipe(withDefault('newest')),
+  metadataOnly: flag,
   /** Return the first page's token on subsequent pages to reject a changed population. */
-  snapshot: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  snapshot: Schema.optional(Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/))),
   /** A document fits if it holds all of these words, anywhere in it. Between other ways to say it stands OR: `noise OR too loud`. */
-  query: z.string().trim().max(500).default(''),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(200).default(40),
-}).refine((q) => q.metadataOnly || q.query || SCOPE.some((k) => q[k] !== undefined), { message: 'Give words to look for, or a condition.', path: ['query'] });
-export type EveryInput = z.input<typeof EveryInput>;
+  query: upTo(500),
+  page: whole(1).pipe(withDefault(1)),
+  limit: whole(1, 200).pipe(withDefault(40)),
+}).check(Schema.makeFilter((q) => q.metadataOnly || q.query || SCOPE.some((k) => q[k] !== undefined) ? undefined : NOTHING_ASKED));
+export type EveryInput = typeof EveryInput.Encoded;
 export interface Everything {
   total: number; page: number; pages: number;
   snapshot: string;
@@ -393,15 +407,34 @@ export interface ReviewItem {
   title: string;
   detail: string;
 }
-export const Decision = z.object({ id: Line(100), approve: z.boolean(), note: z.string().trim().max(500).default('') });
-export type Decision = z.input<typeof Decision>;
+export const Decision = object({ id: line(100), approve: Schema.Boolean, note: upTo(500) });
+export type Decision = typeof Decision.Encoded;
 
 export interface Gap { id: Id<'gap'>; question: string; times: number; lastAt: string }
 
-/** An error the caller can act on. `code` maps to an HTTP status in one place (server/http.ts). */
-export class BrainError extends Error {
-  constructor(readonly code: 'invalid' | 'unauthorized' | 'forbidden' | 'not_found' | 'conflict', message: string) {
-    super(message);
-    this.name = 'BrainError';
-  }
+/** What an id or a name leads to. */
+export type Opened =
+  | { kind: 'source'; source: Source; text: string; claims: Claim[]; changed: { quote: string; now: string }[]; disputed: { quote: string; now: string }[];
+    /** The passage asked for, with `s_...#3`. */
+    passage: number | null;
+    /** What came with it, what it came with, and the rest of its conversation. */
+    inside: Attached[]; cameWith: Attached[]; conversation: Attached[] }
+  | { kind: 'entity'; entity: Entity; page: string; claims: Claim[];
+    /** The latest originals that name it, by their labels. */
+    named: Attached[];
+    /** What is named most often in the same part of a text. */
+    together: (EntityRef & { sources: number })[] }
+  | { kind: 'claim'; claim: Claim; history: Claim[] }
+  | { kind: 'skill'; skill: Skill }
+  | { kind: 'several'; entities: Entity[] };
+
+/** Someone as this brain sees them now. `agent` is the name of the agent that acts for them, if one does. */
+export interface Member { id: string; name: string; role: Role; agent: string | null }
+/** A brain at a glance. */
+export interface Overview {
+  brain: Brain; me: Member; sources: number; claims: number; entities: number; pending: number; review: number;
+  top: Entity[]; latest: Source[]; skills: Pick<Skill, 'id' | 'name' | 'description'>[]; types: { type: string; n: number }[];
+  /** What is made here of what is fed, besides searching it. */
+  on: { facts: boolean; labels: boolean };
+  model: { organiser: string | null; labeller: string | null; embedder: string | null; calls: number; tokens: number; lastError: string | null };
 }

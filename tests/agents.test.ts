@@ -1,5 +1,4 @@
-import { afterAll, describe, expect, it, vi } from 'vitest';
-import { Brain } from '../src/core/brain.js';
+import { afterAll, describe, expect, it } from 'vitest';
 import { answer, ORIGIN } from './helpers.js';
 import { office } from './office.js';
 
@@ -9,10 +8,11 @@ afterAll(() => db.close());
 describe('an agent', () => {
   it('is not told what went wrong inside the server, but the log is', async () => {
     const { call } = await agent(keys.viewer);
-    vi.spyOn(Brain.prototype, 'search').mockRejectedValueOnce(new Error('relation "claims" of host db.internal does not exist'));
+    await db.admin.query('alter table claims rename to claims_gone');
     const r = await call('search', { query: 'maple' });
+    await db.admin.query('alter table claims_gone rename to claims');
     expect(r).toEqual({ text: 'Something went wrong on the server.', failed: true });
-    expect(log.join('\n')).toContain('db.internal');
+    expect(log.join('\n')).toContain('relation "claims" does not exist');
   });
 
   it('tells Agent Kit which tools to offer', async () => {

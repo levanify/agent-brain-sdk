@@ -30,15 +30,16 @@ jobs:
       - run: test "v$(node -p 'require("./package.json").version')" = "$TAG"
       - run: pnpm check
       - run: |
-          pnpm build
-          npm pack --ignore-scripts
+          scripts/pack.sh .
           sha256sum agent-brain-sdk-*.tgz > SHA256SUMS
-      - name: It can be installed and used in another project
+      - name: It can be installed and used, in another project and as a command
         run: |
           package="$PWD/$(ls agent-brain-sdk-*.tgz)"
           cd "$(mktemp -d)"
           npm install --no-audit --no-fund "$package"
-          node --input-type=module --eval 'await import("agent-brain-sdk")'
+          node --input-type=module --eval 'await import("agent-brain-sdk"); await import("agent-brain-sdk/effect")'
+          npm install --global --no-audit --no-fund --prefix "$PWD/global" "$package"
+          global/bin/agent-brain --help
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package

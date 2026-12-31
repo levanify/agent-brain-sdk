@@ -2,7 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { openDb, organiserFrom } from '../../src/index.js';
-import { sha } from '../../src/core/text.js';
+import { sha } from '../../src/rules/text.js';
 import { collect, opened, withMcp } from './mcp.js';
 import { Answer, packet, questions, validate } from './questions.js';
 import { root, dbUrl } from './paths.js';

@@ -1,12 +1,8 @@
 import { expect, it } from 'vitest';
+import { groupsOf, ring, spread } from '../web/layout.js';
+import type { Graph, Spot } from '../web/model.js';
 
-const { groupsOf, ring, spread } = (await import(new URL('../web/map.js', import.meta.url).href)) as {
-  groupsOf: (g: Graph) => Map<string, string>; spread: (g: Graph) => Map<string, { x: number; y: number }>; ring: (n: Node, g: Graph) => Map<string, { x: number; y: number }>;
-};
-interface Node { id: string; type: string; name: string; links: number }
-interface Graph { nodes: Node[]; links: { from: string; to: string; sources: number }[] }
-
-const node = (id: string, type = 'person'): Node => ({ id, type, name: id, links: 3 });
+const node = (id: string, type = 'person'): Spot => ({ id, type, name: id, links: 3 });
 /** Two teams of five who all know each other, and one link between the teams. */
 const teams: Graph = {
   nodes: Array.from({ length: 10 }, (_, i) => node(`${i < 5 ? 'a' : 'b'}${i % 5}`)),

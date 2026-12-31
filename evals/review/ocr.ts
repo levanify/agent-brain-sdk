@@ -1,7 +1,7 @@
 /** Quick offline OCR diagnostic using the five real picture inputs from evals/messy/make.py. */
 import { readFile } from 'node:fs/promises';
 import { localOcr, readFileAs } from '../../src/index.js';
-import { pixels } from '../../src/core/formats.js';
+import { pixels } from '../../src/rules/formats.js';
 
 const parser = localOcr('eng');
 if (!await parser.ready()) throw new Error('Install Tesseract 5 with English data');

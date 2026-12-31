@@ -3,20 +3,25 @@
  * knows. Code then checks that the names really stand there, finds them in the other parts itself, and works out who is
  * who by the same rules as everywhere else.
  */
-import { z } from 'zod';
-import { newId } from '../ids.js';
+import { Effect, Result, Schema, Semaphore } from 'effect';
 import type { DatedBy, EntityId, SourceId } from '../types.js';
 import { dropUnsupported } from './claims.js';
-import { dayShown, isSure, written } from './dates.js';
-import type { BrainSql, Db } from './db.js';
-import { isPart, isWhole, mailOf, merge, nameKey, nameKeys, resolve, suggestMerge } from './entities.js';
+import { dayShown, isSure, written } from '../rules/dates.js';
+import { InBrain, inBrain, isOfDatabase } from './db.js';
+import { merge, resolve, suggestMerge } from './entities.js';
+import { isPart, isWhole, mailOf, nameKey, nameKeys } from '../rules/names.js';
 import { index, redate } from './feed.js';
 import { HEAD } from './labels.js';
-import { schemaFor, UnusableAnswer, type Organiser } from './models.js';
-import { asSource, day, oneLine, passages, quotes, words } from './text.js';
+import { schemaFor, UnusableAnswer, type ModelFailed, type Organiser } from './models.js';
+import { newId } from './random.js';
+import { asSource, day, oneLine, passages, quotes, words } from '../rules/text.js';
+import { unlessEnding, untilOneFails } from './together.js';
 
 /** Calls at the same time. None needs to know what the others found. */
 const AT_ONCE = 10;
+/** Of one long document. */
+const STRETCHES = 4;
+const isUnusable = Schema.is(UnusableAnswer);
 const BATCH_CHARS = 12_000;
 const BATCH_SOURCES = 12;
 /** A longer text is read a stretch at a time, each with how it begins. */
@@ -27,16 +32,18 @@ const MOST_TOPICS = 3;
 /** Topics somebody already proposed are shown, so that the next proposal is the same word and not a new one. */
 const PROPOSED_SHOWN = 40;
 
-const Answer = z.object({
-  documents: z.array(z.object({
-    ref: z.string(),
-    labels: z.array(z.object({ type: z.string(), value: z.string(), parts: z.array(z.number()) })),
-    same: z.array(z.object({ a: z.string(), b: z.string(), quote: z.string() })),
-    new_topic: z.string().nullable(),
-    written: z.object({ date: z.string(), quote: z.string() }).nullable(),
+const Quoted = { quote: Schema.String };
+const Answer = Schema.Struct({
+  documents: Schema.Array(Schema.Struct({
+    ref: Schema.String,
+    labels: Schema.Array(Schema.Struct({ type: Schema.String, value: Schema.String, parts: Schema.Array(Schema.Finite) })),
+    same: Schema.Array(Schema.Struct({ a: Schema.String, b: Schema.String, ...Quoted })),
+    new_topic: Schema.NullOr(Schema.String),
+    written: Schema.NullOr(Schema.Struct({ date: Schema.String, ...Quoted })),
   })),
 });
-export type LabelAnswer = z.infer<typeof Answer>;
+export type LabelAnswer = typeof Answer.Type;
+const readAnswer = Schema.decodeUnknownResult(Answer);
 const SCHEMA = schemaFor(Answer);
 
 const system = (types: Term[], topics: string[], proposed: string[]): string => `You label documents, so that people can find them by whom and what they are about. Each document is cut into numbered parts.
@@ -64,92 +71,86 @@ interface Term { name: string; about: string }
 interface Row { id: SourceId; title: string; kind: string; author: string | null; people: string[]; at: Date | null; dated_by: DatedBy; fed_at: Date; text: string }
 /** A document, or a stretch of a long one: some of its parts. */
 interface Piece { source: Row; parts: { n: number; text: string }[]; size: number }
-interface Label { type: string; value: string; parts: number[] }
-interface Found { labels: Label[]; same: { a: string; b: string; quote: string }[]; newTopic: string | null; written: { date: string; quote: string }[] }
+interface Label { type: string; value: string; parts: readonly number[] }
+interface Found { labels: readonly Label[]; same: readonly { a: string; b: string; quote: string }[]; newTopic: string | null; written: { date: string; quote: string }[] }
 
 export interface LabelResult { sources: number; labels: number; calls: number; /** Labels that did not pass: no such type, or a name that is not there. */ dropped: number }
 
-export class LabelWorker {
-  /** Two at a time could each make an entity for the same new name. */
-  private saving: Promise<unknown> = Promise.resolve();
-  constructor(private readonly db: Db, private readonly model: Organiser) {}
+interface Labelling<E> { brainId: string; model: Organiser<E>; terms: Vocabulary; done: LabelResult }
 
-  async run(brainId: string, signal?: AbortSignal): Promise<LabelResult> {
-    const done: LabelResult = { sources: 0, labels: 0, calls: 0, dropped: 0 };
-    for (;;) {
-      signal?.throwIfAborted();
-      const rows = await this.db.inBrain(brainId, take);
-      if (!rows.length) break;
-      const terms = await this.db.inBrain(brainId, vocabulary);
-      const failed: unknown[] = [];
-      try {
-        await inParallel(grouped(rows.map(cut)), async (pieces) => {
-          signal?.throwIfAborted();
-          if (failed.length) return;
-          const found = await this.read(pieces, terms, done).catch((e: unknown) => { failed.push(e); return null; });
-          if (!found) return;
-          const all = Map.groupBy(pieces, (p) => p.source);
-          for (const [source, own] of all) {
-            const answers = own.map((p) => found.get(p)!);
-            const saved = this.saving.then(() => this.db.inBrain(brainId, (sql) => save(sql, source, terms, { labels: answers.flatMap((f) => f.labels), same: answers.flatMap((f) => f.same), newTopic: answers.find((f) => f.newTopic)?.newTopic ?? null, written: answers.flatMap((f) => f.written) })));
-            this.saving = saved.catch(() => {});
-            const { labels, dropped } = await saved;
-            done.sources++;
-            done.labels += labels;
-            done.dropped += dropped;
-          }
-        });
-        if (failed.length) throw failed[0];
-      } finally {
-        // What is not done is free for the next try at once.
-        await this.db.inBrain(brainId, (sql) => sql.query('update sources set labelling_until = null where brain_id = $1 and id = any($2::text[]) and labelled_at is null', [brainId, rows.map((r) => r.id)]));
+export const label = Effect.fn('labeller.label')(function* <E>(brainId: string, model: Organiser<E>) {
+  const done: LabelResult = { sources: 0, labels: 0, calls: 0, dropped: 0 };
+  // Two at a time could each make an entity for the same new name.
+  const saving = yield* Semaphore.make(1);
+  for (;;) {
+    yield* unlessEnding;
+    const rows = yield* inBrain(brainId, take());
+    if (!rows.length) break;
+    const terms = yield* inBrain(brainId, vocabulary());
+    const work: Labelling<E> = { brainId, model, terms, done };
+    const one = Effect.fnUntraced(function* (pieces: Piece[]) {
+      const found = yield* read(work, pieces);
+      for (const [source, own] of Map.groupBy(pieces, (p) => p.source)) {
+        const answers = own.map((p) => found.get(p)!);
+        const { labels, dropped } = yield* saving.withPermit(inBrain(brainId, save(source, terms, { labels: answers.flatMap((f) => f.labels), same: answers.flatMap((f) => f.same), newTopic: answers.find((f) => f.newTopic)?.newTopic ?? null, written: answers.flatMap((f) => f.written) })));
+        done.sources++;
+        done.labels += labels;
+        done.dropped += dropped;
       }
-    }
-    if (done.sources) await this.db.inBrain(brainId, dropUnsupported);
-    return done;
+    });
+    yield* untilOneFails(grouped(rows.map(cut)), one, AT_ONCE).pipe(
+      // What is not done is free for the next try at once.
+      Effect.ensuring(inBrain(brainId, free(rows.map((r) => r.id))).pipe(Effect.catchIf(isOfDatabase, (e) => Effect.logWarning(`These stay held for ${HOLD_MINUTES} minutes: ${e.message}`)))));
   }
+  if (done.sources) yield* inBrain(brainId, dropUnsupported());
+  return done;
+});
+const free = Effect.fn('labeller.free')(function* (ids: SourceId[]) {
+  const sql = yield* InBrain;
+  yield* sql.run('update sources set labelling_until = null where brain_id = $1 and id = any($2::text[]) and labelled_at is null', [sql.brainId, ids]);
+});
 
-  private async read(pieces: Piece[], terms: Vocabulary, done: LabelResult): Promise<Map<Piece, Found>> {
-    // A long one takes several calls, one for each stretch.
-    const calls = pieces.length > 1 && pieces.every((p) => p.source === pieces[0]!.source) ? pieces.map((p) => [p]) : [pieces];
-    const out = new Map<Piece, Found>();
-    await inParallel(calls, async (some) => { for (const [p, f] of await this.ask(some, terms, done)) out.set(p, f); }, 4);
-    return out;
-  }
+const read = Effect.fn('labeller.read')(function* <E>(work: Labelling<E>, pieces: Piece[]) {
+  // A long one takes several calls, one for each stretch.
+  const calls = pieces.length > 1 && pieces.every((p) => p.source === pieces[0]!.source) ? pieces.map((p) => [p]) : [pieces];
+  return new Map((yield* untilOneFails(calls, (some) => ask(work, some), STRETCHES)).flat());
+});
 
-  private async ask(pieces: Piece[], terms: Vocabulary, done: LabelResult): Promise<Map<Piece, Found>> {
-    try {
-      const c = await this.model.complete({ system: system(terms.types, terms.topics, terms.proposed), user: pieces.map(shown).join('\n\n'), schema: SCHEMA });
-      done.calls++;
-      const parsed = Answer.safeParse(c.json);
-      if (!parsed.success) throw new UnusableAnswer('The answer did not have the agreed shape.');
-      const answers = new Map(parsed.data.documents.map((d) => [d.ref, d]));
-      return new Map(pieces.map((p, i) => { const a = answers.get(`D${i + 1}`); return [p, { labels: a?.labels ?? [], same: a?.same ?? [], newTopic: a?.new_topic ?? null, written: a?.written ? [a.written] : [] }]; }));
-    } catch (e) {
-      if (!(e instanceof UnusableAnswer)) throw e;
-      // Usually one document is the cause. Halve until it is alone, then let it go: it is found by its words.
-      if (pieces.length === 1) return new Map([[pieces[0]!, { labels: [], same: [], newTopic: null, written: [] }]]);
-      const half = Math.ceil(pieces.length / 2);
-      return new Map([...await this.ask(pieces.slice(0, half), terms, done), ...await this.ask(pieces.slice(half), terms, done)]);
-    }
-  }
-}
+type Answered = [Piece, Found][];
+const nothing: Found = { labels: [], same: [], newTopic: null, written: [] };
+/** Usually one document is the cause of an answer of no use. Halve until it is alone, then let it go: it is found by its words. */
+const ask: <E>(work: Labelling<E>, pieces: Piece[]) => Effect.Effect<Answered, ModelFailed | E> = Effect.fn('labeller.ask')(function* <E>(work: Labelling<E>, pieces: Piece[]) {
+  const answered = yield* askOnce(work, pieces).pipe(Effect.catchIf(isUnusable, () => Effect.succeed(null)));
+  if (answered) return answered;
+  if (pieces.length <= 1) return pieces.map((p): Answered[number] => [p, nothing]);
+  const half = Math.ceil(pieces.length / 2);
+  return [...(yield* ask(work, pieces.slice(0, half))), ...(yield* ask(work, pieces.slice(half)))];
+});
+const askOnce = Effect.fn('labeller.askOnce')(function* <E>({ model, terms, done }: Labelling<E>, pieces: Piece[]) {
+  const c = yield* model.complete({ system: system(terms.types, terms.topics, terms.proposed), user: pieces.map(shown).join('\n\n'), schema: SCHEMA });
+  done.calls++;
+  const { documents } = yield* Effect.fromResult(Result.mapError(readAnswer(c.json), () => new UnusableAnswer({ message: 'The answer did not have the agreed shape.' })));
+  const answers = new Map(documents.map((d) => [d.ref, d]));
+  return pieces.map((p, i): Answered[number] => { const a = answers.get(`D${i + 1}`); return [p, { labels: a?.labels ?? [], same: a?.same ?? [], newTopic: a?.new_topic ?? null, written: a?.written ? [a.written] : [] }]; });
+});
 
 /** Held for a while, so that two servers do not label the same. */
-async function take(sql: BrainSql): Promise<Row[]> {
-  return (await sql.query<Row>(
+const take = Effect.fn('labeller.take')(function* () {
+  const sql = yield* InBrain;
+  return yield* sql.all<Row>(
     `update sources s set labelling_until = now() + interval '${HOLD_MINUTES} minutes'
       where s.brain_id = $1 and s.id = any(array(select id from sources where brain_id = $1 and labelled_at is null and replaced_by is null and not to_read and not to_screen and (labelling_until is null or labelling_until < now()) order by at desc limit ${BATCH_SOURCES * AT_ONCE} for update skip locked))
-      returning id, title, kind, author, people, ${written('s')} as at, dated_by, fed_at, text`, [sql.brainId])).rows;
-}
+      returning id, title, kind, author, people, ${written('s')} as at, dated_by, fed_at, text`, [sql.brainId]);
+});
 
 interface Vocabulary { types: Term[]; topics: string[]; proposed: string[] }
-async function vocabulary(sql: BrainSql): Promise<Vocabulary> {
-  const { rows } = await sql.query<Term & { kind: string; status: string }>(`select kind, name, about, status from terms where brain_id = $1 and kind in ('entity', 'topic') and status <> 'rejected' order by wanted desc, created_at, name`, [sql.brainId]);
+const vocabulary = Effect.fn('labeller.vocabulary')(function* () {
+  const sql = yield* InBrain;
+  const rows = yield* sql.all<Term & { kind: string; status: string }>(`select kind, name, about, status from terms where brain_id = $1 and kind in ('entity', 'topic') and status <> 'rejected' order by wanted desc, created_at, name`, [sql.brainId]);
   const spaced = (kind: string, status: string) => rows.filter((r) => r.kind === kind && r.status === status).map((r) => r.name.replaceAll('_', ' '));
   // For the organiser a topic is a kind of thing. Here it comes from a list.
   return { types: rows.filter((r) => r.kind === 'entity' && r.status === 'active' && r.name !== 'topic'), topics: spaced('topic', 'active'), proposed: spaced('topic', 'proposed').slice(0, PROPOSED_SHOWN) };
-}
+});
 
 function cut(source: Row): Piece[] {
   const pieces: Piece[] = [];
@@ -177,14 +178,15 @@ function shown({ source: s, parts }: Piece, i: number): string {
 
 const has = (all: Set<string>, value: string): boolean => { const own = words(value); return own.length > 0 && own.every((w) => all.has(w)); };
 
-async function save(sql: BrainSql, source: Row, terms: Vocabulary, found: Found): Promise<{ labels: number; dropped: number }> {
+const save = Effect.fn('labeller.save')(function* (source: Row, terms: Vocabulary, found: Found) {
+  const sql = yield* InBrain;
   // Replaced or changed while the model was reading: then this is about another text, and it is looked at again.
-  const still = await sql.query<Pick<Row, 'dated_by' | 'fed_at'>>('select dated_by, fed_at from sources where brain_id = $1 and id = $2 and replaced_by is null and labelled_at is null and text = $3 for update', [sql.brainId, source.id, source.text]);
-  if (!still.count) return { labels: 0, dropped: 0 };
-  const at = found.written.map((w) => dayShown(w, `${source.title}\n${source.text}`, still.rows[0]!)).find((d) => d !== null);
-  if (at) await redate(sql, source.id, at);
-  await sql.query('select pg_advisory_xact_lock(hashtextextended($1, 1))', [`${sql.brainId}:names`]);
-  await sql.query('delete from labels where brain_id = $1 and source_id = $2', [sql.brainId, source.id]);
+  const still = yield* sql.one<{ dated_by: DatedBy; fed_at: Date }>('select dated_by, fed_at from sources where brain_id = $1 and id = $2 and replaced_by is null and labelled_at is null and text = $3 for update', [sql.brainId, source.id, source.text]);
+  if (!still) return { labels: 0, dropped: 0 };
+  const at = found.written.map((w) => dayShown(w, `${source.title}\n${source.text}`, still)).find((d) => d !== null);
+  if (at) yield* redate(source.id, at);
+  yield* sql.run('select pg_advisory_xact_lock(hashtextextended($1, 1))', [`${sql.brainId}:names`]);
+  yield* sql.run('delete from labels where brain_id = $1 and source_id = $2', [sql.brainId, source.id]);
   const parts = passages(source.text).map((p) => ({ n: p.n, words: new Set(words(p.text)), key: ` ${nameKey(p.text)} ` }));
   if (!parts.length) parts.push({ n: 0, words: new Set(), key: ' ' });
   const all = new Set(words([source.title, ...source.people, source.text].join('\n'), Infinity));
@@ -208,60 +210,58 @@ async function save(sql: BrainSql, source: Row, terms: Vocabulary, found: Found)
   const rows = [...kept.values()].flatMap((l) => [...l.parts].map((n) => ({ n, type: l.type, key: l.key, value: l.value })));
   const onIt = [...new Set(source.people)].flatMap((p) => { const mail = mailOf(p); const name = oneLine(p.replace(/<[^>]*>\s*$/, '').replace(/^["']|["']$/g, ''), 200); return mail && nameKey(name) && !name.includes('@') ? [{ name, mail }] : []; });
   for (const p of onIt) rows.push({ n: HEAD, type: 'person', key: `@${p.mail}`, value: p.name });
-  await sql.query(`insert into labels (brain_id, source_id, n, type, key, value) select $1, $2, r.n, r.type, r.key, r.value from jsonb_to_recordset($3::jsonb) as r(n int, type text, key text, value text) on conflict do nothing`, [sql.brainId, source.id, JSON.stringify(rows)]);
+  yield* sql.run(`insert into labels (brain_id, source_id, n, type, key, value) select $1, $2, r.n, r.type, r.key, r.value from jsonb_to_recordset($3::jsonb) as r(n int, type text, key text, value text) on conflict do nothing`, [sql.brainId, source.id, JSON.stringify(rows)]);
 
   // Who is who. An address and a name together are proof, so they come first.
-  for (const p of onIt) await person(sql, p.name, p.mail, source.id);
-  for (const l of kept.values()) if (l.type !== 'person' || isWhole(l.value)) await nameOf(sql, l.type, l.value, source.id);
+  for (const p of onIt) yield* person(p.name, p.mail, source.id);
+  for (const l of kept.values()) if (l.type !== 'person' || isWhole(l.value)) yield* nameOf(l.type, l.value, source.id);
   for (const s of found.same.slice(0, 10)) {
     const [a, b] = [nameKey(s.a), nameKey(s.b)];
     if (!a || !b || a === b || !quotes(source.text, s.quote, 5) || !` ${nameKey(s.quote)} `.includes(` ${a} `) || !` ${nameKey(s.quote)} `.includes(` ${b} `)) continue;
-    const ids = [await known(sql, a), await known(sql, b)];
-    if (ids[0]!.length === 1 && ids[1]!.length === 1) await suggestMerge(sql, ids[0]![0]!, ids[1]![0]!, `"${oneLine(s.quote, 250)}" (${oneLine(source.title, 100)}, ${day(at ?? source.at)})`, source.id);
+    const ids = [yield* known(a), yield* known(b)];
+    if (ids[0]!.length === 1 && ids[1]!.length === 1) yield* suggestMerge(ids[0]![0]!, ids[1]![0]!, `"${oneLine(s.quote, 250)}" (${oneLine(source.title, 100)}, ${day(at ?? source.at)})`, source.id);
   }
-  if (found.newTopic) await proposeTopic(sql, found.newTopic, terms);
-  await sql.query('update sources set labelled_at = now(), labelling_until = null where brain_id = $1 and id = $2', [sql.brainId, source.id]);
-  await index(sql, source.id);
+  if (found.newTopic) yield* proposeTopic(found.newTopic, terms);
+  yield* sql.run('update sources set labelled_at = now(), labelling_until = null where brain_id = $1 and id = $2', [sql.brainId, source.id]);
+  yield* index(source.id);
   return { labels: rows.length, dropped };
-}
+});
 
-const known = async (sql: BrainSql, key: string, type: string | null = null): Promise<EntityId[]> => (await sql.query<{ id: EntityId }>(
-  'select distinct coalesce(e.merged_into, e.id) as id from names n join entities e on e.brain_id = n.brain_id and e.id = n.entity_id where n.brain_id = $1 and n.key = $2 and ($3::text is null or e.type = $3)', [sql.brainId, key, type])).rows.map((r) => r.id);
+const known = Effect.fn('labeller.known')(function* (key: string, type: string | null = null) { const sql = yield* InBrain; return (yield* sql.all<{ id: EntityId }>(
+  'select distinct coalesce(e.merged_into, e.id) as id from names n join entities e on e.brain_id = n.brain_id and e.id = n.entity_id where n.brain_id = $1 and n.key = $2 and ($3::text is null or e.type = $3)', [sql.brainId, key, type])).map((r) => r.id); });
 const nobody = { known: null, renamed: false, not: [], shown: [] };
 
 /** One that is known by this name already needs nothing. Anything new goes through the rules for who is who. */
-async function nameOf(sql: BrainSql, type: string, value: string, source: SourceId): Promise<void> {
+const nameOf = Effect.fn('labeller.nameOf')(function* (type: string, value: string, source: SourceId) {
+  const sql = yield* InBrain;
   if (type === 'topic') {
-    if ((await known(sql, nameKey(value), type)).length) return;
-    const id = newId('entity');
-    await sql.query('insert into entities (brain_id, id, type, name) values ($1, $2, $3, $4)', [sql.brainId, id, type, value]);
-    await sql.query('insert into names (brain_id, entity_id, key, name, source_id) values ($1, $2, $3, $4, $5)', [sql.brainId, id, nameKey(value), value, source]);
+    if ((yield* known(nameKey(value), type)).length) return;
+    const id = yield* newId('entity');
+    yield* sql.run('insert into entities (brain_id, id, type, name) values ($1, $2, $3, $4)', [sql.brainId, id, type, value]);
+    yield* sql.run('insert into names (brain_id, entity_id, key, name, source_id) values ($1, $2, $3, $4, $5)', [sql.brainId, id, nameKey(value), value, source]);
     return;
   }
-  for (const key of nameKeys([value], type === 'person')) if ((await known(sql, key, type)).length) return;
-  await resolve(sql, { type, name: value, also: [], mail: null, ...nobody }, source, async () => false);
-}
+  for (const key of nameKeys([value], type === 'person')) if ((yield* known(key, type)).length) return;
+  yield* resolve({ type, name: value, also: [], mail: null, ...nobody }, source, () => Effect.succeed(false));
+});
 
 /** Someone on the head of a mail. Whoever was so far known only by that name, from a text, is the same if nobody else has it. */
-async function person(sql: BrainSql, name: string, mail: string, source: SourceId): Promise<void> {
-  const theirs = await sql.query('select 1 from names a join names b on b.brain_id = a.brain_id and b.entity_id = a.entity_id where a.brain_id = $1 and a.key = $2 and b.key = $3', [sql.brainId, `@${mail}`, nameKey(name)]);
-  if (theirs.count) return;
-  const id = await resolve(sql, { type: 'person', name, also: [], mail, ...nobody }, source, async () => false);
+const person = Effect.fn('labeller.person')(function* (name: string, mail: string, source: SourceId) {
+  const sql = yield* InBrain;
+  const theirs = yield* sql.one('select 1 from names a join names b on b.brain_id = a.brain_id and b.entity_id = a.entity_id where a.brain_id = $1 and a.key = $2 and b.key = $3', [sql.brainId, `@${mail}`, nameKey(name)]);
+  if (theirs) return;
+  const id = yield* resolve({ type: 'person', name, also: [], mail, ...nobody }, source, () => Effect.succeed(false));
   if (!isWhole(name)) return;
-  const { rows } = await sql.query<{ id: EntityId; reached: boolean }>(
+  const rows = yield* sql.all<{ id: EntityId; reached: boolean }>(
     `select distinct e.id, exists (select 1 from names m where m.brain_id = $1 and m.entity_id = e.id and m.key like '@%') as reached from names n join entities e on e.brain_id = $1 and e.id = n.entity_id and e.type = 'person' and e.merged_into is null
       where n.brain_id = $1 and n.key = $2`, [sql.brainId, nameKey(name)]);
   const others = rows.filter((r) => r.id !== id);
-  if (others.length === 1 && !others[0]!.reached && rows.some((r) => r.id === id)) await merge(sql, id, others[0]!.id);
-}
+  if (others.length === 1 && !others[0]!.reached && rows.some((r) => r.id === id)) yield* merge(id, others[0]!.id);
+});
 
-async function proposeTopic(sql: BrainSql, topic: string, terms: Vocabulary): Promise<void> {
+const proposeTopic = Effect.fn('labeller.proposeTopic')(function* (topic: string, terms: Vocabulary) {
+  const sql = yield* InBrain;
   const name = nameKey(topic).replaceAll(' ', '_').slice(0, 40);
   if (!/^[a-z][a-z0-9]*(_[a-z0-9]+){0,2}$/.test(name) || terms.topics.includes(name.replaceAll('_', ' '))) return;
-  await sql.query(`insert into terms (brain_id, kind, name, about, status, origin, wanted) values ($1, 'topic', $2, '', 'proposed', 'brain', 1) on conflict (brain_id, kind, name) do update set wanted = terms.wanted + 1`, [sql.brainId, name]);
-}
-
-async function inParallel<T>(items: T[], job: (item: T) => Promise<void>, atOnce = AT_ONCE): Promise<void> {
-  const queue = [...items];
-  await Promise.all(Array.from({ length: Math.min(atOnce, queue.length) }, async () => { for (let next = queue.shift(); next !== undefined; next = queue.shift()) await job(next); }));
-}
+  yield* sql.run(`insert into terms (brain_id, kind, name, about, status, origin, wanted) values ($1, 'topic', $2, '', 'proposed', 'brain', 1) on conflict (brain_id, kind, name) do update set wanted = terms.wanted + 1`, [sql.brainId, name]);
+});

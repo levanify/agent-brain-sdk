@@ -1,5 +1,5 @@
 /** Model-free reader policies. Only MCP output, never the corpus, reference labels or expected answers. */
-import { words } from '../../src/core/text.js';
+import { words } from '../../src/rules/text.js';
 import type { ReadTool } from './mcp.js';
 
 export function hits(result: string) {

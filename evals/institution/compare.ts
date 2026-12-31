@@ -8,7 +8,7 @@ import { headers, withMcp, type Call } from '../portfolio/mcp.js';
 import { hash } from '../scorecard/suites.js';
 import { deferred, type Path, type Step } from './combine.js';
 import { rosterQueue } from './roster.js';
-import type { ResearchHeader } from '../../src/research.js';
+import type { ResearchHeader } from '../../src/index.js';
 
 const dir = directory(check(process.argv[2]));
 const { brain } = await get<Study>(dir, 'operator');

@@ -1,0 +1,1144 @@
+## GET /healthz  up
+200
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"ok":true,"version":"<version>"}
+
+## GET /  the page
+200
+cache-control: no-cache
+content-security-policy: default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+content-type: text/html; charset=utf-8
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+<h1>hello</h1>
+
+## GET /nothing.js  no such file
+404
+content-type: text/plain; charset=UTF-8
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+Not found
+
+## POST /  not a page
+404
+content-type: text/plain; charset=UTF-8
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+404 Not Found
+
+## HEAD /access-client/share-element.js  a script of Agent Access
+200
+cache-control: no-cache
+content-security-policy: default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+content-type: text/javascript; charset=utf-8
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+
+
+## GET /v1/me  nobody
+401
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"unauthorized","message":"Sign in first."}}
+
+## GET /v1/me  a wrong token
+401
+content-type: application/json
+referrer-policy: same-origin
+www-authenticate: Bearer
+x-content-type-options: nosniff
+
+{"error":"invalid_token"}
+
+## GET /v1/me  a person
+200
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"person":{"id":"usr_0008","name":"Sofia"},"organizations":[{"id":"org_0001","name":"Acme"}],"alone":false}
+
+## GET /v1/connecting  how to connect
+200
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"address":"http://brain.test/mcp","page":"https://access.example.com/agents","key":null}
+
+## GET /v1/connecting  an agent wants to connect agents
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Only a person can connect agents."}}
+
+## GET /v1/brains  an agent that may not read
+403
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"This agent may not read brains. Its person can connect it again and let it."}}
+
+## GET /v1/nothing  no such address
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"No such address."}}
+
+## GET /v1/brains/<id1>/nothing  no such address in a brain
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"No such address."}}
+
+## POST /v1/brains  from another site
+403
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"This request came from another site."}}
+
+## POST /v1/brains  no name
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"name: Invalid input: expected string, received undefined"}}
+
+## POST /v1/brains  wrong kinds
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"name: Invalid input: expected string, received number; domains: Invalid input: expected array, received string; facts: Invalid input: expected boolean, received string"}}
+
+## POST /v1/brains  another organisation
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"You are not in that organisation."}}
+
+## POST /v1/brains  an agent makes a brain
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"An agent cannot make a brain. Ask its person to make one in the dashboard."}}
+
+## GET /v1/brains/<id1>/overview  not shared
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"There is no such brain, or it is not shared with you."}}
+
+## GET /v1/brains/x/overview  not an id
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"There is no such brain, or it is not shared with you."}}
+
+## POST /v1/brains/<id1>/feed  not JSON
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"The body must be JSON."}}
+
+## POST /v1/brains/<id1>/feed  no body
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"The body must be JSON."}}
+
+## POST /v1/brains/<id1>/feed  {}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"key: Invalid input: expected string, received undefined; title: Invalid input: expected string, received undefined; text: Invalid input: expected string, received undefined"}}
+
+## POST /v1/brains/<id1>/feed  {"key":"","title":"","text":""}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"key: Too small: expected string to have >=1 characters; title: Too small: expected string to have >=1 characters; text: Too small: expected string to have >=1 characters"}}
+
+## POST /v1/brains/<id1>/feed  {"key":"a","title":"b","text":"c","kind":"dream","at":"someday","to":"x","external":1}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"kind: Invalid option: expected one of \"email\"|\"meeting\"|\"document\"|\"chat\"|\"note\"|\"web\"; to: Invalid input: expected array, received string; at: Invalid input: expected date, received Date; external: Invalid input: expected boolean, received number"}}
+
+## POST /v1/brains/<id1>/feed  {"key":"a","title":"b","text":"c","attachedTo":"mail:none"}
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"Nothing with the key \"mail:none\" is here to attach this to. Feed that first."}}
+
+## POST /v1/brains/<id1>/feed  {"key":"a","title":"b","text":"c","metadata":{"status":"maybe"}}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"metadata.status: Invalid status"}}
+
+## POST /v1/brains/<id1>/feed  {"key":"a","title":"b","text":"c","metadata":{"a":[1]}}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"metadata.a: Invalid input"}}
+
+## POST /v1/brains/<id1>/feed  null
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"body: Invalid input: expected object, received null"}}
+
+## POST /v1/brains/<id1>/feed  []
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"body: Invalid input: expected object, received array"}}
+
+## POST /v1/brains/<id1>/search  {}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"query: Give words to look for, or a condition."}}
+
+## POST /v1/brains/<id1>/search  {"query":5}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"query: Invalid input: expected string, received number"}}
+
+## POST /v1/brains/<id1>/search  {"query":"x","limit":0}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"limit: Too small: expected number to be >=1"}}
+
+## POST /v1/brains/<id1>/search  {"query":"x","limit":1.5}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"limit: Invalid input: expected int, received number"}}
+
+## POST /v1/brains/<id1>/search  {"query":"x","limit":999,"kind":["dream"],"after":"someday"}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"kind.0: Invalid option: expected one of \"email\"|\"meeting\"|\"document\"|\"chat\"|\"note\"|\"web\"; after: Invalid input: expected date, received Date; limit: Too big: expected number to be <=50"}}
+
+## POST /v1/brains/<id1>/search  {"query":"x","about":"Nobody Known"}
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"Nothing here is called \"Nobody Known\". Search without `about`."}}
+
+## POST /v1/brains/<id1>/every  {}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"query: Give words to look for, or a condition."}}
+
+## POST /v1/brains/<id1>/every  {"query":"x","page":0}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"page: Too small: expected number to be >=1"}}
+
+## POST /v1/brains/<id1>/every  {"query":"x","page":"two","order":"up"}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"order: Invalid option: expected one of \"newest\"|\"oldest\"; page: Invalid input: expected number, received NaN"}}
+
+## POST /v1/brains/<id1>/every  {"query":"quote","snapshot":"old"}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"snapshot: Invalid string: must match pattern /^[a-f0-9]{64}$/"}}
+
+## POST /v1/brains/<id1>/open  {}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"ids: Invalid input: expected array, received undefined"}}
+
+## POST /v1/brains/<id1>/open  {"ids":[]}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"ids: Too small: expected array to have >=1 items"}}
+
+## POST /v1/brains/<id1>/open  {"ids":["x"]}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"ids.0: Invalid string: must match pattern /^s_[a-f0-9]{16}$/"}}
+
+## POST /v1/brains/<id1>/open  {"ids":["<s1>","<s1>"]}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"ids: Duplicate source ID"}}
+
+## POST /v1/brains/<id1>/open  {"ids":["a","b","c","d","e"]}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"ids: Too big: expected array to have <=4 items"}}
+
+## POST /v1/brains/<id1>/terms  {}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"of: Invalid option: expected one of \"entity\"|\"relation\"|\"topic\"; name: Invalid input: expected string, received undefined; about: Invalid input: expected string, received undefined"}}
+
+## POST /v1/brains/<id1>/terms  {"of":"verb","name":"A b","about":"x"}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"of: Invalid option: expected one of \"entity\"|\"relation\"|\"topic\"; name: use lowercase words joined by underscores"}}
+
+## POST /v1/brains/<id1>/terms  {"of":"entity","name":"has space","about":""}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"name: use lowercase words joined by underscores; about: Too small: expected string to have >=1 characters"}}
+
+## POST /v1/brains/<id1>/switches  {}
+200
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"ok":true}
+
+## POST /v1/brains/<id1>/switches  {"facts":"on"}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"facts: Invalid input: expected boolean, received string"}}
+
+## POST /v1/brains/<id1>/switches  {"facts":1,"labels":null}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"labels: Invalid input: expected boolean, received null; facts: Invalid input: expected boolean, received number"}}
+
+## POST /v1/brains/<id1>/allow  {}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"key: Invalid input: expected string, received undefined"}}
+
+## POST /v1/brains/<id1>/allow  {"key":""}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"key: Too small: expected string to have >=1 characters"}}
+
+## POST /v1/brains/<id1>/allow  {"key":"none"}
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"Nothing with this key was left out."}}
+
+## POST /v1/brains/<id1>/rules  {}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"name: Invalid input: expected string, received undefined; instructions: Invalid input: expected string, received undefined"}}
+
+## POST /v1/brains/<id1>/rules  {"name":"","instructions":""}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"name: Too small: expected string to have >=1 characters; instructions: Too small: expected string to have >=1 characters"}}
+
+## POST /v1/brains/<id1>/rules  {"name":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"name: Too big: expected string to have <=100 characters; schedule: Invalid input: expected string, received number"}}
+
+## POST /v1/brains/<id1>/review  {}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"id: Invalid input: expected string, received undefined; approve: Invalid input: expected boolean, received undefined"}}
+
+## POST /v1/brains/<id1>/review  {"id":"x","approve":"yes"}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"approve: Invalid input: expected boolean, received string"}}
+
+## POST /v1/brains/<id1>/review  {"id":"x","approve":true}
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"There is nothing to decide called x."}}
+
+## POST /v1/brains/<id1>/review  {"id":"<m1>","approve":true}
+409
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"conflict","message":"This was already decided."}}
+
+## POST /v1/brains/<id2>/claims/<c1>/correct  {}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"Give the true statement, or wrong: true."}}
+
+## POST /v1/brains/<id2>/claims/<c1>/correct  {"text":5}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"text: Invalid input: expected string, received number"}}
+
+## POST /v1/brains/<id2>/claims/<c1>/correct  {"text":" "}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"Give the true statement, or wrong: true."}}
+
+## POST /v1/brains/<id2>/claims/<c1>/correct  {"wrong":false}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"Give the true statement, or wrong: true."}}
+
+## POST /v1/brains/<id2>/claims/<c1>/correct  {"text":"x","why":"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"why: Too big: expected string to have <=500 characters"}}
+
+## POST /v1/brains/<id2>/claims/<c1>/correct  {"wrong":true}
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"There is no claim <c1>."}}
+
+## POST /v1/brains/<id1>/claims/nonsense/correct  {"wrong":true}
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"\"nonsense\" is not the id of a claim."}}
+
+## POST /v1/brains/<id2>/entities/<e1>/separate  {}
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"This entity is not merged into another."}}
+
+## POST /v1/brains/<id1>/entities/nonsense/separate  {}
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"\"nonsense\" is not the id of a entity."}}
+
+## PUT /v1/brains/<id1>/policies/brain  {}
+200
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"ok":true}
+
+## PUT /v1/brains/<id1>/policies/brain  {"filters":[{"do":"burn"}]}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"filters.0.do: Invalid option: expected one of \"take\"|\"leave_out\""}}
+
+## PUT /v1/brains/<id1>/policies/brain  {"filters":[{"do":"keep","larger":1,"from":[]}],"screen":4}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"filters.0.do: Invalid option: expected one of \"take\"|\"leave_out\"; screen: Invalid input: expected string, received number"}}
+
+## PUT /v1/brains/<id1>/policies/both  {}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"body: Invalid option: expected one of \"brain\"|\"mine\""}}
+
+## PUT /v1/brains/<id1>/policies/mine  {"filters":[{"do":"keep","fixed":true}]}
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"filters.0.do: Invalid option: expected one of \"take\"|\"leave_out\""}}
+
+## PATCH /v1/brains/<id1>  wrong kinds
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"name: Invalid input: expected string, received number; domains: Invalid input: expected array, received string"}}
+
+## PATCH /v1/brains/<id1>  an empty name
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"name: Too small: expected string to have >=1 characters"}}
+
+## GET /v1/brains/<id1>/related  
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"from: Invalid input: expected string, received undefined"}}
+
+## GET /v1/brains/<id1>/related?from=Kestrel&hops=9  
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"hops: Too big: expected number to be <=3"}}
+
+## GET /v1/brains/<id1>/related?from=Nobody  
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"Nothing here is called \"Nobody\". Try search."}}
+
+## GET /v1/brains/<id1>/entities?limit=x  
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"limit: Invalid input: expected number, received NaN"}}
+
+## GET /v1/brains/<id1>/entities?limit=0&offset=-1  
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"limit: Too small: expected number to be >=1; offset: Too small: expected number to be >=0"}}
+
+## GET /v1/brains/<id1>/graph?sources=0&crowded=perhaps  
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"sources: Too small: expected number to be >=1; crowded: Invalid option: expected one of \"true\"|\"1\"|\"yes\"|\"on\"|\"y\"|\"enabled\"|\"false\"|\"0\"|\"no\"|\"off\"|\"n\"|\"disabled\""}}
+
+## GET /v1/brains/<id1>/look?show=dreams&limit=0  
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"show: Invalid option: expected one of \"all\"|\"emails\"|\"files\"|\"facts\"|\"left_out\"; limit: Too small: expected number to be >=1"}}
+
+## GET /v1/brains/<id1>/look?limit=abc  
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"limit: Invalid input: expected number, received NaN"}}
+
+## GET /v1/brains/<id2>/open/<s1>  
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"There is no source <s1>."}}
+
+## GET /v1/brains/<id2>/open/<c1>  
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"There is no claim <c1>."}}
+
+## GET /v1/brains/<id2>/open/<k1>  
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"There is no approved skill <k1>."}}
+
+## GET /v1/brains/<id1>/open/Nobody  
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"Nothing here is called \"Nobody\". Try search."}}
+
+## GET /v1/brains/<id2>/sources/<s1>/file  
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"There is no source <s1>."}}
+
+## GET /v1/brains/<id2>/sources/<s1>/file  
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"No original file is kept for this. What it says is in the brain."}}
+
+## GET /v1/brains/<id1>/sources/nonsense/linked  
+404
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"\"nonsense\" is not the id of a source."}}
+
+## GET /v1/brains/<id2>/sources/<s1>/file  
+200
+cache-control: private, no-store
+content-disposition: attachment; filename="1.eml"; filename*=UTF-8''1.eml
+content-security-policy: sandbox; default-src 'none'
+content-type: message/rfc822
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+From: Pat <pat@kestrel.example>
+To: mei@acme.example
+Subject: Quote 1
+Message-ID: <q1@kestrel>
+
+Quote 1 is S$9,000.
+
+
+## POST /v1/brains/<id1>/files  no name
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"name: Invalid input: expected string, received undefined"}}
+
+## POST /v1/brains/<id1>/files?name=a.txt&external=perhaps  wrong query
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"external: Invalid option: expected one of \"true\"|\"false\""}}
+
+## POST /v1/brains/<id1>/files?name=a.txt  wrong metadata
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"X-Brain-Metadata must be a JSON object."}}
+
+## POST /v1/brains/<id1>/files?name=a.txt  wrong metadata
+400
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"invalid","message":"a: Invalid input"}}
+
+## POST /v1/brains/<id1>/feed  a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Only an editor or owner of \"Stock\" can do this."}}
+
+## POST /v1/brains/<id1>/feed  an agent of a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Only an editor or owner of \"Stock\" can do this. If the person you work for is one, they may have let you read only."}}
+
+## POST /v1/brains/<id1>/files?name=a.txt  a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Only an editor or owner of \"Stock\" can do this."}}
+
+## POST /v1/brains/<id1>/files?name=a.txt  an agent of a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Only an editor or owner of \"Stock\" can do this. If the person you work for is one, they may have let you read only."}}
+
+## POST /v1/brains/<id1>/tend  a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Only an editor or owner of \"Stock\" can do this."}}
+
+## POST /v1/brains/<id1>/tend  an agent of a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Only an editor or owner of \"Stock\" can do this. If the person you work for is one, they may have let you read only."}}
+
+## POST /v1/brains/<id1>/allow  a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Only an editor or owner of \"Stock\" can do this."}}
+
+## POST /v1/brains/<id1>/allow  an agent of a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Only an editor or owner of \"Stock\" can do this. If the person you work for is one, they may have let you read only."}}
+
+## PATCH /v1/brains/<id1>  a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Only an owner of \"Stock\" can do this."}}
+
+## PATCH /v1/brains/<id1>  an agent of a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"An agent cannot do this. Ask an owner of \"Stock\" to do it in the dashboard."}}
+
+## PATCH /v1/brains/<id1>  an agent of an owner
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"An agent cannot do this. Ask an owner of \"Stock\" to do it in the dashboard."}}
+
+## DELETE /v1/brains/<id1>  a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Only an owner of \"Stock\" can do this."}}
+
+## DELETE /v1/brains/<id1>  an agent of a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"An agent cannot do this. Ask an owner of \"Stock\" to do it in the dashboard."}}
+
+## DELETE /v1/brains/<id1>  an agent of an owner
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"An agent cannot do this. Ask an owner of \"Stock\" to do it in the dashboard."}}
+
+## POST /v1/brains/<id1>/relabel  a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Only an owner of \"Stock\" can do this."}}
+
+## POST /v1/brains/<id1>/relabel  an agent of a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"An agent cannot do this. Ask an owner of \"Stock\" to do it in the dashboard."}}
+
+## GET /v1/brains/<id1>/review  a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Only an owner of \"Stock\" can do this."}}
+
+## GET /v1/brains/<id1>/review  an agent of a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"An agent cannot do this. Ask an owner of \"Stock\" to do it in the dashboard."}}
+
+## GET /v1/brains/<id1>/review  an agent of an owner
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"An agent cannot do this. Ask an owner of \"Stock\" to do it in the dashboard."}}
+
+## DELETE /v1/brains/<id2>/sources/<s1>  a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Only an editor or owner of \"Stock\" can do this."}}
+
+## DELETE /v1/brains/<id2>/sources/<s1>  an agent of a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Only an editor or owner of \"Stock\" can do this. If the person you work for is one, they may have let you read only."}}
+
+## DELETE /v1/brains/<id2>/sources/<s1>  an agent of an owner
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"An agent cannot do this. Ask an owner of \"Stock\" to do it in the dashboard."}}
+
+## PUT /v1/brains/<id1>/policies/brain  a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Only an owner of \"Stock\" can do this."}}
+
+## PUT /v1/brains/<id1>/policies/brain  an agent of a viewer
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"An agent cannot do this. Ask an owner of \"Stock\" to do it in the dashboard."}}
+
+## PUT /v1/brains/<id1>/policies/brain  an agent of an owner
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"An agent cannot do this. Ask an owner of \"Stock\" to do it in the dashboard."}}
+
+## POST /v1/brains/<id1>/relabel  labels are off
+409
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"conflict","message":"Labels are switched off in this brain. Switch them on first."}}
+
+## DELETE /v1/brains/<id2>/sources/<s1>  someone else fed it
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"Someone else fed this, or a version of it. Ask an owner to remove it."}}
+
+## DELETE /v1/brains/<id2>/claims/<c1>  someone else fed it
+403
+cache-control: no-store
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"forbidden","message":"It rests on something that someone else fed. Correct it, or ask an owner to remove it."}}
+
+## GET /files/none  a link that is not there
+404
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"This link is not valid, or is older than 15 minutes. Ask for a new one."}}
+
+## POST /files/none?name=a.txt  a link that is not there
+404
+content-type: application/json
+referrer-policy: same-origin
+x-content-type-options: nosniff
+
+{"error":{"code":"not_found","message":"This link is not valid, or is older than 15 minutes. Ask for a new one."}}

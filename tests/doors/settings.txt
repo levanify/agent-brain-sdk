@@ -1,0 +1,134 @@
+{
+ "home": "/home/brain",
+ "db": "/home/brain/data",
+ "dbPool": "undefined",
+ "organiser": "undefined",
+ "labeller": "undefined",
+ "embedder": "undefined",
+ "callsAtOnce": "undefined",
+ "monthlyTokenLimit": null,
+ "files": "/home/brain/files",
+ "s3": {
+  "endpoint": "undefined",
+  "region": "undefined"
+ },
+ "maxFileBytes": 209715200,
+ "localOcr": "undefined",
+ "parser": null,
+ "host": "127.0.0.1",
+ "port": 4747,
+ "origin": "undefined",
+ "url": "undefined",
+ "key": "undefined",
+ "creditsPerMillionTokens": null,
+ "people": {}
+}
+
+{
+ "home": "/home/brain",
+ "db": "postgres://db",
+ "dbPool": 7,
+ "organiser": "anthropic/a",
+ "labeller": "openai/b",
+ "embedder": "openai/c",
+ "callsAtOnce": 32,
+ "monthlyTokenLimit": 0,
+ "files": "s3://b/f",
+ "s3": {
+  "endpoint": "https://s3.example",
+  "region": "eu"
+ },
+ "maxFileBytes": 104857600,
+ "localOcr": "eng",
+ "parser": {
+  "url": "https://p.example/",
+  "key": "k",
+  "languages": [
+   "en",
+   "zh-Hans"
+  ]
+ },
+ "host": "0.0.0.0",
+ "port": 0,
+ "origin": "https://brain.example",
+ "url": "http://b.example/x",
+ "key": " k ",
+ "creditsPerMillionTokens": 0.5,
+ "people": {
+  "HOST_APP_URL": "h",
+  "OWNER_KEY": "o"
+ }
+}
+
+x
+AGENT_BRAIN_DB_POOL: Invalid input: expected number, received NaN
+AGENT_BRAIN_S3_ENDPOINT: Invalid URL
+AGENT_BRAIN_MAX_FILE_MB: must be a whole number, like 200
+AGENT_DOC_PARSER_URL: Invalid URL
+AGENT_DOC_PARSER_URL: This needs an address like "http://localhost:5001".
+AGENT_BRAIN_CALLS_AT_ONCE: must be a whole number, like 4
+AGENT_BRAIN_MONTHLY_TOKENS: must be a whole number, like 5000000
+AGENT_BRAIN_ORIGIN: Invalid URL
+AGENT_BRAIN_URL: Invalid URL
+AGENT_BRAIN_CREDITS_PER_MILLION_TOKENS: must be a number, like 2.5
+PORT: Invalid input: expected number, received NaN
+
+-1
+AGENT_BRAIN_DB_POOL: Too small: expected number to be >=1
+AGENT_BRAIN_S3_ENDPOINT: Invalid URL
+AGENT_BRAIN_MAX_FILE_MB: must be a whole number, like 200
+AGENT_DOC_PARSER_URL: Invalid URL
+AGENT_DOC_PARSER_URL: This needs an address like "http://localhost:5001".
+AGENT_BRAIN_CALLS_AT_ONCE: must be a whole number, like 4
+AGENT_BRAIN_MONTHLY_TOKENS: must be a whole number, like 5000000
+AGENT_BRAIN_ORIGIN: Invalid URL
+AGENT_BRAIN_URL: Invalid URL
+AGENT_BRAIN_CREDITS_PER_MILLION_TOKENS: must be a number, like 2.5
+PORT: Too small: expected number to be >=0
+
+1.5
+AGENT_BRAIN_DB_POOL: Invalid input: expected int, received number
+AGENT_BRAIN_S3_ENDPOINT: Invalid URL
+AGENT_BRAIN_MAX_FILE_MB: must be a whole number, like 200
+AGENT_DOC_PARSER_URL: Invalid URL
+AGENT_DOC_PARSER_URL: This needs an address like "http://localhost:5001".
+AGENT_BRAIN_CALLS_AT_ONCE: must be a whole number, like 4
+AGENT_BRAIN_MONTHLY_TOKENS: must be a whole number, like 5000000
+AGENT_BRAIN_ORIGIN: Invalid URL
+AGENT_BRAIN_URL: Invalid URL
+PORT: Invalid input: expected int, received number
+
+99999
+AGENT_BRAIN_DB_POOL: Too big: expected number to be <=1000
+AGENT_BRAIN_S3_ENDPOINT: Invalid URL
+AGENT_BRAIN_MAX_FILE_MB: must be a whole number, like 200
+AGENT_DOC_PARSER_URL: Invalid URL
+AGENT_DOC_PARSER_URL: This needs an address like "http://localhost:5001".
+AGENT_BRAIN_CALLS_AT_ONCE: must be a whole number, like 4
+AGENT_BRAIN_ORIGIN: Invalid URL
+AGENT_BRAIN_URL: Invalid URL
+PORT: Too big: expected number to be <=65535
+
+ftp://x
+AGENT_BRAIN_DB_POOL: Invalid input: expected number, received NaN
+AGENT_BRAIN_S3_ENDPOINT: Invalid URL
+AGENT_BRAIN_MAX_FILE_MB: must be a whole number, like 200
+AGENT_DOC_PARSER_URL: Invalid URL
+AGENT_DOC_PARSER_URL: This needs an address like "http://localhost:5001".
+AGENT_BRAIN_CALLS_AT_ONCE: must be a whole number, like 4
+AGENT_BRAIN_MONTHLY_TOKENS: must be a whole number, like 5000000
+AGENT_BRAIN_ORIGIN: Invalid URL
+AGENT_BRAIN_URL: Invalid URL
+AGENT_BRAIN_CREDITS_PER_MILLION_TOKENS: must be a number, like 2.5
+PORT: Invalid input: expected number, received NaN
+
+0
+AGENT_BRAIN_DB_POOL: Too small: expected number to be >=1
+AGENT_BRAIN_S3_ENDPOINT: Invalid URL
+AGENT_BRAIN_MAX_FILE_MB: must be a whole number, like 200
+AGENT_DOC_PARSER_URL: Invalid URL
+AGENT_DOC_PARSER_URL: This needs an address like "http://localhost:5001".
+AGENT_BRAIN_CALLS_AT_ONCE: must be a whole number, like 4
+AGENT_BRAIN_ORIGIN: Invalid URL
+AGENT_BRAIN_URL: Invalid URL
+AGENT_BRAIN_CREDITS_PER_MILLION_TOKENS: must be a number, like 2.5

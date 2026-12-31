@@ -1,6 +1,6 @@
 /** Meridian development policy. Vocabulary comes from prompts and the visible records directory.
  * Keep institutional assumptions here. The SDK has no investment rules. */
-import { coverage, planFromInventory, type ResearchHeader } from '../../src/research.js';
+import { coverage, planFromInventory, type ResearchHeader } from '../../src/index.js';
 
 const topics: [RegExp, string[]][] = [
   [

@@ -1,13 +1,16 @@
-import { BatchInput, BrainError, type Batch, type BatchItem } from '../types.js';
-import { wrap } from './text.js';
-import type { Opened } from './brain.js';
+import { Effect, Schema } from 'effect';
+import { BatchInput, type BatchItem } from '../types.js';
+import { wrap } from '../rules/text.js';
+import { NotFound, readAs } from '../errors.js';
+import type { Opened } from '../types.js';
 
+const isMissing = Schema.is(NotFound);
 export const MAX_BATCH_CHARS = 32_000;
 
 /** Each open runs through Brain.open with the caller's own access. Hold one full original at a time.
  * Never return a clipped document as a complete read. Only an expected miss is item-local. */
-export async function openBatch(input: BatchInput, open: (id: string) => Promise<Opened>): Promise<Batch> {
-  const { ids } = BatchInput.parse(input);
+export const openBatch = Effect.fn('batch.openBatch')(function* <E, R>(input: BatchInput, open: (id: string) => Effect.Effect<Opened, E | NotFound, R>) {
+  const { ids } = yield* Effect.fromResult(readAs(BatchInput)(input));
   const items: BatchItem[] = [];
   let chars = 0;
   for (const id of ids) {
@@ -15,15 +18,12 @@ export async function openBatch(input: BatchInput, open: (id: string) => Promise
       items.push({ id, status: 'deferred' });
       continue;
     }
-    let original: Opened;
-    try {
-      original = await open(id);
-    } catch (e) {
-      if (!(e instanceof BrainError && e.code === 'not_found')) throw e;
+    const original = yield* open(id).pipe(Effect.catchIf(isMissing, () => Effect.succeed(null)));
+    if (!original) {
       items.push({ id, status: 'unavailable' });
       continue;
     }
-    if (original.kind !== 'source' || original.source.id !== id) throw new Error('Unexpected original');
+    if (original.kind !== 'source' || original.source.id !== id) return yield* Effect.die(new Error('Unexpected original'));
     const { source: s, text, changed, disputed } = original;
     if (text.length > MAX_BATCH_CHARS - chars) {
       items.push({ id, status: 'deferred' });
@@ -87,5 +87,5 @@ export async function openBatch(input: BatchInput, open: (id: string) => Promise
       parents,
     });
   }
-  return { kind: 'batch', chars, items };
-}
+  return { kind: 'batch' as const, chars, items };
+});

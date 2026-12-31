@@ -1,5 +1,5 @@
 /** All people and transactions are fictional. Only the builder and grader import the ledger. */
-import { sha } from '../../src/core/text.js';
+import { sha } from '../../src/rules/text.js';
 import type { FeedInput } from '../../src/index.js';
 
 export const domain = 'heathmere.example';

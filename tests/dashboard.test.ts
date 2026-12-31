@@ -149,7 +149,7 @@ const PAGES: Record<string, (page: Page) => Promise<void>> = {
 const ID: Record<string, string> = { thing: s.ids.kestrel, source: s.ids.file, skill: s.ids.skill };
 
 it('has every page of a brain in the table', () => visit(mei, '#/', async (page) => {
-  const pages = await page.evaluate<string[]>('import("/brain.js").then(({ pagesOf }) => Object.keys(pagesOf({ me: { role: "owner" }, brain: { id: "" }, model: {}, on: {} }, () => {})))');
+  const pages = await page.evaluate<string[]>('import("/api.js").then(({ PAGES }) => Object.keys(PAGES))');
   expect(pages.sort()).toEqual(Object.keys(PAGES).sort());
 }));
 it.each(Object.keys(PAGES))('page "%s" shows what it is for, and its buttons work', (name) => visit(mei, here(ID[name] ? `${name}/${ID[name]}` : name), PAGES[name]!));

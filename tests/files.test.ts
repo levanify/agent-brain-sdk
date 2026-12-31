@@ -4,7 +4,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { filesFrom } from '../src/core/files.js';
+import { filesFrom } from '../src/index.js';
 
 const folder = await mkdtemp(join(tmpdir(), 'brain-files-'));
 afterAll(() => rm(folder, { recursive: true, force: true }));

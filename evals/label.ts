@@ -3,9 +3,9 @@
  *   tsx evals/label.ts <db> <model, like claude/claude-haiku-5-5> [join]
  * With `join` it says yes when asked whether two names are one thing, except for people with different addresses.
  */
-import { openDb } from '../src/core/db.js';
-import { LabelWorker } from '../src/core/labeller.js';
-import { organiserFrom } from '../src/core/models.js';
+import { openDb } from '../src/index.js';
+import { LabelWorker } from '../tests/inside.js';
+import { organiserFrom } from '../src/index.js';
 import { each } from './agent.js';
 import { idsOf, openAs } from './bench.js';
 

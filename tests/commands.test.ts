@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { serve } from '@hono/node-server';
 import { readPeople } from '@agent-access/client';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { filesFrom } from '../src/core/files.js';
-import { createApp, projectOf } from '../src/server/http.js';
+import { filesFrom } from '../src/index.js';
+import { createApp, projectOf } from '../src/index.js';
 import { answer, freePort, Scripted, testDb } from './helpers.js';
+import { listen } from './listen.js';
 import { eml } from './stock.js';
 
 const KEY = 'the-key-of-the-owner-of-this-computer';
@@ -18,7 +18,7 @@ const [db, folder, port] = await Promise.all([testDb(), mkdtemp(join(tmpdir(), '
 const origin = `http://127.0.0.1:${port}`;
 const model = new Scripted();
 const app = await createApp({ db, models: { organiser: model, embedder: null, files: filesFrom(join(folder, 'files')) }, people: readPeople({ OWNER_KEY: KEY }, projectOf(origin)), origin, webDir: folder });
-const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port });
+const server = listen(app, port);
 const env = { PATH: process.env['PATH'], OWNER_KEY: KEY, PORT: String(port), AGENT_BRAIN_HOME: folder };
 const cli = async (...args: string[]) => (await promisify(execFile)(process.execPath, ['--import', 'tsx', fileURLToPath(new URL('../src/cli.ts', import.meta.url)), ...args], { env, cwd: fileURLToPath(new URL('..', import.meta.url)) })).stdout;
 

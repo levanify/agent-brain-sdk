@@ -13,38 +13,40 @@
     "bench": "node scripts/bench.mjs tsx evals/firm/run.ts bench",
     "check": "node scripts/standard.mjs && node scripts/bench.mjs --check && pnpm lint && pnpm typecheck && pnpm test",
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc",
+    "typecheck": "effect-tsgo tsc && effect-tsgo tsc -p web",
     "lint": "oxlint --type-aware src tests evals web",
     "test": "vitest run"
   },
   "bundleDependencies": [
     "@agent-access/client",
     "@agent-doc-parser/client",
+    "@agent-kit/database",
     "@agent-kit/product"
   ],
   "dependencies": {
-    "@agent-access/client": "file:vendor/agent-access-client-0.3.0.tgz",
-    "@agent-doc-parser/client": "file:vendor/agent-doc-parser-client-0.3.0.tgz",
-    "@agent-kit/product": "file:vendor/agent-kit-product-0.1.0.tgz",
+    "@agent-access/client": "file:vendor/agent-access-client-0.5.0.tgz",
+    "@agent-doc-parser/client": "file:vendor/agent-doc-parser-client-0.4.0.tgz",
+    "@agent-kit/database": "file:vendor/agent-kit-database-0.2.0.tgz",
+    "@agent-kit/product": "file:vendor/agent-kit-product-0.2.0.tgz",
     "@aws-sdk/client-s3": "^3.1197.0",
     "@e965/xlsx": "^0.20.3",
+    "@effect/platform-node": "4.2.3",
     "@electric-sql/pglite": "^0.6.4",
     "@electric-sql/pglite-pgvector": "^0.2.0",
-    "@hono/node-server": "^2.1.13",
     "@kenjiuno/msgreader": "^1.29.0",
-    "@modelcontextprotocol/server": "^2.6.0",
+    "effect": "4.2.3",
     "fflate": "^0.8.4",
-    "hono": "^5.0.5",
     "mammoth": "^1.13.1",
     "pg": "^8.23.1",
     "postal-mime": "^4.3.0",
     "stemmer": "^2.0.1",
     "turndown": "^7.2.5",
     "unpdf": "^3.1.0",
-    "word-extractor": "^1.0.4",
-    "zod": "^4.6.7"
+    "word-extractor": "^1.0.4"
   },
   "devDependencies": {
+    "@effect/tsgo": "0.81.1",
+    "@effect/vitest": "4.2.3",
     "@modelcontextprotocol/client": "^2.6.0",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
@@ -56,7 +58,8 @@
     "playwright": "1.66.1",
     "tsx": "^4.23.16",
     "typescript": "7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   },
   "bin": {
     "agent-brain": "dist/cli.js"
@@ -65,12 +68,17 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./effect": {
+      "types": "./dist/effect.d.ts",
+      "default": "./dist/effect.js"
     }
   },
   "files": [
     "CHANGELOG.md",
     "dist",
     "web",
+    "!web/tsconfig.json",
     "plugin"
   ],
   "repository": {

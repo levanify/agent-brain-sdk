@@ -3,7 +3,7 @@
  *   tsx evals/recent.ts <db folder, fed by mailbox.ts> [agent model]
  * The right day comes from the mails themselves: the last one with X on it, or the last with ten people on it at most.
  */
-import { openDb } from '../src/core/db.js';
+import { openDb } from '../src/index.js';
 import { ask, each } from './agent.js';
 import { idsOf, openAs, serveTo } from './bench.js';
 

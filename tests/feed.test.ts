@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Db } from '../src/core/db.js';
-import { erase, feed } from '../src/core/feed.js';
-import { trustOf } from '../src/core/trust.js';
-import { TRUST, type FeedInput } from '../src/types.js';
+import type { Db } from '../src/index.js';
+import { erase, feed } from './inside.js';
+import { trustOf } from '../src/rules/trust.js';
+import { TRUST } from '../src/types.js';
+import type { FeedInput } from '../src/index.js';
 import { testDb } from './helpers.js';
 
 const A = '00000000-0000-4000-8000-00000000000a';

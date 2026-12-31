@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Db } from '../src/core/db.js';
+import type { Db } from '../src/index.js';
 import { answer, newBrain, refOf, Scripted, testDb } from './helpers.js';
 
 let db: Db;
@@ -226,7 +226,7 @@ describe('who is who', () => {
     const { id } = await brain.feed(mail(1, MEI, 'Orbis Imaging is in Oslo and makes cameras.'));
     await brain.tend();
     const [a, b] = await brain.entities();
-    await db.inBrain(brain.caller.brain.id, async (sql) => (await import('../src/core/entities.js')).suggestMerge(sql, a!.id, b!.id, 'test', id!));
+    await db.inBrain(brain.caller.brain.id, async (sql) => (await import('./inside.js')).suggestMerge(sql, a!.id, b!.id, 'test', id!));
     await brain.decide({ id: (await brain.review())[0]!.id, approve: true });
     expect(await brain.entities()).toHaveLength(1);
     expect(await claims(brain, 'Orbis')).toHaveLength(2);

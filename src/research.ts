@@ -1,41 +1,42 @@
 /** Caller-side research state for one investigation. No new storage, graph, or permission model. */
-import { z } from 'zod';
-import type { Brain } from './core/brain.js';
-import { defang } from './core/text.js';
+import { int, isoDateTime } from '@agent-kit/product/effect/schema';
+import { Effect, Result, Schema, SchemaTransformation } from 'effect';
+import { momentOf } from './rules/dates.js';
+import { defang } from './rules/text.js';
+import { readAs, Unsound } from './errors.js';
+import { line, list } from './fields.js';
 import { BatchInput, type Batch, type BatchItem, type EveryInput, type Everything } from './types.js';
 
-const label = z.string().trim().min(1).max(200);
-const original = z.string().regex(/^s_[a-f0-9]{16}$/);
-const distinct = (xs: string[]) => new Set(xs).size === xs.length;
-const dimensions = (max: number) => z.array(label).min(1).max(max).refine(distinct, 'Duplicate dimension');
-const cell = z
-  .object({
-    unit: label,
-    need: label,
-    ids: z.array(original).max(200).refine(distinct, 'Duplicate original'),
-    excluded: z.string().trim().min(1).max(500).optional(),
-  })
-  .strict()
-  .refine((c) => !c.excluded || c.ids.length === 0, 'Exclusions must have no evidence IDs');
-export const CoveragePlan = z
-  .object({
-    units: dimensions(500),
-    needs: dimensions(64),
-    cells: z.array(cell).max(32000),
-  })
-  .strict();
-export type CoveragePlan = z.input<typeof CoveragePlan>;
+const label = line(200);
+const ORIGINAL = /^s_[a-f0-9]{16}$/;
+const original = Schema.String.check(Schema.isPattern(ORIGINAL));
+const distinct = (message: string) => Schema.makeFilter((xs: readonly string[]) => (new Set(xs).size === xs.length ? undefined : message));
+const dimensions = (max: number) => list(label).check(Schema.isMinLength(1), Schema.isMaxLength(max), distinct('Duplicate dimension'));
+const Cell = Schema.Struct({
+  unit: label,
+  need: label,
+  ids: list(original).check(Schema.isMaxLength(200), distinct('Duplicate original')),
+  excluded: Schema.optional(line(500)),
+}).check(Schema.makeFilter((c) => (!c.excluded || c.ids.length === 0 ? undefined : 'Exclusions must have no evidence IDs')));
+/** Unlike most inputs, these refuse a field that they do not know. */
+export const CoveragePlan = Schema.Struct({
+  units: dimensions(500),
+  needs: dimensions(64),
+  cells: list(Cell).check(Schema.isMaxLength(32000)),
+});
+export type CoveragePlan = typeof CoveragePlan.Encoded;
 export type ResearchHeader = { id: string; title: string; author: string | null; attachments: string[] };
-type Match<T> = (unit: string, header: T) => boolean | 'files';
+const unsound = (message: string) => Result.fail(new Unsound({ message }));
+export type Match<T> = (unit: string, header: T) => boolean | 'files';
 
 /** Selectors are trusted caller code. A missing attachment is an unknown, not a successful read of its envelope. */
-export function planFromInventory<T extends ResearchHeader>(
+export const planFromInventory = <T extends ResearchHeader>(
   rows: readonly T[],
   units: string[],
   selectors: Record<string, Match<T>>,
-): CoveragePlan {
-  const needs = dimensions(64).parse(Object.keys(selectors));
-  const roster = dimensions(500).parse(units);
+) => Result.gen(function* () {
+  const needs = yield* readAs(dimensions(64))(Object.keys(selectors));
+  const roster = yield* readAs(dimensions(500))(units);
   const cells = [];
   for (const unit of roster)
     for (const need of needs) {
@@ -50,17 +51,18 @@ export function planFromInventory<T extends ResearchHeader>(
       }
       cells.push({ unit, need, ids: missing ? [] : [...ids] });
     }
-  return { units: roster, needs, cells };
-}
+  const plan: CoveragePlan = { units: roster, needs, cells };
+  return plan;
+});
 
 /** Coverage measures designated originals actually read. Verification of claims is a separate step. */
-export function coverage(input: CoveragePlan, receipts: ReadonlyMap<string, BatchItem['status']>) {
-  const { units, needs, cells } = CoveragePlan.parse(input);
+export const coverage = (input: CoveragePlan, receipts: ReadonlyMap<string, BatchItem['status']>) => Result.gen(function* () {
+  const { units, needs, cells } = yield* readAs(CoveragePlan)(input);
   const key = (unit: string, need: string) => JSON.stringify([unit, need]);
-  const index = new Map<string, z.output<typeof cell>>();
+  const index = new Map<string, typeof Cell.Type>();
   for (const c of cells) {
     const k = key(c.unit, c.need);
-    if (!units.includes(c.unit) || !needs.includes(c.need) || index.has(k)) throw new Error('Unknown or duplicate cell');
+    if (!units.includes(c.unit) || !needs.includes(c.need) || index.has(k)) return yield* unsound('Unknown or duplicate cell');
     index.set(k, c);
   }
   const queue = new Set<string>();
@@ -91,45 +93,31 @@ export function coverage(input: CoveragePlan, receipts: ReadonlyMap<string, Batc
     required: rows.filter((c) => c.state !== 'excluded').length,
     gaps: rows.filter((c) => c.state !== 'read' && c.state !== 'excluded'),
   };
-}
+});
 
-const utc = z.iso
-  .datetime()
-  .refine((t) => Number.isFinite(Date.parse(t)))
-  .transform((t) => new Date(t).toISOString());
-const query = z.object({ person: label, purpose: label, asOf: utc }).strict();
-const event = z
-  .object({
-    id: original,
-    quote: z.string().trim().min(1).max(2000),
-    person: label,
-    purpose: label,
-    actor: label,
-    kind: z.enum([
-      'introduced',
-      'owner',
-      'consent',
-      'revoked',
-      'conflict',
-      'cleared',
-      'proposed',
-      'accepted',
-      'fulfilled',
-      'cancelled',
-    ]),
-    at: utc,
-    knownAt: utc,
-    until: utc.optional(),
-    task: label.optional(),
-    due: utc.optional(),
-  })
-  .strict()
-  .refine((e) => !e.until || e.at < e.until, 'Invalid expiry')
-  .refine((e) => !['accepted', 'proposed', 'fulfilled', 'cancelled'].includes(e.kind) || e.task, 'Missing task identity')
-  .refine((e) => e.kind !== 'accepted' || (e.due && e.due >= e.at), 'Invalid deadline');
-export type RelationshipEvent = z.input<typeof event>;
-export type RelationshipQuery = z.input<typeof query>;
-type Fact = z.output<typeof event>;
+const utc = isoDateTime.check(Schema.makeFilter((t) => (Number.isFinite(Date.parse(t)) ? undefined : 'Invalid input'))).pipe(
+  Schema.decodeTo(Schema.String, SchemaTransformation.transform({ decode: (t) => momentOf(t).toISOString(), encode: (t) => t })));
+const Query = Schema.Struct({ person: label, purpose: label, asOf: utc });
+const TASKS = ['accepted', 'proposed', 'fulfilled', 'cancelled'];
+const Event = Schema.Struct({
+  id: original,
+  quote: line(2000),
+  person: label,
+  purpose: label,
+  actor: label,
+  kind: Schema.Literals(['introduced', 'owner', 'consent', 'revoked', 'conflict', 'cleared', 'proposed', 'accepted', 'fulfilled', 'cancelled']),
+  at: utc,
+  knownAt: utc,
+  until: Schema.optional(utc),
+  task: Schema.optional(label),
+  due: Schema.optional(utc),
+}).check(
+  Schema.makeFilter((e) => (!e.until || e.at < e.until ? undefined : 'Invalid expiry')),
+  Schema.makeFilter((e) => (!TASKS.includes(e.kind) || e.task ? undefined : 'Missing task identity')),
+  Schema.makeFilter((e) => (e.kind !== 'accepted' || (e.due && e.due >= e.at) ? undefined : 'Invalid deadline')));
+export type RelationshipEvent = typeof Event.Encoded;
+export type RelationshipQuery = typeof Query.Encoded;
+type Fact = typeof Event.Type;
 type Resolution = {
   state: Fact['kind'] | 'unknown' | 'ambiguous' | 'expired';
   ids: string[];
@@ -139,15 +127,15 @@ type Resolution = {
 };
 
 /** Stable identifiers and classifications are caller assertions, not grants. Match quotes against bodies, never headers. */
-function relationshipHistory(
+const relationshipHistory = (
   events: RelationshipEvent[],
   input: RelationshipQuery,
   evidence: ReadonlyMap<string, BatchItem>,
-) {
-  const { person, purpose, asOf } = query.parse(input);
+) => Result.gen(function* () {
+  const { person, purpose, asOf } = yield* readAs(Query)(input);
   const timeline: Fact[] = [];
   const unverified = new Set<string>();
-  for (const e of z.array(event).max(10000).parse(events)) {
+  for (const e of yield* readAs(list(Event).check(Schema.isMaxLength(10000)))(events)) {
     if (e.person !== person || e.purpose !== purpose || e.at > asOf || e.knownAt > asOf) continue;
     const record = evidence.get(e.id);
     if (record?.status !== 'read' || (record.at !== null && !(Date.parse(record.at) <= Date.parse(asOf)))) {
@@ -211,30 +199,35 @@ function relationshipHistory(
     unverified: [...unverified],
     timeline,
   };
-}
+});
 
+/** What an investigation asks of a brain. */
+export interface Researched<E, R> {
+  readonly openMany: (input: BatchInput) => Effect.Effect<Batch, E, R>;
+  readonly every: (raw: EveryInput) => Effect.Effect<Everything, E, R>;
+}
 /** Short-lived, caller-local record of reads. Start a new session when access or inventory changes. */
-export function researchWorkspace(brain: Pick<Brain, 'openMany' | 'every'>) {
+export function researchWorkspace<E, R>(brain: Researched<E, R>) {
   const records = new Map<string, BatchItem>();
   let searches = 0,
     calls = 0,
     chars = 0,
     requested = 0;
   return {
-    async inventory(scope: Omit<EveryInput, 'snapshot' | 'page' | 'limit' | 'metadataOnly'> = {}, maxPages = 10) {
-      z.number().int().min(1).max(100).parse(maxPages);
+    inventory: Effect.fn('research.inventory')(function* (scope: Omit<EveryInput, 'snapshot' | 'page' | 'limit' | 'metadataOnly'> = {}, maxPages: number = 10) {
+      yield* Effect.fromResult(readAs(int.check(Schema.isGreaterThanOrEqualTo(1), Schema.isLessThanOrEqualTo(100)))(maxPages));
       const rows: Everything['sources'] = [];
       let snapshot: string | undefined;
       for (let page = 1; page <= maxPages; page++) {
         searches++;
-        const result = await brain.every({ ...scope, page, limit: 50, metadataOnly: true, snapshot });
+        const result: Everything = yield* brain.every({ ...scope, page, limit: 50, metadataOnly: true, snapshot });
         snapshot ??= result.snapshot;
         if (result.page !== page || result.missing.length || result.snapshot !== snapshot)
-          throw new Error('Incomplete or changed inventory');
+          return yield* new Unsound({ message: 'Incomplete or changed inventory' });
         rows.push(...result.sources);
         if (page >= result.pages) {
           if (rows.length !== result.total || new Set(rows.map((r) => r.sourceId)).size !== rows.length)
-            throw new Error('Missing or duplicate records');
+            return yield* new Unsound({ message: 'Missing or duplicate records' });
           return {
             snapshot,
             partly: result.partly,
@@ -242,17 +235,17 @@ export function researchWorkspace(brain: Pick<Brain, 'openMany' | 'every'>) {
           };
         }
       }
-      throw new Error('Inventory exceeds page budget. Narrow the scope.');
-    },
-    async read(ids: string[]) {
-      const input = BatchInput.parse({ ids });
+      return yield* new Unsound({ message: 'Inventory exceeds page budget. Narrow the scope.' });
+    }),
+    read: Effect.fn('research.read')(function* (ids: string[]) {
+      const input = yield* Effect.fromResult(readAs(BatchInput)({ ids }));
       calls++;
       requested += input.ids.length;
-      const result: Batch = await brain.openMany(input);
+      const result = yield* brain.openMany(input);
       chars += result.chars;
       for (const item of result.items) records.set(item.id, structuredClone(item));
       return result;
-    },
+    }),
     coverage: (plan: CoveragePlan) => coverage(plan, new Map([...records].map(([id, r]) => [id, r.status]))),
     relationships: (events: RelationshipEvent[], q: RelationshipQuery) => relationshipHistory(events, q, records),
     costs: () => ({

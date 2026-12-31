@@ -1,6 +1,6 @@
 /** Questions with known answers: a real agent answers each through the brain's own MCP server, and a model marks it. */
 import { mkdir, writeFile } from 'node:fs/promises';
-import type { Db } from '../src/core/db.js';
+import type { Db } from '../src/index.js';
 import { ask, each, mark, type Answer } from './agent.js';
 import { serveTo } from './bench.js';
 

@@ -1,10 +1,10 @@
 /** Rules that hold the design together and that neither the compiler nor the linter can see. The message says what to do instead. */
 import { readdir, readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import type { Db } from '../src/core/db.js';
-import { MIGRATIONS } from '../src/core/schema.js';
-import { sha } from '../src/core/text.js';
-import { TOOLS } from '../src/server/tools.js';
+import type { Db } from '../src/index.js';
+import { MIGRATIONS } from '../src/schema.js';
+import { sha } from '../src/rules/text.js';
+import { tools } from '../src/actions/tools.js';
 import { testDb } from './helpers.js';
 
 let db: Db;
@@ -32,21 +32,29 @@ it('keeps the rows of one brain from another in every table that has a brain', a
   for (const table of ['shares', 'tickets']) expect((await db.admin.query<{ may: boolean }>(`select has_table_privilege('agent_brain_app', $1, 'select') as may`, [table])).rows).toEqual([{ may: false }]);
 });
 
+it('asks several at once in one place, where a failure of one does not end the others that are paid for', async () => {
+  // A program that is started may take only so long, and so may one answer of a model.
+  const single = new Set(['src/core/together.ts', 'src/core/models.ts']);
+  const atOnce = (await having('src/core/', /concurrency: (?!1\b)|\bEffect\.(?:race\w*|fork\w*|timeout\w*|partition|validate)\(|\bFiberSet\b/)).filter((file) => !single.has(file));
+  expect(atOnce, 'Use `each` or `untilOneFails` of core/together.ts, and `paidFor` for the wait itself.').toEqual([]);
+});
+
 it('uses the connection that sees every brain in few places', async () => {
-  expect(await having('src/', /\.admin\b|adminTx/), 'Use db.inBrain: it sees one brain only.').toEqual(['src/core/access.ts', 'src/core/brain.ts', 'src/core/db.ts', 'src/core/organise.ts', 'src/server/http.ts', 'src/server/worker.ts']);
+  // Work inside a brain asks for `InBrain`. These ask for the whole database: who may open what, and what waits in every brain.
+  expect(await having('src/', /yield\* Database\b|\(Database,/), 'Use InBrain: it sees one brain only.').toEqual(['src/core/access.ts', 'src/core/brain.ts', 'src/core/db.ts', 'src/core/organise.ts', 'src/core/overview.ts', 'src/core/upkeep.ts', 'src/promises.ts']);
 });
 
 it('makes the brains of a server in one place, which tells Agent Access what agents do with them', async () => {
-  const made = (await code('src/')).flatMap(({ file, text }) => (text.match(/new Brain\(/g) ?? []).map(() => file));
-  expect(made, 'Use brainOf in http.ts. Upkeep makes its own, because nobody asks for it.').toEqual(['src/server/http.ts', 'src/server/worker.ts']);
+  const made = (await code('src/')).flatMap(({ file, text }) => (text.match(/\bbrainFor\(/g) ?? []).map(() => file)).sort();
+  expect(made, 'Use enterBrain in entering.ts. Upkeep makes its own, because nobody asks for it. In brain.ts it is made, and programs with promises make their own.').toEqual(['src/actions/entering.ts', 'src/core/brain.ts', 'src/core/upkeep.ts', 'src/promises.ts']);
 });
 
 it('reads settings in one place', async () => {
-  expect(await having('src/', /process\.env/), 'Add the setting to config.ts and pass it in.').toEqual(['src/config.ts', 'src/core/models.ts']);
+  expect(await having('src/', /process\.env/), 'Add the setting to config.ts and pass it in.').toEqual(['src/config.ts']);
 });
 
 it('never turns text into markup in the dashboard', async () => {
-  expect(await having('web/', /\b(?:innerHTML|outerHTML|insertAdjacentHTML|document\.write)\b/), 'Use h() from dom.js: what was fed is always text.').toEqual([]);
+  expect(await having('web/', /\b(?:innerHTML|outerHTML|insertAdjacentHTML|document\.write)\b/), 'Use h() from dom.ts: what was fed is always text.').toEqual([]);
 });
 
 it('writes each table in as few files as it does now, so that a rule about it stands in one place', async () => {
@@ -57,13 +65,14 @@ it('writes each table in as few files as it does now, so that a rule about it st
   }
   expect(Object.fromEntries(Object.entries(writers).map(([t, files]) => [t, [...new Set(files)].sort()])), 'Call the module that owns the table. If another really has to write it, say so here.').toEqual(WRITERS);
   expect(await having('src/server/', /\b(?:insert into|delete from|update [a-z_]+ set)\b/), 'The server goes through Brain.').toEqual([]);
+  expect(await having('src/actions/', /\b(?:insert into|delete from|update [a-z_]+ set)\b/), 'Actions go through Brain.').toEqual([]);
 });
 it('needs nothing of its tests or evals to run', async () => {
   expect(await having('src/', /['"`](?:\.\.\/)+(?:tests|evals)\//), 'Move what both need into src.').toEqual([]);
 });
 
 it('offers agents no way to approve, erase or share', () => {
-  expect(Object.keys(TOOLS), 'An agent reads mail written by strangers. Each tool also costs tokens in every conversation. See docs/design.md.').toEqual(['search', 'entities', 'open', 'related', 'feed', 'feeding_plan', 'correct']);
+  expect(tools.map(({ name }) => name), 'An agent reads mail written by strangers. Each tool also costs tokens in every conversation. See docs/design.md.').toEqual(['search', 'entities', 'open', 'related', 'feed', 'feeding_plan', 'correct']);
 });
 
 /** Which files of src/core write each table. */

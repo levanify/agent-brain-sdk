@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import type { Db } from '../src/core/db.js';
+import type { Db } from '../src/index.js';
 import { newBrain, Scripted, testDb } from './helpers.js';
 
 let db: Db;

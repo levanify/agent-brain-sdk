@@ -6,10 +6,10 @@ import { DocParserError, type DocParser } from '@agent-doc-parser/client';
 import { utils, write } from '@e965/xlsx';
 import { strToU8, zipSync } from 'fflate';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { Brain, type Models } from '../src/core/brain.js';
-import type { Db } from '../src/core/db.js';
-import { filesFrom } from '../src/core/files.js';
-import type { Opened } from '../src/core/brain.js';
+import { Brain, type Models } from '../src/index.js';
+import type { Db } from '../src/index.js';
+import { filesFrom } from '../src/index.js';
+import type { Opened } from '../src/types.js';
 import type { FileResult } from '../src/types.js';
 import { answer, newBrain, Scripted, testDb } from './helpers.js';
 

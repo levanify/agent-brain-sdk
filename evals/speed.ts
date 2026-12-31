@@ -2,12 +2,12 @@
  * How fast is a large brain? Fills one with made-up entities and claims, then times every way of reading it.
  *   tsx evals/speed.ts [claims] [database] [numbers in a vector]      default 20000, memory: and no search by meaning
  */
-import { createBrain } from '../src/core/access.js';
-import { Brain } from '../src/core/brain.js';
-import { openDb } from '../src/core/db.js';
-import { nameKey } from '../src/core/entities.js';
-import { feed } from '../src/core/feed.js';
-import { toVector, wordPrefix } from '../src/core/text.js';
+import { createBrain } from '../src/index.js';
+import { Brain } from '../src/index.js';
+import { openDb } from '../src/index.js';
+import { nameKey } from '../src/rules/names.js';
+import { feed } from '../tests/inside.js';
+import { toVector, wordPrefix } from '../src/rules/text.js';
 import { bench } from './bench.js';
 
 const claims = Number(process.argv[2] ?? 20_000);
