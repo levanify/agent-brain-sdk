@@ -10,6 +10,7 @@ import { search } from '../src/core/search.js';
 import { toVector, wordNumber, wordPrefix, words } from '../src/core/text.js';
 import { SearchInput } from '../src/types.js';
 import { testDb } from './helpers.js';
+import { run } from './pooler.js';
 
 const A = '00000000-0000-4000-8000-00000000000a';
 const B = '00000000-0000-4000-8000-00000000000b';
@@ -61,3 +62,16 @@ it('keeps what an older database holds searchable after an upgrade, but not repl
   expect(new Map(rows.map((r) => [r.n, r.c]))).toEqual(new Map(['crane', 'permit', 'due', 'may'].map((w) => [wordNumber(words(w)[0]!), { crane: 2, permit: 3 }[w] ?? 1])));
   await now.close();
 }, 90_000);
+
+const server = process.env.AGENT_BRAIN_TEST_DB;
+it.runIf(server)('a connection that is lost in the middle of the work fails that work only', async () => {
+  const work = db.inBrain(A, async (sql) => {
+    const { pid } = (await sql.query<{ pid: number }>('select pg_backend_pid() as pid')).rows[0]!;
+    await run(server!, `select pg_terminate_backend(${pid})`);
+    // An 'error' event that nobody listens to would end the process here, and the tests with it.
+    await new Promise((later) => { setTimeout(later, 100); });
+    return sql.query('select 1');
+  });
+  await expect(work).rejects.toThrow();
+  expect((await db.inBrain(A, (sql) => sql.query('select * from entities'))).count).toBe(1);
+});
