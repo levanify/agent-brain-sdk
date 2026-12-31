@@ -123,7 +123,8 @@ describe('a brain in your own server', () => {
     const log: string[] = [];
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const stop = startWorker(db, models, (line) => log.push(line));
-    vi.advanceTimersByTime(60_000);
+    // Just the pause before a round. More would also end the patience for the first answer of the database.
+    vi.advanceTimersByTime(30_000);
     vi.useRealTimers();
     await expect.poll(async () => (await db.admin.query('select 1 from claims where brain_id = $1 and text = $2', [s.id, 'Heron sells boats.'])).rows.length, { timeout: 15_000 }).toBe(1);
     await stop();

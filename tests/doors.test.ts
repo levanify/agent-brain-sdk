@@ -1,5 +1,5 @@
 /** What the server says at every door, word for word: refusals, headers, tools and their answers. Agents and people have learnt these words. */
-import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { VERSION } from '../src/version.js';
 import { ORIGIN } from './helpers.js';
 import { office, type Office } from './office.js';
@@ -7,7 +7,8 @@ import { eml, stock, type Stock } from './stock.js';
 
 let o: Office;
 let s: Stock;
-beforeAll(async () => { o = await office(); s = await stock(o); });
+// Always on the embedded database: a hosted one may sort small letters before capitals, and this is about the words.
+beforeAll(async () => { vi.stubEnv('AGENT_BRAIN_TEST_DB', undefined); o = await office(); s = await stock(o); });
 beforeEach(() => s.back());
 afterAll(() => o.db.close());
 
