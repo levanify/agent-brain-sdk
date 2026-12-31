@@ -54,8 +54,14 @@ jobs:
         env:
           AGENT_BRAIN_TEST_DB: postgres://postgres:test@localhost:5432/postgres
       - run: docker build --tag agent-brain .
-      - name: The image starts, answers and makes a brain
+      - name: The image starts, answers and makes a brain, by itself and with a server
         run: |
-          docker run --detach --name brain --publish 4747:4747 --env OWNER_KEY="$(openssl rand -hex 24)" agent-brain
-          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors http://localhost:4747/healthz \
-            && docker exec brain agent-brain create Test || { docker logs brain; exit 1; }
+          docker run --detach --name alone --publish 4747:4747 --env OWNER_KEY="$(openssl rand -hex 24)" agent-brain
+          docker run --detach --name server --network host --env PORT=4748 --env OWNER_KEY="$(openssl rand -hex 24)" \
+            --env AGENT_BRAIN_DB=postgres://postgres:test@localhost:5432/postgres agent-brain
+          try() {
+            curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors "http://localhost:$2/healthz" \
+              && docker exec "$1" agent-brain create Test || { docker logs "$1"; exit 1; }
+          }
+          try alone 4747
+          try server 4748
