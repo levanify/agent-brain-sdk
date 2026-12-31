@@ -1,20 +1,20 @@
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import pg from 'pg';
 import { vector } from '@electric-sql/pglite-pgvector';
 import { Database } from '@agent-kit/database/effect';
 import { Effect } from 'effect';
 import { InBrain, inBrain } from '../src/core/db.js';
-import { openDb, type Db } from '../src/index.js';
+import { openDb, type Db, type Role } from '../src/index.js';
 import { runOn } from '../src/promises.js';
 import { MIGRATIONS } from '../src/schema.js';
 import { search } from './inside.js';
 import { toVector, wordNumber, wordPrefix, words } from '../src/rules/text.js';
 import { SearchInput } from '../src/index.js';
-import { testDb } from './helpers.js';
+import { newBrain, testDb } from './helpers.js';
 import { hostedDatabase, run } from './pooler.js';
 
 const A = '00000000-0000-4000-8000-00000000000a';
@@ -89,6 +89,16 @@ it.runIf(server)('a connection that is lost in the middle of the work fails that
   });
   await expect(work).rejects.toThrow();
   expect((await db.inBrain(A, (sql) => sql.query('select * from entities'))).count).toBe(1);
+});
+it('is for programs what it was: rows of any type, roles that may be changed, and an error once it is closed', async () => {
+  const own = await openDb('memory:', { snapshot: new Blob([new Uint8Array(await readFile(inject('snapshot')))]) });
+  const rows = async <T>(text: string): Promise<T[]> => (await own.admin.query<T>(text)).rows;
+  expect(await rows<{ n: number }>('select 1 as n')).toEqual([{ n: 1 }]);
+  const { brain } = await newBrain(own);
+  const roles: Role[] = brain.sharing().roles;
+  expect(roles.reverse()).toEqual(['owner', 'editor', 'viewer']);
+  await own.close();
+  await expect(brain.overview()).rejects.toThrow(new Error('The database is closed.'));
 });
 it.runIf(server)('waits for a free connection for as long as others need theirs, since a model may be paid for already', async () => {
   const few = await hostedDatabase(server!);

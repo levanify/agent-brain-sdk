@@ -15,6 +15,8 @@ For programs that use the package:
 
 - `agent-brain-sdk/effect` has the same as Effects and layers. What `agent-brain-sdk` exports keeps its names, arguments and promises.
 - `mcpServer` gives a small object with `connect`, `close` and nothing else of the class that it was. Schemas have no `.shape` any more.
+- `createApp` gives an object with `fetch`, `request` and `routes`. It is no app of Hono any more, so routes of your own go into an app of yours that calls its `fetch`.
+- An input that does not fit is always a `BrainError` with the code `invalid`. It was a `ZodError` in some places.
 - Over MCP, a tool that does not exist answers with an error of a tool, and not with one of the protocol. Answers come as JSON, not as a stream of events.
 
 ## 0.6.0

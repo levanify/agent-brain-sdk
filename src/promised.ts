@@ -2,7 +2,7 @@
 import type { Done } from '@agent-access/client';
 
 export interface Rows<T> { rows: T[]; count: number }
-export interface Sql { query<T extends object = Record<string, unknown>>(text: string, params?: unknown[]): Promise<Rows<T>> }
+export interface Sql { query<T = Record<string, unknown>>(text: string, params?: unknown[]): Promise<Rows<T>> }
 /** Work inside one brain. Only `inBrain` makes one, so a function that takes it cannot be handed the owner's connection, which sees every brain. */
 export interface BrainSql extends Sql { readonly brainId: string }
 

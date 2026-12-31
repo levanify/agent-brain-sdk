@@ -360,7 +360,7 @@ export function brainFor(models: Models, caller: Caller) {
       if (organization === null) return yield* new Forbidden({ message: 'This brain belongs to you alone. Make one in an organisation to share it.' });
       return {
         name, organization, publicly: false, warning: 'They can read everything in this brain, and whatever is fed to it later.',
-        roles: may('owner') ? Role.literals : [],
+        roles: may('owner') ? [...Role.literals] : [],
         list: sharesOf(brainId),
         put: (to: Share) => share(brainId, to),
         remove: (principal: Share['principal']) => unshare(brainId, principal),

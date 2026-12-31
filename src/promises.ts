@@ -49,6 +49,7 @@ function rejects(error: unknown): unknown {
   if (isRefused(error)) return new BrainError(CODE[error._tag], error.message, error._tag === 'Invalid' ? error.issues : undefined);
   if (isNotPaid(error)) return error.cause instanceof AccessError ? error.cause : new AccessError(error.code, error.message);
   if (isWrapped(error) && error.reason !== undefined) return error.reason;
+  if (error === 'ManagedRuntime disposed') return new Error('The database is closed.');
   return error;
 }
 function now<T>(result: Result.Result<T, unknown>): T {
@@ -150,7 +151,7 @@ export function runOn<A, E>(db: Pick<Db, 'admin'>, work: Effect.Effect<A, E, Dat
 }
 
 type Statement = Parameters<Database['Service']['promises']['query']>;
-const overOf = (sql: Pick<Database['Service']['promises'], 'query'>): Sql => ({ query: (text, params = []) => sql.query(text, params as Statement[1]) });
+const overOf = (sql: Pick<Database['Service']['promises'], 'query'>): Sql => ({ query: <T>(text: string, params: unknown[] = []) => sql.query<T & object>(text, params as Statement[1]) });
 export function openDb(url: string, options: DbOptions = {}): Promise<Db> {
   const own = bridge(databaseAt(url, options), { rejects });
   return own.run(Effect.map(Database, ({ promises }) => {
