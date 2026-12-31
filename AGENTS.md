@@ -14,6 +14,52 @@ node --import tsx src/cli.ts serve    # the server and dashboard on http://local
 
 ## Where things go
 
+<!-- map: made from standard.json by `node scripts/standard.mjs --write` -->
+
+| Path | Kind | Holds |
+| --- | --- | --- |
+| `src/types.ts` | data | everything that goes in and comes out, as schemas |
+| `src/ids.ts` | data | the kinds of ids |
+| `src/fields.ts` | data | fields that several inputs share |
+| `src/errors.ts` | data | why something is refused, with its status |
+| `src/promised.ts` | data | what programs with promises are given |
+| `src/schema.ts` | data | the tables of the database, as migrations |
+| `src/version.ts` | data | the version of this package |
+| `src/config.ts` | settings | everything that is read from the environment |
+| `src/rules/` | rules | what texts, names, dates, mails and formats mean, and how a brain says things. No database, no model |
+| `src/core/` | services | the brain: rights, search, feeding, reading, labels, facts, and calls to models, files and parsers |
+| `src/analysis.ts` | services | reviews of many sources with a model |
+| `src/research.ts` | services | linked searches, coverage and relations over time |
+| `src/actions/` | actions | what people and agents can do, who came in, and the work in the background |
+| `src/server/` | edge | the actions over HTTP and MCP, and the files of the dashboard |
+| `src/cli/` | services | the commands: calls to a server, and files on this computer |
+| `src/cli/serve.ts` | start | `agent-brain serve`: the server with all its services |
+| `src/cli.ts` | start | the command line |
+| `src/promises.ts` | runtime | the public functions with promises |
+| `src/index.ts` | index | what the package exports |
+| `src/effect.ts` | index | what it exports for programs with Effect |
+| `web/` | pages | the dashboard, and the panel in a chat |
+| `tests/` | tests | the tests |
+| `evals/` | script | how well and how fast it answers, on made and public data |
+| `scripts/` | script | the shared standard, and the benchmark |
+
+| Kind | What it is | May import |
+| --- | --- | --- |
+| data | schemas, IDs and errors | data |
+| settings | what the program is told from outside, read once with Config | settings, data |
+| rules | product logic and calculations, as plain functions | rules, data |
+| services | rights, transactions, jobs and calls to other systems | services, rules, data, settings |
+| actions | one definition for each thing that an agent or a program can do | actions, services, rules, data |
+| edge | MCP, HTTP and commands: takes a call and gives it to an action | edge, actions, data, settings, views, client |
+| start | starts the program and puts all services together | everything |
+| runtime | the one bridge between promises and Effect, and the public functions with promises | everything |
+| index | what a package shows to others: only export lines | what it shows |
+| pages | what runs in a browser | pages, client, rules, data |
+| tests | tests, and what only they use | everything |
+| script | tools for the people and agents who work here | everything |
+
+<!-- /map -->
+
 | To add | Go to |
 |---|---|
 | something someone can do in a brain | a method in `src/core/brain.ts`: check the role, call a module, note it. Then a route, tool or command, and its lines in `catalogue.json` |

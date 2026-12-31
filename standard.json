@@ -1,5 +1,158 @@
 {
   "maxLines": {
     "evals/institution/casebook.ts": 1424
-  }
+  },
+  "map": [
+    {
+      "path": "src/types.ts",
+      "kind": "data",
+      "holds": "everything that goes in and comes out, as schemas"
+    },
+    {
+      "path": "src/ids.ts",
+      "kind": "data",
+      "holds": "the kinds of ids"
+    },
+    {
+      "path": "src/fields.ts",
+      "kind": "data",
+      "holds": "fields that several inputs share"
+    },
+    {
+      "path": "src/errors.ts",
+      "kind": "data",
+      "holds": "why something is refused, with its status"
+    },
+    {
+      "path": "src/promised.ts",
+      "kind": "data",
+      "holds": "what programs with promises are given"
+    },
+    {
+      "path": "src/schema.ts",
+      "kind": "data",
+      "holds": "the tables of the database, as migrations"
+    },
+    {
+      "path": "src/version.ts",
+      "kind": "data",
+      "holds": "the version of this package"
+    },
+    {
+      "path": "src/config.ts",
+      "kind": "settings",
+      "holds": "everything that is read from the environment"
+    },
+    {
+      "path": "src/rules/",
+      "kind": "rules",
+      "holds": "what texts, names, dates, mails and formats mean, and how a brain says things. No database, no model"
+    },
+    {
+      "path": "src/core/",
+      "kind": "services",
+      "holds": "the brain: rights, search, feeding, reading, labels, facts, and calls to models, files and parsers"
+    },
+    {
+      "path": "src/analysis.ts",
+      "kind": "services",
+      "holds": "reviews of many sources with a model"
+    },
+    {
+      "path": "src/research.ts",
+      "kind": "services",
+      "holds": "linked searches, coverage and relations over time"
+    },
+    {
+      "path": "src/actions/",
+      "kind": "actions",
+      "holds": "what people and agents can do, who came in, and the work in the background"
+    },
+    {
+      "path": "src/server/",
+      "kind": "edge",
+      "holds": "the actions over HTTP and MCP, and the files of the dashboard"
+    },
+    {
+      "path": "src/cli/",
+      "kind": "services",
+      "holds": "the commands: calls to a server, and files on this computer"
+    },
+    {
+      "path": "src/cli/serve.ts",
+      "kind": "start",
+      "holds": "`agent-brain serve`: the server with all its services"
+    },
+    {
+      "path": "src/cli.ts",
+      "kind": "start",
+      "holds": "the command line"
+    },
+    {
+      "path": "src/promises.ts",
+      "kind": "runtime",
+      "holds": "the public functions with promises"
+    },
+    {
+      "path": "src/index.ts",
+      "kind": "index",
+      "holds": "what the package exports"
+    },
+    {
+      "path": "src/effect.ts",
+      "kind": "index",
+      "holds": "what it exports for programs with Effect"
+    },
+    {
+      "path": "web/model.ts",
+      "kind": "data",
+      "holds": "all that the dashboard knows, what can happen on it, and what it asks for"
+    },
+    {
+      "path": "web/update.ts",
+      "kind": "rules",
+      "holds": "what happens next: the only place that changes the model"
+    },
+    {
+      "path": "web/address.ts",
+      "kind": "rules",
+      "holds": "what stands in the address of a page"
+    },
+    {
+      "path": "web/policy.ts",
+      "kind": "rules",
+      "holds": "the rules of what may come in, while somebody works on them"
+    },
+    {
+      "path": "web/layout.ts",
+      "kind": "rules",
+      "holds": "where everything on the map stands"
+    },
+    {
+      "path": "web/words.ts",
+      "kind": "rules",
+      "holds": "dates, numbers and sizes as people read them"
+    },
+    {
+      "path": "web/",
+      "kind": "pages",
+      "holds": "the dashboard, and the panel in a chat"
+    },
+    {
+      "path": "tests/",
+      "kind": "tests",
+      "holds": "the tests"
+    },
+    {
+      "path": "evals/",
+      "kind": "script",
+      "holds": "how well and how fast it answers, on made and public data"
+    },
+    {
+      "path": "scripts/",
+      "kind": "script",
+      "holds": "the shared standard, and the benchmark"
+    }
+  ],
+  "old": []
 }

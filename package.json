@@ -13,7 +13,7 @@
     "bench": "node scripts/bench.mjs tsx evals/firm/run.ts bench",
     "check": "node scripts/standard.mjs && node scripts/bench.mjs --check && pnpm lint && pnpm typecheck && pnpm test",
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc",
+    "typecheck": "effect-tsgo tsc && effect-tsgo tsc -p web",
     "lint": "oxlint --type-aware src tests evals web",
     "test": "vitest run"
   },
@@ -71,6 +71,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./effect": {
+      "types": "./dist/effect.d.ts",
+      "default": "./dist/effect.js"
     }
   },
   "files": [

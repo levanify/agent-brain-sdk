@@ -40,7 +40,15 @@
     "eslint/no-control-regex": "off",
     "typescript/no-unnecessary-type-parameters": "off",
     "import/no-named-as-default-member": "off",
-    "typescript/no-misused-spread": "off"
+    "typescript/no-misused-spread": "off",
+    "eslint/no-underscore-dangle": [
+      "error",
+      {
+        "allow": [
+          "_tag"
+        ]
+      }
+    ]
   },
   "overrides": [
     {
@@ -63,7 +71,8 @@
     },
     {
       "files": [
-        "src/core/**"
+        "src/core/**",
+        "src/rules/**"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -73,14 +82,10 @@
               {
                 "group": [
                   "**/server/*",
-                  "**/cli.js",
-                  "**/config.js",
-                  "hono",
-                  "hono/*",
-                  "@hono/*",
-                  "@modelcontextprotocol/*"
+                  "**/cli/*",
+                  "**/actions/*"
                 ],
-                "message": "The core knows nothing of servers, settings or the command line. Pass what it needs as an argument."
+                "message": "The core knows nothing of servers or the command line. Pass what it needs as an argument."
               }
             ]
           }
