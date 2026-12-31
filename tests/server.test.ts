@@ -26,6 +26,24 @@ it('accepts typed metadata on a file upload and rejects a malformed header', asy
   expect(await listed.json()).toMatchObject({ total: 1, sources: [{ sourceId: file.id, metadata: { series: 'sage' } }] });
 });
 
+it('answers only the addresses that it has, however else they are spelled', async () => {
+  const [mine, agents] = [as(mei), by(keys.owner)];
+  expect((await send('GET', '/v1/brains', mine)).status).toBe(200);
+  for (const path of ['/V1/brains', '/v1/Brains', '/v1//brains', '//v1/brains', '/%761/brains', '/v1%2fbrains', '/v1/brains/', `/V1/brains/${emerging}/overview`, `/v1/brains//${emerging}/overview`, `/v1/brains/${emerging}/Overview`, `/v1/brains/${emerging}/%2e%2e/overview`]) {
+    for (const who of [{}, mine]) {
+      const { status, headers } = await send('GET', path, who);
+      // The last ones are below /v1, where whoever is not signed in hears that first.
+      expect([404, 401], `${path} gave ${status}`).toContain(status);
+      expect(headers.get('content-type')).not.toContain('html');
+    }
+    expect((await send('GET', path, mine)).status, path).toBe(404);
+  }
+  for (const path of ['/MCP', '//mcp', '/mcp/', '/%6dcp', `/MCP/${emerging}`, `/mcp//${emerging}`, `/mcp/${emerging}/`, `/%6Dcp/${emerging}`, `/mcp/${emerging}%2f..`]) for (const who of [{}, agents]) {
+    const { status } = await send('POST', path, who, { jsonrpc: '2.0', id: 1, method: 'tools/list' });
+    expect([404, 401], `${path} gave ${status}`).toContain(status);
+  }
+});
+
 describe('the dashboard', () => {
   it('cannot be used by other sites', async () => {
     const vessel = { of: 'entity', name: 'vessel', about: 'A ship' };
