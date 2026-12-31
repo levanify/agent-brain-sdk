@@ -1,22 +1,16 @@
-import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
-import pg from 'pg';
 import { inject } from 'vitest';
 import { openDb, type Db } from '../src/core/db.js';
+import { hostedDatabase } from './pooler.js';
 
-/** Embedded by default. With AGENT_BRAIN_TEST_DB=postgres://... each file gets a database of its own on that server. */
+/** Embedded by default. With AGENT_BRAIN_TEST_DB=postgres://... each file gets a database of its own on that server, reached as the hosted service does. */
 export async function testDb(): Promise<Db> {
   const server = process.env.AGENT_BRAIN_TEST_DB;
   if (!server) return openDb('memory:', { snapshot: new Blob([new Uint8Array(await readFile(inject('snapshot')))]) });
-  const name = `brain_test_${randomBytes(6).toString('hex')}`;
-  const admin = new pg.Client({ connectionString: server });
-  await admin.connect();
-  await admin.query(`create database ${name}`);
-  await admin.end();
-  const url = new URL(server);
-  url.pathname = `/${name}`;
-  return openDb(url.href);
+  const { url, close } = await hostedDatabase(server);
+  const db = await openDb(url);
+  return { ...db, close: async () => { await db.close(); await close(); } };
 }
 
 /** A port that nothing uses now. */

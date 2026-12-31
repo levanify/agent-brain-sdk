@@ -3,7 +3,8 @@
  * this process with files in a folder. The SQL is the same for both.
  */
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { MIGRATIONS } from './schema.js';
 
 export interface Rows<T> { rows: T[]; count: number }
@@ -33,10 +34,10 @@ interface Driver extends Script { tx<T>(run: (sql: Script) => Promise<T>): Promi
 export interface DbOptions {
   /** Start an embedded in-memory database from a saved copy, which is far quicker than a new one. */
   snapshot?: Blob;
-  /** Most connections to a server at once. */
+  /** Most connections to a server at once. 5 if not set. */
   pool?: number | undefined;
 }
-export async function openDb(url: string, { snapshot, pool = 10 }: DbOptions = {}): Promise<Db> {
+export async function openDb(url: string, { snapshot, pool = 5 }: DbOptions = {}): Promise<Db> {
   const driver = /^postgres(ql)?:\/\//.test(url) ? await server(url, pool) : await embedded(url, snapshot);
   await migrate(driver);
   return {
@@ -71,6 +72,8 @@ async function server(url: string, max: number): Promise<Driver> {
   const pool = new pg.Pool({ connectionString: url, max });
   // An idle connection dropped by the server must not take the process down; the pool replaces it.
   pool.on('error', () => {});
+  // The same for one in use: its query fails, and that is where the error is handled.
+  pool.on('connect', (c) => { c.on('error', () => {}); });
   const over = (c: { query(t: string, p?: unknown[]): Promise<{ rows: unknown[]; rowCount: number | null }> }): Script => ({
     query: async <T>(text: string, params?: unknown[]) => {
       const r = await c.query(text, params);
@@ -124,9 +127,32 @@ async function embedded(path: string, snapshot?: Blob): Promise<Driver> {
 /** Folders this process has open. */
 const held = new Set<string>();
 
+/**
+ * SQLite locks the file with the operating system. So it ends with its process, however that ends, and holds between containers
+ * that share a volume. Process numbers do not: the server of each container has the same one. The file stays, because without it
+ * two processes could lock two files of one name.
+ */
+function exclusive(file: string): () => void {
+  const lock = new DatabaseSync(file);
+  try { lock.exec('begin exclusive'); } catch (e) {
+    lock.close();
+    if ((e as { errcode?: number }).errcode !== 5) throw e; // 5 is SQLITE_BUSY
+    throw new Error(`The database in ${dirname(file)} is in use by another process. Stop that server first, or use a Postgres server to share it.`, { cause: e });
+  }
+  return () => lock.close();
+}
+
 /** Two processes writing one embedded database would destroy it. */
 async function lock(path: string): Promise<() => Promise<void>> {
   await mkdir(path, { recursive: true });
+  const free = exclusive(join(path, 'agent-brain.lock.db'));
+  try {
+    const unmark = await mark(path);
+    return async () => { await unmark(); free(); };
+  } catch (e) { free(); throw e; }
+}
+/** The lock of 0.5.0 and earlier, which can still be running. */
+async function mark(path: string): Promise<() => Promise<void>> {
   const file = join(path, 'agent-brain.lock');
   for (;;) {
     try {
