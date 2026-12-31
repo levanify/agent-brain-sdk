@@ -1,0 +1,28 @@
+POST /v1/embeddings {"content-type":"application/json","authorization":"Bearer e","api-key":"e"}
+=== system
+
+=== user
+
+=== schema
+undefined
+=== input
+[
+ "Ferries\n# Ferries\n\nThe ferry sails at nine.",
+ "Tugs\n# Tugs\n\nTugs wait."
+]
+=== sha256 56f1d433577a9cca59afba2d30430e9b518ac7e8f8f1e4743444081eec996062
+
+========
+
+POST /v1/embeddings {"content-type":"application/json","authorization":"Bearer e","api-key":"e"}
+=== system
+
+=== user
+
+=== schema
+undefined
+=== input
+[
+ "when does it sail"
+]
+=== sha256 7b616e591ef82afd6acc3f2acecdac683da7a50ca77edd5eaa05495b14ecaff3

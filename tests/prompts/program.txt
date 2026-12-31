@@ -1,0 +1,8 @@
+{
+ "args": [
+  "--flag",
+  "x"
+ ],
+ "text": "Read this.\n\nAnswer with one JSON object that matches this schema, and nothing else:\n{\"type\":\"object\"}\n\nA text.",
+ "memory": "1"
+}

@@ -1,0 +1,23 @@
+{
+ "args": [
+  "-p",
+  "--model",
+  "some-model",
+  "--output-format",
+  "json",
+  "--tools",
+  "",
+  "--strict-mcp-config",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--effort",
+  "low",
+  "--system-prompt",
+  "Read this.",
+  "--json-schema",
+  "{\"type\":\"object\"}"
+ ],
+ "text": "A text.",
+ "memory": "1"
+}
