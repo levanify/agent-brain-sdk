@@ -5,7 +5,7 @@
  *   embedder   adds search by meaning to search by words
  */
 import { tmpdir } from 'node:os';
-import { inputJsonSchema, explain } from '@agent-kit/product/effect/schema';
+import { explain, inputJsonSchema } from '@agent-kit/product/effect/schema';
 import { Effect, Result, Schema } from 'effect';
 import { environment, type Env } from '../config.js';
 import { runProgram } from './program.js';
@@ -40,7 +40,9 @@ const CliResult = Schema.Struct({ is_error: Schema.Boolean, result: Schema.optio
 
 const Json = Schema.fromJsonString(Schema.Unknown);
 const readJson = (text: string): Result.Result<unknown, Schema.SchemaError> => Schema.decodeUnknownResult(Json)(text);
-const agreed = <T>(shape: Schema.Codec<T, unknown>, answer: unknown, who: string): Result.Result<T, ModelFailed> => Result.mapError(Schema.decodeUnknownResult(shape)(answer), (error) => {
+/** What `explain` needs to say what came instead. Providers send more than is used here, and that is no mistake. */
+const TOLD = { errors: 'all', reportInput: true } as const;
+const agreed = <T>(shape: Schema.Codec<T, unknown>, answer: unknown, who: string): Result.Result<T, ModelFailed> => Result.mapError(Schema.decodeUnknownResult(shape, TOLD)(answer), (error) => {
   const [first] = explain(error);
   return new ModelFailed({ message: `${who} sent something that is not the agreed shape: ${first?.path.join('.')} ${first?.message}` });
 });

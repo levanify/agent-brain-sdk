@@ -66,6 +66,10 @@ it('keeps passages waiting when the embedding server answers for only some of th
 it('says which provider gave an answer it cannot read', async () => {
   reply = () => ({ message: 'proxy login page' });
   await expect(organiserFrom('anthropic/some-model', { ANTHROPIC_BASE_URL: base })!.complete(ask)).rejects.toThrow(/127\.0\.0\.1.*not the agreed shape/);
+  for (const [bad, what] of [[null, 'null'], ['x', 'string']]) {
+    reply = () => ({ data: [{ index: 0, embedding: [bad, 0.5, 0.5] }] });
+    await expect(embedderFrom('openai/e', { OPENAI_BASE_URL: base })!.embed(['a'])).rejects.toThrow(`not the agreed shape: data.0.embedding.0 Invalid input: expected number, received ${what}`);
+  }
 });
 it.each([
   ['anthropic/m', 'cut off', { stop_reason: 'max_tokens', content: [{ text: '{"a":' }], usage: { input_tokens: 500, output_tokens: 400 } }],
