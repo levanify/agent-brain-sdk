@@ -128,7 +128,14 @@
             }
           },
           {
-            "include": ["src/rules/**/*"],
+            "include": [
+              "src/rules/**/*",
+              "web/update.ts",
+              "web/address.ts",
+              "web/policy.ts",
+              "web/layout.ts",
+              "web/words.ts"
+            ],
             "options": {
               "diagnosticSeverity": {
                 "globalDate": "off"
@@ -143,7 +150,8 @@
               "src/errors.ts",
               "src/promised.ts",
               "src/schema.ts",
-              "src/version.ts"
+              "src/version.ts",
+              "web/model.ts"
             ],
             "options": {
               "diagnosticSeverity": {
@@ -187,8 +195,7 @@
               "**/*.testing.*",
               "**/*.config.*",
               "**/generated/**/*",
-              "**/vendor/**/*",
-              "web/**/*"
+              "**/vendor/**/*"
             ],
             "options": {
               "diagnosticSeverity": {

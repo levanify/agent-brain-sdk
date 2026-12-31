@@ -38,6 +38,12 @@ node --import tsx src/cli.ts serve    # the server and dashboard on http://local
 | `src/promises.ts` | runtime | the public functions with promises |
 | `src/index.ts` | index | what the package exports |
 | `src/effect.ts` | index | what it exports for programs with Effect |
+| `web/model.ts` | data | all that the dashboard knows, what can happen on it, and what it asks for |
+| `web/update.ts` | rules | what happens next: the only place that changes the model |
+| `web/address.ts` | rules | what stands in the address of a page |
+| `web/policy.ts` | rules | the rules of what may come in, while somebody works on them |
+| `web/layout.ts` | rules | where everything on the map stands |
+| `web/words.ts` | rules | dates, numbers and sizes as people read them |
 | `web/` | pages | the dashboard, and the panel in a chat |
 | `tests/` | tests | the tests |
 | `evals/` | script | how well and how fast it answers, on made and public data |
