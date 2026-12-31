@@ -121,7 +121,7 @@ packages:
       effect: 4.2.3
 
   '@agent-doc-parser/client@file:vendor/agent-doc-parser-client-0.4.0.tgz':
-    resolution: {integrity: sha512-Z6oGdus3oIu8EMZfwbiqYCqsJky0596JRGnvV83uZUtKTTWHyMCPEZnUEPpoKsY5lQf3GWGBekGoWMalz7dA9w==, tarball: file:vendor/agent-doc-parser-client-0.4.0.tgz}
+    resolution: {integrity: sha512-sLyG2Ff7pp/mgD/13uL49O4CHeunLL7+4ry7hoUjjGW9SHO4D7BdLmlk/V7wBenUS381znyLny1lVh0xbsqpyg==, tarball: file:vendor/agent-doc-parser-client-0.4.0.tgz}
     version: 0.4.0
     peerDependencies:
       effect: 4.2.3
