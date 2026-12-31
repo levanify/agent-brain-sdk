@@ -1,7 +1,7 @@
 /** The package inside your own server: every method of a brain, for each role, and what else it exports. */
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { docParser, listBrains, openBrain, projectOf, RANK, SCOPE, startWorker, systemCaller, TRUST, trustName, type Role } from '../src/index.js';
-import { Brain, type Models } from '../src/core/brain.js';
+import { Brain, type Models } from '../src/index.js';
 import { answer, ORIGIN, Scripted } from './helpers.js';
 import { office } from './office.js';
 import { eml, stock } from './stock.js';
@@ -121,7 +121,7 @@ describe('a brain in your own server', () => {
     model.next.length = 0;
     model.say(answer([{ ref: 'E1', name: 'Heron' }], [{ ref: 'C1', subject: 'E1', text: 'Heron sells boats.', quote: 'Heron sells boats' }]));
     const log: string[] = [];
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const stop = startWorker(db, models, (line) => log.push(line));
     vi.advanceTimersByTime(60_000);
     vi.useRealTimers();

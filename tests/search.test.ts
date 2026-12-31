@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import type { Brain } from '../src/core/brain.js';
-import type { Db } from '../src/core/db.js';
-import { feed } from '../src/core/feed.js';
-import { wordPrefix, words } from '../src/core/text.js';
+import type { Brain } from '../src/index.js';
+import type { Db } from '../src/index.js';
+import { feed } from './inside.js';
+import { wordPrefix, words } from '../src/rules/text.js';
 import { answer, newBrain, Scripted, testDb } from './helpers.js';
 
 let db: Db;

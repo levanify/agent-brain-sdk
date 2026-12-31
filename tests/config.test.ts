@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { settings } from '../src/config.js';
+import { settings } from './inside.js';
 
 it('refuses a limit it cannot read, rather than running without one', () => {
   expect(() => settings({ AGENT_BRAIN_MONTHLY_TOKENS: '1,000,000' })).toThrow(/AGENT_BRAIN_MONTHLY_TOKENS.*whole number/);

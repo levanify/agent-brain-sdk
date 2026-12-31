@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, it, expect } from 'vitest';
 import { analysisWorkspace, searchVariants, type AnalysisTemplate, type Db } from '../src/index.js';
-import { passages } from '../src/core/text.js';
+import { passages } from '../src/rules/text.js';
 import { newBrain, testDb } from './helpers.js';
 
 let db: Db;

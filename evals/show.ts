@@ -1,5 +1,5 @@
 /** Print what a brain built by build.ts understood. */
-import { openDb } from '../src/core/db.js';
+import { openDb } from '../src/index.js';
 const db = await openDb(process.argv[2] ?? '.agent-brain/eval');
 const q = async (sql: string) => (await db.admin.query(sql)).rows;
 console.log('ENTITIES'); for (const e of await q(`select e.type, e.name, e.id, (select string_agg(n.name, ' | ') from names n where n.entity_id = e.id) as names from entities e order by type, name`)) console.log(` ${e.type}: ${e.name} {${e.names}}`);

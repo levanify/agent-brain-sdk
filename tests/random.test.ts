@@ -1,9 +1,10 @@
 /** Rules that hold for every input, tried on inputs that nobody thought of. A night run tries many more: RANDOM_RUNS=1000. */
 import * as fc from 'fast-check';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { merge, namesAgree, nameKey, maybeSame, nearlySame } from '../src/core/entities.js';
-import { partsOf } from '../src/core/mail.js';
-import { asSource, passages, stretch, wrap } from '../src/core/text.js';
+import { merge } from './inside.js';
+import { namesAgree, nameKey, maybeSame, nearlySame } from '../src/rules/names.js';
+import { partsOf } from '../src/rules/mail.js';
+import { asSource, passages, stretch, wrap } from '../src/rules/text.js';
 import { TRUST, type EntityId } from '../src/types.js';
 import { newBrain, testDb } from './helpers.js';
 

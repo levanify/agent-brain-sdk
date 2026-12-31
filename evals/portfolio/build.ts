@@ -5,7 +5,7 @@ import { Brain, createBrain, openDb, projectOf, type FeedInput } from '../../src
 import { bench } from '../bench.js';
 import { background, domain, world } from './world.js';
 import { bulk } from './load.js';
-import { sha } from '../../src/core/text.js';
+import { sha } from '../../src/rules/text.js';
 import { root, dbUrl } from './paths.js';
 
 const full = process.argv[2] === 'full';

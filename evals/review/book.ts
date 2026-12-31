@@ -2,7 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import { utils, write } from '@e965/xlsx';
 import { Brain, createBrain, type Db, type FeedInput } from '../../src/index.js';
-import { sha } from '../../src/core/text.js';
+import { sha } from '../../src/rules/text.js';
 import { bench } from '../bench.js';
 
 export const question = 'Across Juniper II, which diligence exceptions cost us the most relative to the approved plan? Reconcile every investment, distinguish actual losses, identify uncertainty and recommend what to change before our next vote. Test sensitivity to the largest miss.';

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { sha } from '../../src/core/text.js';
+import { sha } from '../../src/rules/text.js';
 import { root } from './paths.js';
 import { grade, type Trial } from './grade.js';
 import { packet } from './questions.js';

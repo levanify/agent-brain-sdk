@@ -30,23 +30,23 @@ export function momentIn(text: string): Date | null {
 
 const TOP_LINES = 15;
 /** The date of a letter or a note: a line near the top that is a date and nothing else, or says that it is the date. */
-export function dateAtTop(text: string): Date | null {
+export function dateAtTop(text: string, now: Date): Date | null {
   const lines = text.slice(0, 4000).split('\n').map((l) => l.replace(/[*_#>|]/g, '').trim()).filter(Boolean).slice(0, TOP_LINES);
   for (const line of lines) {
     const said = /^(?:date|dated|datum|fecha|data|日期)\s*[:：]\s*(.{6,40})$/i.exec(line)?.[1] ?? (line.length <= 40 ? line : '');
     const day = dayIn(said);
     // "12 March 2023", "Sunday, 12 March 2023" and "Singapore, 12 March 2023", but not "Due 12 March 2023".
-    if (day && (said !== line || /^(?:\p{L}+,\s*)?[\d\p{L}]+[\s.,-]+[\d\p{L}]+[\s.,-]+\d+$/u.test(line)) && soFar(day)) return day;
+    if (day && (said !== line || /^(?:\p{L}+,\s*)?[\d\p{L}]+[\s.,-]+[\d\p{L}]+[\s.,-]+\d+$/u.test(line)) && soFar(day, now)) return day;
   }
   return null;
 }
-export function dateInName(name: string): Date | null {
+export function dateInName(name: string, now: Date): Date | null {
   const n = /(?<!\d)((?:19|20)\d\d)([-_. ]?)(0[1-9]|1[0-2])\2(0[1-9]|[12]\d|3[01])(?!\d)/.exec(name);
   const day = n ? dayIn(`${n[1]}-${n[3]}-${n[4]}`) : dayIn(name.replace(/[_-]+/g, ' '));
-  return day && soFar(day) ? day : null;
+  return day && soFar(day, now) ? day : null;
 }
 /** Nothing here was written tomorrow. A day more, for those east of us. */
-export const soFar = (day: Date, until: Date = new Date()): boolean => day.getTime() <= until.getTime() + 86_400_000 && day.getUTCFullYear() >= 1970;
+export const soFar = (day: Date, until: Date): boolean => day.getTime() <= until.getTime() + 86_400_000 && day.getUTCFullYear() >= 1970;
 
 const LANGUAGES = ['en', 'de', 'fr', 'es', 'it', 'pt', 'nl', 'sv', 'pl', 'id', 'vi'];
 const MONTHS = Array.from({ length: 12 }, (_, m) => [...new Set(LANGUAGES.flatMap((l) => (['long', 'short'] as const).flatMap((month) => [{ month, timeZone: 'UTC' }, { month, day: 'numeric' as const, timeZone: 'UTC' }].map((how) =>
@@ -76,3 +76,6 @@ export function dayShown(w: { date: string; quote: string }, text: string, sourc
   const at = /^\d{4}-\d{2}-\d{2}$/.test(w.date) ? new Date(w.date) : null;
   return at && !Number.isNaN(at.getTime()) && !isSure(source.dated_by) && soFar(at, source.fed_at) && quotes(text, w.quote, 4) && saysDay(w.quote, at) ? at : null;
 }
+
+/** The moment that a text or a number stands for. Never the present one: that comes from the clock of whoever asks. */
+export const momentOf = (said: string | number | Date): Date => new Date(said);

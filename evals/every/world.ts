@@ -3,7 +3,7 @@
  * does badly: lists that must be complete, clauses deep in long contracts that others change, and what was said anew several times.
  * The texts and the answers come from the same lists below. Everybody and everything here is invented.
  */
-import type { FeedInput } from '../../src/types.js';
+import type { FeedInput } from '../../src/index.js';
 
 export const TODAY = '20 November 2026';
 export interface Question { id: string; ask: string; expect: string; not?: string }

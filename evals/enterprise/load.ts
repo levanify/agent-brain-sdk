@@ -14,7 +14,7 @@ import { createInterface } from 'node:readline';
 import type { Writable } from 'node:stream';
 import { createBrain, openDb } from '../../src/index.js';
 import { bench } from '../bench.js';
-import { clean, oneLine, passages, sha, toVector, wordNumber, wordPrefix } from '../../src/core/text.js';
+import { clean, oneLine, passages, sha, toVector, wordNumber, wordPrefix } from '../../src/rules/text.js';
 
 const [step, url = '', file = ''] = process.argv.slice(2);
 const state = new URL('brain.local.json', import.meta.url);

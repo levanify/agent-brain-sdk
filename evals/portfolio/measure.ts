@@ -1,6 +1,6 @@
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { createBrain, openDb, Brain } from '../../src/index.js';
-import { passages, sha } from '../../src/core/text.js';
+import { passages, sha } from '../../src/rules/text.js';
 import { bench } from '../bench.js';
 import { available } from '../synthesis/case.js';
 import { delta, metrics, summary, type Row } from '../scorecard/metrics.js';

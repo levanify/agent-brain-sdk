@@ -2,9 +2,8 @@
  * Every tool an agent has: that it does what it is for, for whom, and that the owner can see afterwards that it was used.
  * A tool without an example here does not compile.
  */
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Brain } from '../src/core/brain.js';
-import { TOOLS, type ToolName } from '../src/server/tools.js';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { tools, type ToolName } from '../src/actions/tools.js';
 import { office } from './office.js';
 import { stock, type Stock } from './stock.js';
 
@@ -41,6 +40,7 @@ const EXAMPLES: Record<ToolName, Example> = {
     leaves: async (x) => expect(await seen(x.ids.claim)).toMatchObject({ claim: { status: 'past' } }) },
 };
 const names = Object.keys(EXAMPLES) as ToolName[];
+const changes = (name: ToolName) => tools.find((tool) => tool.name === name)?.scope === 'write';
 const TRACE = '6d0e3f6e-2f0b-4c0e-9a3e-1f2d3c4b5a69';
 
 /** Calls a tool as Agent Kit does, with a trace, and tells what was reported about it. */
@@ -86,7 +86,7 @@ describe('tools', () => {
     expect(out.text).not.toMatch(/Stock|Kestrel|Osprey/);
     for (const who of ['viewer', 'reader'] as const) {
       const r = await use(tokens[who], name, args);
-      expect([who, r.failed], who).toEqual([who, TOOLS[name].needs === 'editor']);
+      expect([who, r.failed], who).toEqual([who, changes(name)]);
       expect(r.reported).toEqual(report(name, r.failed ? 'refused' : 'ok', who === 'viewer' ? sofia.id : mei.id, r.failed ? undefined : EXAMPLES[name].item(s)));
     }
     expect(await s.holds()).toEqual(before);
@@ -102,18 +102,19 @@ describe('tools', () => {
   });
 
   it.each(names)('%s that breaks down is reported, and says no more than that', async (name) => {
-    const inner = (Object.getOwnPropertyNames(Brain.prototype) as (keyof Brain)[]).filter((m) => ['search', 'directory', 'open', 'related', 'feed', 'rules', 'ranRule', 'correct'].includes(m));
-    const spies = inner.map((m) => vi.spyOn(Brain.prototype, m as 'search').mockRejectedValue(new Error('disk full at /var/lib/brain')));
+    // As if somebody had done something to the database that nobody planned for.
+    const tables = ['sources', 'entities', 'claims', 'rules'];
+    for (const t of tables) await db.admin.query(`alter table ${t} rename to ${t}_gone`);
     const r = await use(tokens.editor, name, { brain: s.id, ...EXAMPLES[name].ask(s) });
-    for (const spy of spies) spy.mockRestore();
+    for (const t of tables) await db.admin.query(`alter table ${t}_gone rename to ${t}`);
     // Nobody knows how far it got, and the agent must know that.
     expect(r).toMatchObject({ failed: true, text: 'Something went wrong on the server.', kit: { unconfirmed: true }, reported: report(name, 'failed', arjun.id, EXAMPLES[name].item(s)) });
-    expect(log.at(-1)).toContain('disk full');
+    expect(log.at(-1)).toContain('does not exist');
   });
 
   it('are offered by what the person may do, and by what they let the agent do', async () => {
     const offered = async (token: string) => (await o.agent(token)).tools();
-    const reads = names.filter((n) => TOOLS[n].needs === 'viewer').sort();
+    const reads = names.filter((n) => !changes(n)).sort();
     expect(await offered(tokens.viewer)).toEqual(reads);
     expect(await offered(tokens.reader)).toEqual(reads);
     expect(await offered(tokens.editor)).toEqual([...names].sort());

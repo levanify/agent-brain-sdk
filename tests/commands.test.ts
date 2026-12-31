@@ -8,8 +8,8 @@ import { promisify } from 'node:util';
 import { serve } from '@hono/node-server';
 import { readPeople } from '@agent-access/client';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { filesFrom } from '../src/core/files.js';
-import { createApp, projectOf } from '../src/server/http.js';
+import { filesFrom } from '../src/index.js';
+import { createApp, projectOf } from '../src/index.js';
 import { answer, freePort, Scripted, testDb } from './helpers.js';
 import { eml } from './stock.js';
 

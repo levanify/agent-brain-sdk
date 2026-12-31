@@ -1,8 +1,8 @@
 /** Fixture loader for already normalized, unique records. No upserts, labels or versions.
  * The actual investment records go through brain.feed. Only background uses this shortcut. */
 import { FeedInput, type Db } from '../../src/index.js';
-import { clean, passages, sha, toVector, wordNumber, wordPrefix } from '../../src/core/text.js';
-import { trustOf } from '../../src/core/trust.js';
+import { clean, passages, sha, toVector, wordNumber, wordPrefix } from '../../src/rules/text.js';
+import { trustOf } from '../../src/rules/trust.js';
 
 export const fixtureId = (key: string) => 's_' + sha(key).slice(0, 16);
 export async function bulk(db: Db, brain: string, input: Iterable<FeedInput>, domains: string[] = []) {

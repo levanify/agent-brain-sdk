@@ -2,8 +2,8 @@
 import { readPeople } from '@agent-access/client';
 import { serve } from '@hono/node-server';
 import { Brain, createApp, listBrains, openBrain, projectOf } from '../src/index.js';
-import type { Db } from '../src/core/db.js';
-import { embedderFrom } from '../src/core/models.js';
+import type { Db } from '../src/index.js';
+import { embedderFrom } from '../src/index.js';
 
 const peopleAt = (origin: string) => readPeople({ OWNER_KEY: 'only for this computer' }, projectOf(origin));
 export const bench = (await peopleAt('http://127.0.0.1').identity('me'))!;

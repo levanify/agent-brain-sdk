@@ -1,11 +1,13 @@
 /** What one person does must not hurt what another fed, nor show anyone what is not theirs to see. */
 import { strToU8 } from 'fflate';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
-import { Brain, type Models, type Opened } from '../src/core/brain.js';
-import type { Db } from '../src/core/db.js';
-import type { FileStore } from '../src/core/files.js';
-import type { Organiser, Request } from '../src/core/models.js';
-import type { Role } from '../src/types.js';
+import { Brain, type Models } from '../src/index.js';
+import type { Opened } from '../src/types.js';
+import type { Db } from '../src/index.js';
+import type { FileStore } from '../src/index.js';
+import type { Organiser } from '../src/index.js';
+import type { Request } from '../src/core/models.js';
+import type { Role } from '../src/index.js';
 import { answer, newBrain, testDb } from './helpers.js';
 
 let db: Db;

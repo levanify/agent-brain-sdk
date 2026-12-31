@@ -3,8 +3,8 @@ import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { filesFrom } from '../src/core/files.js';
-import { createApp } from '../src/server/http.js';
+import { filesFrom } from '../src/index.js';
+import { createApp } from '../src/index.js';
 import { crew, ORIGIN, Scripted, testDb } from './helpers.js';
 
 export type Office = Awaited<ReturnType<typeof office>>;
@@ -32,7 +32,7 @@ export async function office(web?: string) {
   const names = async (headers: Record<string, string>) => ((await (await send('GET', '/v1/brains', headers)).json()) as { brains: { name: string }[] }).brains.map((b) => b.name);
   async function agent(key: string, path = '/mcp') {
     const client = new Client({ name: 'test', version: '1' });
-    await client.connect(new StreamableHTTPClientTransport(new URL(`${ORIGIN}${path}`), { requestInit: { headers: by(key) }, fetch: async (url, init) => app.request(url, init) }));
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${ORIGIN}${path}`), { requestInit: { headers: by(key) }, fetch: async (url, init) => app.request(String(url), init) }));
     const call = async (name: string, args: Record<string, unknown> = {}) => {
       const r = await client.callTool({ name, arguments: args });
       return { text: (r.content as { text: string }[]).map((c) => c.text).join('\n'), failed: !!r.isError };

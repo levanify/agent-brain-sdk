@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { mailKey } from '../src/core/feed.js';
-import { readFileAs } from '../src/core/read.js';
+import { readFileAs } from '../src/index.js';
 
 const corpus = (f: string) => readFile(new URL(`../evals/corpus/${f}`, import.meta.url));
 const bytes = (s: string) => strToU8(s);

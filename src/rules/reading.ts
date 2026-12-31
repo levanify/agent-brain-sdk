@@ -1,20 +1,22 @@
 /** What one call to the organiser reads and answers, before any of it is saved. */
-import { z } from 'zod';
+import { Schema } from 'effect';
 import type { ClaimId, DatedBy, EntityId, SourceId, Trust } from '../types.js';
-import type { Known } from './entities.js';
+import type { Known } from './names.js';
 
-export const Answer = z.object({
-  entities: z.array(z.object({
-    ref: z.string(), known: z.string().nullable(), type: z.string(), name: z.string(), also: z.array(z.string()), email: z.string().nullable(), renamed: z.boolean(), not: z.array(z.string()),
-  })),
-  claims: z.array(z.object({
-    ref: z.string(), source: z.string(), subject: z.string(), relation: z.string(), object: z.string().nullable(), also_about: z.array(z.string()), text: z.string(), quote: z.string(), date: z.string().nullable(),
-    from: z.string().nullable(), until: z.string().nullable(), replaces: z.array(z.string()), same_as: z.string().nullable(),
-  })),
-  new_terms: z.array(z.object({ of: z.enum(['entity', 'relation']), name: z.string(), about: z.string() })),
-  written: z.array(z.object({ source: z.string(), date: z.string(), quote: z.string() })),
+const { String, Boolean, NullOr } = Schema;
+const Strings = Schema.mutable(Schema.Array(String));
+export const Answer = Schema.Struct({
+  entities: Schema.mutable(Schema.Array(Schema.Struct({
+    ref: String, known: NullOr(String), type: String, name: String, also: Strings, email: NullOr(String), renamed: Boolean, not: Strings,
+  }))),
+  claims: Schema.mutable(Schema.Array(Schema.Struct({
+    ref: String, source: String, subject: String, relation: String, object: NullOr(String), also_about: Strings, text: String, quote: String, date: NullOr(String),
+    from: NullOr(String), until: NullOr(String), replaces: Strings, same_as: NullOr(String),
+  }))),
+  new_terms: Schema.mutable(Schema.Array(Schema.Struct({ of: Schema.Literals(['entity', 'relation']), name: String, about: String }))),
+  written: Schema.mutable(Schema.Array(Schema.Struct({ source: String, date: String, quote: String }))),
 });
-export type Answer = z.infer<typeof Answer>;
+export type Answer = typeof Answer.Type;
 
 export interface SourceRow {
   id: SourceId; key: string; version: number; kind: string; title: string; author: string | null; people: string[]; sent_to: string[]; copied_to: string[]; at: Date; dated_by: DatedBy; fed_at: Date; text: string; trust: Trust;

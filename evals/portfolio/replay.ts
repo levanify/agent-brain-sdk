@@ -1,6 +1,6 @@
 /** Re-evaluate existing answers only after verifying matching original texts in the same order. */
 import { readFile, writeFile } from 'node:fs/promises';
-import { sha } from '../../src/core/text.js';
+import { sha } from '../../src/rules/text.js';
 import { grade, type Trial } from './grade.js';
 import { root } from './paths.js';
 import { packet, validate } from './questions.js';

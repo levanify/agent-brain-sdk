@@ -6,11 +6,11 @@
  *   tsx evals/longmem.ts ask <longmemeval_oracle.json> <folder> <agent model> <label>
  */
 import { readFile, rm } from 'node:fs/promises';
-import { createBrain } from '../src/core/access.js';
-import { openDb } from '../src/core/db.js';
-import { feed } from '../src/core/feed.js';
-import { organiserFrom } from '../src/core/models.js';
-import { OrganiseWorker } from '../src/core/organise.js';
+import { createBrain } from '../src/index.js';
+import { openDb } from '../src/index.js';
+import { feed } from '../tests/inside.js';
+import { organiserFrom } from '../src/index.js';
+import { OrganiseWorker } from '../tests/inside.js';
 import { each } from './agent.js';
 import { bench, idsOf } from './bench.js';
 import { quiz } from './quiz.js';

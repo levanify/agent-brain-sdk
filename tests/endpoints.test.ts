@@ -3,7 +3,7 @@
  * An address without an entry here fails the first test, so nothing is added without saying who may.
  */
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import type { Role } from '../src/types.js';
+import type { Role } from '../src/index.js';
 import { VERSION } from '../src/version.js';
 import { answer, ORIGIN } from './helpers.js';
 import { office } from './office.js';

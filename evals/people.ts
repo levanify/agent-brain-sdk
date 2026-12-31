@@ -7,10 +7,10 @@
  *   tsx evals/people.ts <organiser> [runs]        like claude/claude-haiku-5-5, which uses the Claude Code sign-in
  */
 import { writeFile } from 'node:fs/promises';
-import { createBrain } from '../src/core/access.js';
-import { Brain } from '../src/core/brain.js';
-import { openDb } from '../src/core/db.js';
-import { organiserFrom } from '../src/core/models.js';
+import { createBrain } from '../src/index.js';
+import { Brain } from '../src/index.js';
+import { openDb } from '../src/index.js';
+import { organiserFrom } from '../src/index.js';
 import { bench } from './bench.js';
 
 /**

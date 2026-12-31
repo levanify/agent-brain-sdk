@@ -1,8 +1,8 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import type { Db } from '../src/core/db.js';
-import { embedderFrom, organiserFrom } from '../src/core/models.js';
+import type { Db } from '../src/index.js';
+import { embedderFrom, organiserFrom } from '../src/index.js';
 import { newBrain, testDb } from './helpers.js';
 
 /** A stand-in for the providers: records what was asked and answers in their format. */

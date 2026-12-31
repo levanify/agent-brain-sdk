@@ -1,11 +1,11 @@
 /** Feed the corpus to a fresh brain and organise it with a real model. `tsx evals/build.ts claude/haiku <folder>` */
 import { readdir, readFile, rm } from 'node:fs/promises';
-import { createBrain } from '../src/core/access.js';
-import { openDb } from '../src/core/db.js';
-import { feed } from '../src/core/feed.js';
-import { organiserFrom } from '../src/core/models.js';
-import { OrganiseWorker } from '../src/core/organise.js';
-import { readFileAs } from '../src/core/read.js';
+import { createBrain } from '../src/index.js';
+import { openDb } from '../src/index.js';
+import { feed } from '../tests/inside.js';
+import { organiserFrom } from '../src/index.js';
+import { OrganiseWorker } from '../tests/inside.js';
+import { readFileAs } from '../src/index.js';
 import { bench } from './bench.js';
 
 const [spec = 'claude/haiku', folder = '.agent-brain/eval'] = process.argv.slice(2);

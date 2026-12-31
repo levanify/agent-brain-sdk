@@ -5,7 +5,7 @@
  */
 import type { Trust } from '../types.js';
 import { dayIn } from './dates.js';
-import { nameKey } from './entities.js';
+import { nameKey } from './names.js';
 import { trustOf } from './trust.js';
 import { day, quotes } from './text.js';
 

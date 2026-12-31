@@ -6,8 +6,8 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import type { Db } from '../src/core/db.js';
-import { embedderFrom, organiserFrom } from '../src/core/models.js';
+import type { Db } from '../src/index.js';
+import { embedderFrom, organiserFrom } from '../src/index.js';
 import { answer, newBrain, testDb } from './helpers.js';
 
 interface Asked { path: string; headers: Record<string, unknown>; raw: string }

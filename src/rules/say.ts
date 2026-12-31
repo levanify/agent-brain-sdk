@@ -1,9 +1,7 @@
 /** How a brain's answers read to an agent. Text only: nothing here asks the brain for more. */
-import type { Opened } from '../core/brain.js';
-import type { Overview } from '../core/overview.js';
-import { dates } from '../core/pages.js';
-import { clip, day, oneLine, passages, stretch } from '../core/text.js';
-import type { Attached, Claim, DatedBy, Entity, Everything, Outline, SearchResult, SearchScopeInput, Source } from '../types.js';
+import { dates } from './pages.js';
+import { clip, day, oneLine, passages, stretch } from './text.js';
+import type { Attached, Claim, DatedBy, Entity, Everything, Opened, Outline, Overview, SearchResult, SearchScopeInput, Source } from '../types.js';
 
 export const text = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
 export type Said = ReturnType<typeof text> & { structuredContent?: Record<string, unknown> };

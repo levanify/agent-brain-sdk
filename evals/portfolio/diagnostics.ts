@@ -1,7 +1,7 @@
 /** Legacy QA suites without source labels. Keep snippet diagnostics separate from answer grades. */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { Brain, createBrain, openDb, type FeedInput } from '../../src/index.js';
-import { passages, sha, words } from '../../src/core/text.js';
+import { passages, sha, words } from '../../src/rules/text.js';
 import { bench } from '../bench.js';
 import { CASES, type File } from '../corners/world.js';
 import * as links from '../links/world.js';

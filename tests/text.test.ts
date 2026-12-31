@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clean, defang, passages, words, wrap } from '../src/core/text.js';
+import { clean, defang, passages, words, wrap } from '../src/rules/text.js';
 
 const letters = (s: string) => s.replace(/\s+/g, '');
 

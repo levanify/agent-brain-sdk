@@ -5,11 +5,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import pg from 'pg';
 import { vector } from '@electric-sql/pglite-pgvector';
-import { openDb, type Db } from '../src/core/db.js';
-import { MIGRATIONS } from '../src/core/schema.js';
-import { search } from '../src/core/search.js';
-import { toVector, wordNumber, wordPrefix, words } from '../src/core/text.js';
-import { SearchInput } from '../src/types.js';
+import { openDb, type Db } from '../src/index.js';
+import { MIGRATIONS } from '../src/schema.js';
+import { search } from './inside.js';
+import { toVector, wordNumber, wordPrefix, words } from '../src/rules/text.js';
+import { SearchInput } from '../src/index.js';
 import { testDb } from './helpers.js';
 import { hostedDatabase, run } from './pooler.js';
 
@@ -48,7 +48,7 @@ it('refuses a folder that another container has open, where the server has the s
   const dir = join(await mkdtemp(join(tmpdir(), 'brain-db-')), 'data');
   const first = await openDb(dir);
   vi.resetModules();
-  const there = await import('../src/core/db.js');
+  const there = await import('../src/promises.js');
   try {
     await expect(there.openDb(dir).then((db) => db.close())).rejects.toThrow(/in use by another process/);
   } finally { await first.close(); }

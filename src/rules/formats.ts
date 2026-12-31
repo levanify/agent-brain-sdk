@@ -1,5 +1,11 @@
 /** What a file really is, and the formats that take more than a line to read. Pure: bytes in, text out. */
+import { Result, Schema } from 'effect';
+import { unzipSync } from 'fflate';
 import { oneLine } from './text.js';
+
+/** Nobody can read this. `message` goes on after "It could not be read: ". */
+export class Unreadable extends Schema.TaggedError<Unreadable, { readonly brand: unique symbol }>()('Unreadable', { message: Schema.String }) {}
+export const unreadable = (why: unknown): Unreadable => new Unreadable({ message: why instanceof Error ? why.message : String(why) });
 
 export interface Inside { name: string; bytes: Uint8Array }
 const MAX_UNZIPPED = 400_000_000;
@@ -68,15 +74,14 @@ export function textOf(b: Uint8Array): string | null {
   return new TextDecoder('windows-1252').decode(b);
 }
 
-export async function unzip(bytes: Uint8Array, wanted: (name: string) => boolean = () => true): Promise<Record<string, Uint8Array>> {
-  const { unzipSync } = await import('fflate');
+export function unzip(bytes: Uint8Array, wanted: (name: string) => boolean = () => true): Result.Result<Record<string, Uint8Array>, Unreadable> {
   let total = 0;
-  return unzipSync(bytes, { filter: (f) => {
+  const files = Result.try({ try: () => unzipSync(bytes, { filter: (f) => {
     if (f.name.endsWith('/') || !wanted(f.name)) return false;
     total += f.originalSize;
-    if (total > MAX_UNZIPPED) throw new Error(`it unpacks to more than ${MAX_UNZIPPED / 1e6} MB`);
-    return true;
-  } });
+    return total <= MAX_UNZIPPED;
+  } }), catch: unreadable });
+  return total > MAX_UNZIPPED ? Result.fail(new Unreadable({ message: `it unpacks to more than ${MAX_UNZIPPED / 1e6} MB` })) : files;
 }
 
 const ENTITY: Record<string, string> = { lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', amp: '&' };
@@ -190,104 +195,4 @@ export function rows(sheet: Cell[][]): string {
   }
   flush();
   return out.join('\n').replace(/\n{2,}/g, '\n\n').trim();
-}
-
-/** Every sheet of a workbook, of any program that writes them, also the ones named for text: values as the sheet shows them. */
-export async function workbook(bytes: Uint8Array): Promise<string> {
-  const { read, utils } = await import('@e965/xlsx');
-  const text = textOf(bytes);
-  const comma = text !== null && !/^\s*</.test(text);
-  const book = comma ? read(text, { type: 'string', raw: true }) : read(bytes, { cellDates: true, cellFormula: true, cellHTML: false, dense: true });
-  return book.SheetNames.map((name, i) => {
-    const sheet = book.Sheets[name];
-    if (!sheet?.['!ref']) return '';
-    // Blank rows are kept, since they part one table from the next. A sheet that claims a million empty columns is cut to what is there.
-    const cells = utils.sheet_to_json<(string | number | boolean | Date | null)[]>(sheet, { header: 1, raw: true, defval: null, blankrows: true });
-    const shown = utils.sheet_to_json<(string | null)[]>(sheet, { header: 1, raw: false, defval: null, blankrows: true });
-    const table = cells.map((r, y) => r.map((c, x): Cell => {
-      if (c instanceof Date) return c.toISOString().replace(/T00:00:00\.000Z$/, '').replace(/T(\d\d:\d\d).*$/, ' $1');
-      const as = shown[y]?.[x];
-      // A number keeps its sign, as in "S$1,200" or "25%". One the program shows as "####" or in short is given in full.
-      return typeof c === 'number' ? (as && /[^\d.,\s-]/.test(as) && !/#|E[+-]/.test(as) ? as.trim() : Number(c.toPrecision(15))) : typeof c === 'boolean' ? (c ? 'yes' : 'no') : c;
-    }));
-    // SheetJS never evaluates formulae. Keep coordinates so cached values can be checked.
-    const formulas: string[] = [];
-    if (!comma) {
-      const dense = sheet['!data'] as ({ f?: string } | undefined)[][] | undefined;
-      dense?.forEach((row, r) => row?.forEach((cell, c) => {
-        if (cell?.f) formulas.push(utils.encode_cell({ r, c }) + ' =' + oneLine(cell.f));
-      }));
-    }
-    const body = [rows(table), formulas.length ? 'Formulas (values are cached)\n' + formulas.join('\n') : ''].filter(Boolean).join('\n\n');
-    const hidden = book.Workbook?.Sheets?.[i]?.Hidden ? ' (hidden)' : '';
-    return !body ? '' : comma ? body : `# Sheet: ${name}${hidden}\n\n${body}`;
-  }).filter(Boolean).join('\n\n');
-}
-
-/** The files inside a file of the old Office kind. The library has no types for this part. */
-interface Ole { read(bytes: Uint8Array, how: { type: 'buffer' }): { FullPaths: string[] }; find(file: { FullPaths: string[] }, name: string): { content?: ArrayLike<number> } | null }
-const ole = async (): Promise<Ole> => (await import('@e965/xlsx') as unknown as { CFB: Ole }).CFB;
-
-/** What is typed on the slides of an old PowerPoint file: its text records, in the order they stand. */
-export async function oldSlides(bytes: Uint8Array): Promise<string> {
-  const files = await ole();
-  const stream = files.find(files.read(bytes, { type: 'buffer' }), 'PowerPoint Document')?.content;
-  if (!stream) return '';
-  const b = Uint8Array.from(stream);
-  const v = new DataView(b.buffer);
-  const out: string[] = [];
-  const walk = (from: number, to: number) => {
-    for (let at = from; at + 8 <= to;) {
-      const [head, type, size] = [v.getUint16(at, true), v.getUint16(at + 2, true), v.getUint32(at + 4, true)];
-      const end = Math.min(to, at + 8 + size);
-      if ((head & 0xf) === 0xf) walk(at + 8, end);
-      else if (type === 0x0fa0) out.push(new TextDecoder('utf-16le').decode(b.subarray(at + 8, end)));
-      else if (type === 0x0fa8) out.push(new TextDecoder('latin1').decode(b.subarray(at + 8, end)));
-      at = end > at ? end : to;
-    }
-  };
-  walk(0, b.length);
-  return [...new Set(out.map((t) => t.replace(/[\r\v]/g, '\n').trim()))].filter((t) => t && !t.startsWith('Click to edit Master') && t !== '*').join('\n\n');
-}
-/** When a file was last saved, as the program that saved it wrote into it. */
-export async function savedAt(bytes: Uint8Array, ending: string): Promise<Date | null> {
-  const saved = await stamp(bytes, ending);
-  // A widely used library puts this one into every document it makes.
-  return !saved || Number.isNaN(saved.getTime()) || saved.toISOString().startsWith('2013-12-23T23:15:00') ? null : saved;
-}
-async function stamp(bytes: Uint8Array, ending: string): Promise<Date | null> {
-  const start = new TextDecoder('latin1').decode(bytes.subarray(0, 4));
-  if (start.startsWith('PK') && ending !== '.zip') {
-    const files = await unzip(bytes, (n) => n === 'docProps/core.xml' || n === 'meta.xml');
-    const said = /<(?:dcterms:modified|dc:date)\b[^>]*>([^<]+)</.exec(Object.values(files).map((f) => new TextDecoder().decode(f)).join('\n'))?.[1]?.trim();
-    return said ? new Date(/(?:Z|[+-]\d\d:\d\d)$/.test(said) || said.length <= 10 ? said : `${said}Z`) : null;
-  }
-  if (ending === '.pdf') {
-    const text = new TextDecoder('latin1').decode(bytes);
-    const at = (['ModDate', 'CreationDate'] as const).flatMap((k) => new RegExp(`/${k}\\s*\\(D:(\\d{4})(\\d\\d)(\\d\\d)`).exec(text) ?? []);
-    return at.length ? new Date(`${at[1]}-${at[2]}-${at[3]}`) : null;
-  }
-  if (/^\.(?:jpe?g|tiff?|heic)$/.test(ending)) {
-    const at = /(\d{4}):(\d\d):(\d\d) \d\d:\d\d:\d\d/.exec(new TextDecoder('latin1').decode(bytes.subarray(0, 131_072)));
-    return at && new Date(`${at[1]}-${at[2]}-${at[3]}`);
-  }
-  if (!start.startsWith('\u00d0\u00cf\u0011\u00e0')) return null;
-  // A table of numbered properties: 13 is when it was last saved, counted from the year 1601.
-  const files = await ole();
-  const stream = files.find(files.read(bytes, { type: 'buffer' }), '\u0005SummaryInformation')?.content;
-  if (!stream || stream.length < 56) return null;
-  const v = new DataView(Uint8Array.from(stream).buffer);
-  const table = v.getUint32(44, true);
-  for (let i = 0; i < Math.min(100, v.getUint32(table + 4, true)); i++) if (v.getUint32(table + 8 + i * 8, true) === 13) {
-    const ms = Number(v.getBigUint64(table + v.getUint32(table + 12 + i * 8, true) + 4, true) / 10_000n) - 11_644_473_600_000;
-    return new Date(ms);
-  }
-  return null;
-}
-/** The names of the streams in a file of the old Office kind say which program wrote it. */
-export async function oleKind(bytes: Uint8Array): Promise<string> {
-  const files = await ole();
-  const names = files.read(bytes, { type: 'buffer' }).FullPaths.join('\n');
-  if (/EncryptedPackage/.test(names)) throw new Error('it is protected by a password');
-  return /WordDocument/.test(names) ? '.doc' : /PowerPoint Document/.test(names) ? '.ppt' : /\/(?:Workbook|Book)$/m.test(names) ? '.xls' : /__properties_version1/.test(names) ? '.msg' : 'ole';
 }

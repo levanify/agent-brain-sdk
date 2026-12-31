@@ -26,7 +26,10 @@ const sorted = (x: unknown): unknown => Array.isArray(x) ? x.map(sorted) : x !==
 async function answered(title: string, r: Response): Promise<string> {
   const body = await r.text();
   const said: unknown = JSON.parse(/^data: (.*)$/m.exec(body)?.[1] ?? (body || 'null'));
-  return [`## ${title}`, String(r.status), JSON.stringify(sorted(JSON.parse(plain(JSON.stringify(said)))), null, 1)].join('\n');
+  // The text of an answer first, so that ids are counted in one order.
+  const { result } = said as { result?: { content?: unknown } };
+  const told = result?.content === undefined ? said : { ...(said as object), result: { content: result.content, ...result } };
+  return [`## ${title}`, String(r.status), JSON.stringify(sorted(JSON.parse(plain(JSON.stringify(told)))), null, 1)].join('\n');
 }
 async function said(title: string, r: Response): Promise<string> {
   const headers = [...r.headers].filter(([name]) => name !== 'date').map(([name, value]) => `${name}: ${value}`).sort();
@@ -80,7 +83,7 @@ it('refuses over HTTP in the same words', async () => {
     [`/entities/${s.ids.skylark}/separate`]: [{}],
     '/entities/nonsense/separate': [{}],
   };
-  for (const [path, bodies] of Object.entries(wrong)) for (const body of bodies) await say(`${JSON.stringify(body)?.slice(0, 90)}`, 'POST', s.at(path), owner, body);
+  for (const [path, bodies] of Object.entries(wrong)) for (const body of bodies) await say(JSON.stringify(body)?.slice(0, 90) ?? 'undefined', 'POST', s.at(path), owner, body);
   for (const [path, body] of [['/policies/brain', {}], ['/policies/brain', { filters: [{ do: 'burn' }] }], ['/policies/brain', { filters: [{ do: 'keep', larger: 1, from: [] }], screen: 4 }], ['/policies/both', {}], ['/policies/mine', { filters: [{ do: 'keep', fixed: true }] }]] as const) await say(JSON.stringify(body), 'PUT', s.at(path), owner, body);
   await say('wrong kinds', 'PATCH', s.at(''), owner, { name: 5, domains: 'a' });
   await say('an empty name', 'PATCH', s.at(''), owner, { name: ' ' });

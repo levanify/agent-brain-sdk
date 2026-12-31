@@ -2,11 +2,11 @@
 import { strToU8, zipSync } from 'fflate';
 import { utils, write } from '@e965/xlsx';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { Brain } from '../src/core/brain.js';
-import { dateAtTop, dateInName, saysDay } from '../src/core/dates.js';
-import type { Db } from '../src/core/db.js';
-import type { Opened } from '../src/core/brain.js';
-import { readFileAs } from '../src/core/read.js';
+import type { Brain } from '../src/index.js';
+import { dateAtTop, dateInName, saysDay } from '../src/rules/dates.js';
+import type { Db } from '../src/index.js';
+import type { Opened } from '../src/types.js';
+import { readFileAs } from '../src/index.js';
 import type { Claim, SourceId } from '../src/types.js';
 import { answer, newBrain, refOf, Scripted, testDb } from './helpers.js';
 
@@ -25,12 +25,12 @@ describe('a day in words', () => {
     expect(saysDay('Dated 13 March 2023', on('2023-03-12'))).toBe(false);
   });
   it('is found at the top of a document where only a date can stand', () => {
-    expect(ymd(dateAtTop('Kestrel Pte Ltd\n\n12 March 2023\n\nDear Mei,'))).toBe('2023-03-12');
-    expect(ymd(dateAtTop('# Notes\n\n**Date:** 2023-03-12\nBy Mei'))).toBe('2023-03-12');
-    expect(dateAtTop('The rent is due on 12 March 2023.\n\nDate: 02/03/2023')).toBeNull();
+    expect(ymd(dateAtTop('Kestrel Pte Ltd\n\n12 March 2023\n\nDear Mei,', new Date()))).toBe('2023-03-12');
+    expect(ymd(dateAtTop('# Notes\n\n**Date:** 2023-03-12\nBy Mei', new Date()))).toBe('2023-03-12');
+    expect(dateAtTop('The rent is due on 12 March 2023.\n\nDate: 02/03/2023', new Date())).toBeNull();
   });
   it('is found in the name of a file', () => {
-    expect(['Budget 2023-03-12.xlsx', '20230312_minutes.docx', 'Minutes 12 March 2023.pdf', 'budget 2023.xlsx', 'invoice 20239912.pdf', 'plan_v2.docx'].map((n) => ymd(dateInName(n)))).toEqual(['2023-03-12', '2023-03-12', '2023-03-12', null, null, null]);
+    expect(['Budget 2023-03-12.xlsx', '20230312_minutes.docx', 'Minutes 12 March 2023.pdf', 'budget 2023.xlsx', 'invoice 20239912.pdf', 'plan_v2.docx'].map((n) => ymd(dateInName(n, new Date())))).toEqual(['2023-03-12', '2023-03-12', '2023-03-12', null, null, null]);
   });
 });
 

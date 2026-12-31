@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Brain } from '../src/core/brain.js';
-import type { Db } from '../src/core/db.js';
+import type { Brain } from '../src/index.js';
+import type { Db } from '../src/index.js';
 import type { LabelAnswer } from '../src/core/labeller.js';
 import { UnusableAnswer } from '../src/core/models.js';
-import { due } from '../src/server/worker.js';
+import { due } from './inside.js';
 import { newBrain, Scripted, testDb } from './helpers.js';
 
 let db: Db;
@@ -242,7 +242,7 @@ describe('when the model fails', () => {
   it('one text it cannot answer for does not hold up the others', async () => {
     const model = new Labeller({ Good: { labels: [label('project', 'Lantern')] } });
     const ask = model.complete.bind(model);
-    model.complete = async (input) => { if (input.user.includes('POISON')) throw new UnusableAnswer('no'); return ask(input); };
+    model.complete = async (input) => { if (input.user.includes('POISON')) throw new UnusableAnswer({ message: 'no' }); return ask(input); };
     const { brain } = await newBrain(db, { labeller: model });
     for (const [title, text] of [['Good', 'Lantern starts.'], ['Bad', 'POISON'], ['Fine', 'Nothing here.']] as const) await brain.feed({ key: title, title, text });
     expect((await brain.tend()).labelled).toMatchObject({ sources: 3, labels: 1 });

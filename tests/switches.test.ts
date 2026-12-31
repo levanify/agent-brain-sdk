@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { vector } from '@electric-sql/pglite-pgvector';
-import type { Db } from '../src/core/db.js';
-import { MIGRATIONS } from '../src/core/schema.js';
-import { createBrain } from '../src/core/access.js';
-import { Brain } from '../src/core/brain.js';
-import type { Organiser, Request } from '../src/core/models.js';
-import { due } from '../src/server/worker.js';
+import type { Db } from '../src/index.js';
+import { MIGRATIONS } from '../src/schema.js';
+import { createBrain } from '../src/index.js';
+import { Brain } from '../src/index.js';
+import type { Organiser } from '../src/index.js';
+import type { Request } from '../src/core/models.js';
+import { due } from './inside.js';
 import { answer, crew, Scripted, testDb } from './helpers.js';
 
 let db: Db;

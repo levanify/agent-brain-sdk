@@ -1,7 +1,7 @@
 /** Reader channel over stdio. Keep this process, database and run directory on the operator side. */
 import { createInterface } from 'node:readline';
 import { mkdir } from 'node:fs/promises';
-import { BatchInput } from '../../src/types.js';
+import { BatchInput } from '../../src/index.js';
 import { received } from './receipts.js';
 import { z } from 'zod';
 import { withMcp, type ReadTool } from '../portfolio/mcp.js';
@@ -15,7 +15,7 @@ export const request = z.discriminatedUnion('tool', [
     .object({
       tool: z.literal('open'),
       args: z.union([
-        BatchInput,
+        z.custom<{ ids: string[] }>((sent) => BatchInput.safeParse(sent).success),
         z.object({ id: z.string().regex(/^(?:s_[a-f0-9]{16}|skill:\/\/brain-research\/SKILL\.md)$/) }).strict(),
       ]),
     })

@@ -1,8 +1,7 @@
-import { tmpdir } from 'node:os';
 import { AccessError, type People } from '@agent-access/client';
 import { afterAll, describe, expect, it } from 'vitest';
-import { createApp } from '../src/server/http.js';
-import { due } from '../src/server/worker.js';
+import { createApp } from '../src/index.js';
+import { due } from './inside.js';
 import { answer, newBrain, ORIGIN, Scripted } from './helpers.js';
 import { office } from './office.js';
 
@@ -227,7 +226,7 @@ describe('credits', () => {
       reserve: async (r) => { if (refuse) throw refuse; bill.held.push(r.credits); bill.by.push(r.person); return { id: 'r1', available: null }; },
       settle: async (r) => { bill.paid.push(r.credits); return { available: null }; },
     } };
-    const shopApp = await createApp({ db, models: { organiser: new Scripted(), embedder: null }, people: paying, creditsPerMillionTokens: 1000, origin: ORIGIN, webDir: tmpdir() });
+    const shopApp = await createApp({ db, models: { organiser: new Scripted(), embedder: null }, people: paying, creditsPerMillionTokens: 1000, origin: ORIGIN, webDir: 'web' });
     const id = await made(mei, { name: 'Paid', facts: true });
     await send('POST', `/v1/brains/${id}/feed`, as(mei), quote);
     return { bill, id, tend: () => shopApp.request(`${ORIGIN}/v1/brains/${id}/tend`, { method: 'POST', headers: as(mei) }) };

@@ -5,10 +5,10 @@
  * A small model does not do the same twice. To judge a change, run what failed 5 times or more with the old code and with the new.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
-import { createBrain } from '../../src/core/access.js';
-import { Brain } from '../../src/core/brain.js';
-import { openDb } from '../../src/core/db.js';
-import { organiserFrom, type Organiser } from '../../src/core/models.js';
+import { createBrain } from '../../src/index.js';
+import { Brain } from '../../src/index.js';
+import { openDb } from '../../src/index.js';
+import { organiserFrom, type Organiser } from '../../src/index.js';
 import { each } from '../agent.js';
 import { bench } from '../bench.js';
 import { S as facts } from './facts.js';

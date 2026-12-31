@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BatchInput } from '../../src/types.js';
+import { BatchInput } from '../../src/index.js';
 
 const receipt = z.object({
   kind: z.literal('batch'),

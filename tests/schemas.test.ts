@@ -1,11 +1,12 @@
 /** What comes from outside is checked by these. Each says yes to what it is for, fills in what was left out, and refuses the rest. */
 import { expect, it } from 'vitest';
-import type { z } from 'zod';
+import { inputJsonSchema } from '@agent-kit/product/effect/schema';
 import * as sdk from '../src/index.js';
+import { FeedInput } from '../src/types.js';
 
 const { MAX_SOURCE_CHARS } = sdk;
 const LONG = 'x'.repeat(5000);
-interface Case { schema: z.ZodType; takes: [given: unknown, becomes: unknown][]; refuses: unknown[] }
+interface Case { schema: sdk.Checker<unknown>; takes: [given: unknown, becomes: unknown][]; refuses: unknown[] }
 const feed = { key: 'a', title: 'A', text: 'Said.' };
 const CASES = {
   BatchInput: { schema: sdk.BatchInput, takes: [[{ ids: ['s_0000000000000001'] }, { ids: ['s_0000000000000001'] }]], refuses: [{ ids: [] }, { ids: ['s_1'] }, { ids: ['s_0000000000000001', 's_0000000000000001'] }, { ids: Array.from({ length: 5 }, (_, i) => `s_000000000000000${i}`) }, { ids: ['s_0000000000000001'], erase: true }] },
@@ -38,6 +39,6 @@ it.each(Object.entries(CASES))('%s takes what it should, and nothing else', (_, 
 it('a text longer than MAX_SOURCE_CHARS is refused, never cut', () => {
   // The rule itself, without holding a hundred million letters.
   expect(MAX_SOURCE_CHARS).toBe(100_000_000);
-  expect(sdk.FeedInput.shape.text.safeParse('x'.repeat(1000)).data).toHaveLength(1000);
-  expect(sdk.FeedInput.shape.text.maxLength).toBe(MAX_SOURCE_CHARS);
+  expect(sdk.FeedInput.safeParse({ ...feed, text: 'x'.repeat(1000) }).data?.text).toHaveLength(1000);
+  expect(inputJsonSchema(FeedInput)).toMatchObject({ properties: { text: { maxLength: MAX_SOURCE_CHARS } } });
 });
