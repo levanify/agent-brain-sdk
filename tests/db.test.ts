@@ -1,8 +1,9 @@
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
+import pg from 'pg';
 import { vector } from '@electric-sql/pglite-pgvector';
 import { openDb, type Db } from '../src/core/db.js';
 import { MIGRATIONS } from '../src/core/schema.js';
@@ -10,7 +11,7 @@ import { search } from '../src/core/search.js';
 import { toVector, wordNumber, wordPrefix, words } from '../src/core/text.js';
 import { SearchInput } from '../src/types.js';
 import { testDb } from './helpers.js';
-import { run } from './pooler.js';
+import { hostedDatabase, run } from './pooler.js';
 
 const A = '00000000-0000-4000-8000-00000000000a';
 const B = '00000000-0000-4000-8000-00000000000b';
@@ -74,4 +75,67 @@ it.runIf(server)('a connection that is lost in the middle of the work fails that
   });
   await expect(work).rejects.toThrow();
   expect((await db.inBrain(A, (sql) => sql.query('select * from entities'))).count).toBe(1);
+});
+// Every test that uses `testDb` runs like this on a server. These are the parts that need more than one of something.
+describe.runIf(server)('hosted: a login that only owns its database, behind a pooler', () => {
+  it('lets several copies start at once, also where another database of the server made the role already', async () => {
+    const databases = [await hostedDatabase(server!), await hostedDatabase(server!)];
+    try {
+      const copies = await Promise.all(databases.flatMap(({ url }) => [url, url, url, url]).map((url) => openDb(url)));
+      for (const db of copies) {
+        expect((await db.admin.query('select version from brain_schema_version order by 1')).rows).toEqual(MIGRATIONS.map((_, i) => ({ version: i + 1 })));
+        expect((await db.admin.query('select rolsuper, rolbypassrls from pg_roles where rolname = current_user')).rows).toEqual([{ rolsuper: false, rolbypassrls: false }]);
+        expect(await db.inBrain(A, async (sql) => (await sql.query('select current_user as who, count(*)::int as n from claims')).rows)).toEqual([{ who: 'agent_brain_app', n: 0 }]);
+        await db.close();
+      }
+    } finally { for (const d of databases) await d.close(); }
+  });
+
+  it('starts with a second login once that may use the role', async () => {
+    const d = await hostedDatabase(server!);
+    const login = `${new URL(d.direct).pathname.slice(1)}_login`;
+    try {
+      await (await openDb(d.url)).close();
+      await run(server!, `create role ${login} login createrole password 'test'`, `create database ${login} owner ${login}`);
+      const theirs = Object.assign(new URL(d.direct), { pathname: `/${login}`, username: login }).href;
+      await run(Object.assign(new URL(server!), { pathname: `/${login}` }).href, 'create extension vector');
+      await expect(openDb(theirs)).rejects.toThrow('permission denied to grant role "agent_brain_app"');
+      // As the README says.
+      await run(server!, `grant agent_brain_app to ${login} with admin option`);
+      const db = await openDb(theirs);
+      expect(await db.inBrain(A, async (sql) => (await sql.query('select current_user as who')).rows)).toEqual([{ who: 'agent_brain_app' }]);
+      await db.close();
+    } finally {
+      await d.close();
+      await run(server!, `drop database if exists ${login} with (force)`, `drop role if exists ${login}`);
+    }
+  });
+
+  it('opens five connections at most, or as many as it is told', async () => {
+    const d = await hostedDatabase(server!);
+    try {
+      for (const pool of [undefined, 2]) {
+        const db = await openDb(d.direct, { pool });
+        const connections = await Promise.all(Array.from({ length: 12 }, () => db.inBrain(A, async (sql) => (await sql.query<{ pid: number }>('select pg_backend_pid() as pid, pg_sleep(0.05)')).rows[0]!.pid)));
+        expect(new Set(connections).size).toBe(pool ?? 5);
+        await db.close();
+      }
+    } finally { await d.close(); }
+  });
+
+  it('would be stopped by the pooler of these tests if it needed a session', async () => {
+    const d = await hostedDatabase(server!);
+    const ask = async (query: string | pg.QueryConfig, options: pg.ClientConfig = {}) => {
+      const client = new pg.Client({ connectionString: d.url, ...options });
+      client.on('error', () => {});
+      try { await client.connect(); return (await client.query<{ a: string }>(query)).rows; } finally { await client.end().catch(() => {}); }
+    };
+    try {
+      expect(await ask({ text: 'select $1::text as a', values: ['yes'] })).toEqual([{ a: 'yes' }]);
+      for (const query of ['listen news', `set lock_timeout = '1s'`, 'select pg_advisory_lock(1)', `select set_config('app.brain_id', '1', false)`, { name: 'kept', text: 'select 1' }]) {
+        await expect(ask(query), JSON.stringify(query)).rejects.toThrow(/pooler refuses/);
+      }
+      await expect(ask('select 1', { statement_timeout: 1000 })).rejects.toThrow(/unsupported startup parameter/);
+    } finally { await d.close(); }
+  });
 });

@@ -33,10 +33,10 @@ interface Driver extends Script { tx<T>(run: (sql: Script) => Promise<T>): Promi
 export interface DbOptions {
   /** Start an embedded in-memory database from a saved copy, which is far quicker than a new one. */
   snapshot?: Blob;
-  /** Most connections to a server at once. */
+  /** Most connections to a server at once. 5 if not set. */
   pool?: number | undefined;
 }
-export async function openDb(url: string, { snapshot, pool = 10 }: DbOptions = {}): Promise<Db> {
+export async function openDb(url: string, { snapshot, pool = 5 }: DbOptions = {}): Promise<Db> {
   const driver = /^postgres(ql)?:\/\//.test(url) ? await server(url, pool) : await embedded(url, snapshot);
   await migrate(driver);
   return {
