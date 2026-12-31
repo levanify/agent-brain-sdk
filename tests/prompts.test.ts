@@ -116,7 +116,7 @@ it('gives a program and Claude Code the same', async () => {
 let text = '';
 process.stdin.setEncoding('utf8').on('data', (d) => { text += d; }).on('end', () => {
   require('node:fs').writeFileSync(${JSON.stringify(log)}, JSON.stringify({ args: process.argv.slice(2), text, memory: process.env.AGENT_MEMORY_DISABLE }, null, 1));
-  console.log(process.argv.includes('-p') ? JSON.stringify({ is_error: false, result: '{"a":1}', structured_output: null, usage: { input_tokens: 3, output_tokens: 4 } }) : 'Here: {"a":1}');
+  console.log(process.argv.includes('-p') ? JSON.stringify({ is_error: false, result: '{"a":1}', ...(process.argv.includes('plain') ? {} : { structured_output: null }), usage: { input_tokens: 3, output_tokens: 4 } }) : 'Here: {"a":1}');
 });
 `);
   await chmod(program, 0o755);
@@ -127,6 +127,8 @@ process.stdin.setEncoding('utf8').on('data', (d) => { text += d; }).on('end', ()
   process.env.PATH = `${folder}${delimiter}${path}`;
   try {
     expect(await organiserFrom('claude/some-model')!.complete(request)).toEqual({ json: { a: 1 }, inputTokens: 3, outputTokens: 4 });
+    await expect(await readFile(log, 'utf8')).toMatchFileSnapshot('prompts/claude.txt');
+    // An answer without the field for a checked answer has it in its text.
+    expect(await organiserFrom('claude/plain')!.complete(request)).toEqual({ json: { a: 1 }, inputTokens: 3, outputTokens: 4 });
   } finally { process.env.PATH = path; }
-  await expect(await readFile(log, 'utf8')).toMatchFileSnapshot('prompts/claude.txt');
 });

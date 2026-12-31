@@ -22,7 +22,7 @@ const Chat = z.object({
   usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }).nullish(),
 });
 const Embeddings = z.object({ data: z.array(z.object({ index: z.number(), embedding: z.array(z.number()).min(1) })) });
-const CliResult = z.object({ is_error: z.boolean(), result: z.string().optional(), structured_output: z.unknown(), usage: Usage });
+const CliResult = z.object({ is_error: z.boolean(), result: z.string().optional(), structured_output: z.unknown().optional(), usage: Usage });
 
 function agreed<T>(shape: z.ZodType<T>, answer: unknown, who: string): T {
   const r = shape.safeParse(answer);
