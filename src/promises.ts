@@ -122,6 +122,8 @@ export const databaseAt = (url: string, { snapshot, pool = 5 }: DbOptions = {}) 
   url, pool, start: snapshot, extensions: { vector }, name: 'brain', migrations: MIGRATIONS, versions: { table: 'brain_schema_version', lock: 727275 },
   // Making the indexes of a large brain can take hours.
   longest: 'Infinity',
+  // Large documents keep all connections busy for a while, and what a model answered meanwhile is paid for.
+  patience: 'Infinity',
   hold: (folder) => Effect.runPromise(holdFolder(folder)).then((release) => () => Effect.runPromise(release())),
 })))));
 
