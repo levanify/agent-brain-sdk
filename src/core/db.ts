@@ -1,7 +1,7 @@
 /**
  * What holds inside one brain. The database itself, a Postgres server or one built in, is that of `@agent-kit/database`.
  */
-import { Database, type DatabaseError, DatabaseErrors, type DatabaseService, type Statements } from '@agent-kit/database/effect';
+import { ConstraintViolation, Database, type DatabaseError, DatabaseErrors, type DatabaseService, type Statements, UniqueViolation } from '@agent-kit/database/effect';
 import { Context, Effect, Result, Schema } from 'effect';
 
 /**
@@ -27,3 +27,20 @@ export const stored = <T, E>(schema: Schema.Codec<T, E>, value: unknown): Effect
 export const isUp = Effect.fn('db.isUp')(function* () { yield* (yield* Database).one('select 1'); });
 /** The database could not do it. */
 export const isOfDatabase = Schema.is(Schema.Union(DatabaseErrors));
+
+const isBroken = Schema.is(Schema.Union([ConstraintViolation, UniqueViolation]));
+/**
+ * The same database, for this product. It asks before it writes, so a rule of the database that is broken is a fault of
+ * ours: nobody hears the name of that rule, and it is written down. So is a database that could not do it, once.
+ */
+export const watched = (db: DatabaseService): DatabaseService => {
+  const watch = <A, E, R>(work: Effect.Effect<A, E, R>) => work.pipe(
+    Effect.catchIf(isBroken, (e) => Effect.die(e)),
+    Effect.tapError((e) => (isOfDatabase(e) ? Effect.flatMap(db.isInside, (inside) => (inside ? Effect.void : Effect.logError(e.message))) : Effect.void)),
+  );
+  return {
+    ...db,
+    all: (text, values) => watch(db.all(text, values)), one: (text, values) => watch(db.one(text, values)), run: (text, values) => watch(db.run(text, values)),
+    transaction: (work, options) => watch(db.transaction(work, options)),
+  };
+};

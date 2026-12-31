@@ -12,7 +12,7 @@ import { upkeep } from './core/upkeep.js';
 import * as review from './analysis.js';
 import * as access from './core/access.js';
 import * as own from './core/brain.js';
-import { rightsOf } from './core/db.js';
+import { rightsOf, watched } from './core/db.js';
 import * as store from './core/files.js';
 import { holdFolder } from './core/hold.js';
 import type { FileOptions } from './core/intake.js';
@@ -131,12 +131,12 @@ export interface DbOptions {
   pool?: number | undefined;
 }
 /** A server (`postgres://...`), a folder for a database in this process, or `memory:`, which keeps nothing. */
-export const databaseAt = (url: string, { snapshot, pool = 5 }: DbOptions = {}) => Layer.unwrap(Effect.map(Effect.promise(() => import('@electric-sql/pglite-pgvector')), ({ vector }) => Database.layer({
+export const databaseAt = (url: string, { snapshot, pool = 5 }: DbOptions = {}) => Layer.unwrap(Effect.map(Effect.promise(() => import('@electric-sql/pglite-pgvector')), ({ vector }) => Layer.effect(Database, Effect.map(Database, watched)).pipe(Layer.provide(Database.layer({
   url, pool, start: snapshot, extensions: { vector }, name: 'brain', migrations: MIGRATIONS, versions: { table: 'brain_schema_version', lock: 727275 },
   // Making the indexes of a large brain can take hours.
   longest: 'Infinity',
   hold: (folder) => Effect.runPromise(holdFolder(folder)).then((release) => () => Effect.runPromise(release())),
-})));
+})))));
 
 /** By the owner's side of it, so that a copy of a `Db` with one method changed still works. */
 const opened = new WeakMap<Sql, Bridge<Database, unknown>>();

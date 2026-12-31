@@ -5,7 +5,7 @@ import { due } from './inside.js';
 import { answer, newBrain, ORIGIN, Scripted } from './helpers.js';
 import { office } from './office.js';
 
-const { db, model, people, acme, joins, mei, arjun, sofia, zed, keys, emerging, send, as, by, at, made, shares, names, agent } = await office();
+const { db, model, people, acme, joins, mei, arjun, sofia, zed, keys, emerging, send, as, by, at, made, shares, names, agent, log } = await office();
 afterAll(() => db.close());
 
 it('gives the map to whoever may read the brain, and refuses what makes no sense', async () => {
@@ -24,6 +24,22 @@ it('accepts typed metadata on a file upload and rejects a malformed header', asy
   const file = await (await upload('{"series":"sage","quarter":3}')).json() as { id: string };
   const listed = await send('POST', at('/every'), as(mei), { metadata: { quarter: 3 }, metadataOnly: true });
   expect(await listed.json()).toMatchObject({ total: 1, sources: [{ sourceId: file.id, metadata: { series: 'sage' } }] });
+});
+
+it('says nothing of a rule of the database that is broken, and writes it down without what was sent', async () => {
+  const id = await made(mei, { name: 'Broken' });
+  await db.admin.query(`alter table sources add constraint picky check (title <> 'forbidden title')`);
+  try {
+    log.length = 0;
+    const res = await send('POST', `/v1/brains/${id}/feed`, as(mei), { key: 'k', title: 'forbidden title', text: 'a secret text' });
+    expect([res.status, await res.json()]).toEqual([500, { error: { code: 'internal', message: 'Something went wrong on the server.' } }]);
+    const told = await (await agent(keys.owner, `/mcp/${id}`)).call('feed', { items: [{ key: 'k', kind: 'note', title: 'forbidden title', text: 'a secret text' }] });
+    expect(told.text).toBe('Something went wrong on the server.');
+    expect(log.filter((line) => line.includes('picky'))).toHaveLength(2);
+    expect(log.join('\n')).not.toMatch(/secret text|forbidden title/);
+  } finally {
+    await db.admin.query('alter table sources drop constraint picky');
+  }
 });
 
 it('answers only the addresses that it has, however else they are spelled', async () => {
