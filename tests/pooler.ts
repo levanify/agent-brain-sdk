@@ -135,7 +135,8 @@ export async function hostedDatabase(admin: string): Promise<{ url: string; dire
   const [name, login] = [`brain_test_${randomBytes(6).toString('hex')}`, 'agent_brain_test'];
   await run(admin,
     // Logins belong to the whole server, and other tests may make this one at the same moment.
-    `do $$ begin create role ${login} login createrole password 'test'; exception when duplicate_object or unique_violation then null; end $$`,
+    // The setting is for tests/stock.ts, which puts rows back without their triggers. A product has no use for it.
+    `do $$ begin create role ${login} login createrole password 'test'; grant set on parameter session_replication_role to ${login}; exception when duplicate_object or unique_violation then null; end $$`,
     // Somebody else may have made the role for rules on rows, when the tests of another version ran here.
     `do $$ begin if exists (select 1 from pg_roles where rolname = 'agent_brain_app') then grant agent_brain_app to ${login} with admin option; end if; end $$`,
     `create database ${name} owner ${login}`);
