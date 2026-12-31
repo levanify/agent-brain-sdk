@@ -71,6 +71,8 @@ async function server(url: string, max: number): Promise<Driver> {
   const pool = new pg.Pool({ connectionString: url, max });
   // An idle connection dropped by the server must not take the process down; the pool replaces it.
   pool.on('error', () => {});
+  // The same for one in use: its query fails, and that is where the error is handled.
+  pool.on('connect', (c) => { c.on('error', () => {}); });
   const over = (c: { query(t: string, p?: unknown[]): Promise<{ rows: unknown[]; rowCount: number | null }> }): Script => ({
     query: async <T>(text: string, params?: unknown[]) => {
       const r = await c.query(text, params);
