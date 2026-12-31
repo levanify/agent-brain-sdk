@@ -27,6 +27,7 @@ import { Answer, numbered, whenOf, type Context, type Held, type Link, type OldC
 import { save } from './record.js';
 import { batches, BATCH_SOURCES, halved, split } from '../rules/stretches.js';
 import { clip, day, oneLine, words } from '../rules/text.js';
+import { errorsOf, tellBugs } from './together.js';
 
 const KNOWN_ENTITIES = 60;
 /** The entities shown are the likeliest of this many. */
@@ -113,13 +114,13 @@ const next = Effect.fn('organise.next')(function* (brainId: string, atOnce: numb
 const round = Effect.fn('organise.round')(function* <E>(turn: Turn<E>, groups: Piece[][], unread: Set<SourceId>) {
   const { done } = turn;
   const skip = (pieces: Piece[]) => { for (const p of pieces) unread.add(p.source.id); };
-  const answers = yield* Effect.forEach(groups, (pieces) => Effect.result(read(turn, pieces)), { concurrency: 'unbounded' });
-  answers.forEach((r, i) => { if (Result.isFailure(r)) skip(groups[i]!); });
-  const readings = answers.flatMap((r) => (Result.isSuccess(r) ? r.success : []));
-  const compared = yield* Effect.forEach(readings, (r, i) => Effect.result(compare(turn, readings.slice(0, i), r)), { concurrency: 'unbounded' });
+  const answers = yield* Effect.forEach(groups, (pieces) => Effect.exit(read(turn, pieces)), { concurrency: 'unbounded' });
+  answers.forEach((r, i) => { if (Exit.isFailure(r)) skip(groups[i]!); });
+  const readings = answers.flatMap((r) => (Exit.isSuccess(r) ? r.value : []));
+  const compared = yield* Effect.forEach(readings, (r, i) => Effect.exit(compare(turn, readings.slice(0, i), r)), { concurrency: 'unbounded' });
 
-  const found = compared.map((r) => (Result.isSuccess(r) ? r.success : null));
-  const useless = compared.map((r) => Result.isFailure(r) && isUnusable(r.failure));
+  const found = compared.map((r) => (Exit.isSuccess(r) ? r.value : null));
+  const useless = compared.map((r) => errorsOf([r]).some(isUnusable));
 
   const held = new Map<string, Held>();
   let oneByOne = false;
@@ -138,11 +139,10 @@ const round = Effect.fn('organise.round')(function* <E>(turn: Turn<E>, groups: P
       done.dropped += saved.dropped;
     }
   }
-  const [failure] = [...answers.flatMap(whyFailed), ...compared.flatMap(whyFailed)].filter((why) => !isUnusable(why));
+  yield* tellBugs([...answers, ...compared]);
+  const [failure] = [...errorsOf(answers), ...errorsOf(compared)].filter((why) => !isUnusable(why));
   if (failure !== undefined) return yield* Effect.fail(failure);
 });
-
-const whyFailed = <A, E>(r: Result.Result<A, E>): E[] => (Result.isFailure(r) ? [r.failure] : []);
 
 const hold = Effect.fn('organise.hold')(function* ({ brainId, lease }: Pick<Turn<never>, 'brainId' | 'lease'>) {
   const db = yield* Database;

@@ -20,6 +20,7 @@ import { newId } from './random.js';
 import { NEEDS_PARSER, readFileAs, type ReadFile } from './read.js';
 import { oneLine } from '../rules/text.js';
 import { momentOf } from '../rules/dates.js';
+import { errorsOf, tellBugs } from './together.js';
 
 export interface Door {
   brainId: string; memberId: string | null; domains: string[];
@@ -199,9 +200,10 @@ export const readPending = Effect.fn('intake.readPending')(function* (brainId: s
       yield* putBack(rows.map((r) => r.id));
       return { read, notRead: 'It is not ready. It is down or still starting, or its address is wrong.' };
     }
-    const all = yield* Effect.forEach(rows, (row) => Effect.result(Effect.onInterrupt(one(row), () => putBack([row.id]))), { concurrency: 'unbounded' });
+    const all = yield* Effect.forEach(rows, (row) => Effect.exit(Effect.onInterrupt(one(row), () => putBack([row.id]))), { concurrency: 'unbounded' });
     // The parser is down or refuses everything: all that is left keeps waiting, and the reason is told.
-    const stopped = all.flatMap((r) => (Result.isFailure(r) ? [r.failure] : []));
+    yield* tellBugs(all);
+    const stopped = errorsOf(all);
     for (const e of stopped) if (!isOfParser(e)) return yield* Effect.fail(e);
     const refused = stopped.find(isRefused);
     if (refused) return { read, notRead: `${refused.message} Someone has to change its address, key or settings.` };
