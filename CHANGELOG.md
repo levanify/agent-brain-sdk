@@ -34,7 +34,7 @@ Released on 1 January 2027. Agent Brain is written anew with [Effect](https://ef
 **Known limits**
 
 - What waits for a locked database for longer than those eight seconds when the server stops is not saved. Whoever waited has been told that the server stopped.
-- Speed: a comparison with 0.6.0 is not measured yet.
+- The server needs a little more of the processor than 0.6.0, because Effect itself takes time: about 4.3 ms in place of 3.5 to add a short text, and 5.0 in place of 3.8 for the overview of a brain. A search takes 27 ms as before. At the end of that measurement it had 413 MB of memory, and 0.6.0 had 358.
 
 ## 0.6.0
 
