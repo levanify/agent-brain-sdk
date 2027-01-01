@@ -21,6 +21,7 @@ For programs that use the package:
 - `createApp` gives an object with `fetch`, `request` and `routes`. It is no app of Hono any more, so routes of your own go into an app of yours that calls its `fetch`.
 - The types of inputs, such as `FeedInput`, have `readonly` fields. An object that you fill field by field needs a type of your own. Lists in them are as before.
 - An input that does not fit is always a `BrainError` with the code `invalid`. It was a `ZodError` in some places. A database that is not there gives an error with the code `unavailable`.
+- A model of your own has to give its token counts as whole numbers. Text such as `'12'` is refused, and the source keeps waiting. It was counted before.
 - `db.close()` ends the upkeep, takes nothing new, and gives what is under way eight seconds. On a Postgres server it could wait for ever before.
 - Over MCP, a tool that does not exist answers with an error of a tool, and not with one of the protocol. Answers come as JSON, not as a stream of events.
 
