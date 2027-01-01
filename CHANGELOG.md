@@ -1,5 +1,9 @@
 # Changes
 
+## 0.7.1
+
+Released on 1 January 2027. Fixed: when a program that serves Brain itself closes it while a change is under way, whoever sent the change now hears that it may have been saved. Before, they heard "Try again soon". An agent gets a proper answer to its call, and the log has a line for each request that was cut off. Nothing has to be set, and nothing that is stored changes.
+
 ## 0.7.0
 
 Released on 1 January 2027. Agent Brain is written anew with [Effect](https://effect.website). The tools, the documented addresses, the commands, the settings, the stored data and what a model is asked are the same.
