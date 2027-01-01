@@ -1,6 +1,6 @@
 {
   "name": "agent-brain-sdk",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "A brain your team feeds on purpose. It organises what it is given, and any AI agent can ask it. Self-hosted.",
   "license": "Apache-2.0",
   "type": "module",
@@ -27,7 +27,7 @@
     "@agent-access/client": "file:vendor/agent-access-client-0.5.1.tgz",
     "@agent-doc-parser/client": "file:vendor/agent-doc-parser-client-0.4.0.tgz",
     "@agent-kit/database": "file:vendor/agent-kit-database-0.2.0.tgz",
-    "@agent-kit/product": "file:vendor/agent-kit-product-0.2.0.tgz",
+    "@agent-kit/product": "file:vendor/agent-kit-product-0.2.1.tgz",
     "@aws-sdk/client-s3": "^3.1197.0",
     "@e965/xlsx": "^0.20.3",
     "@effect/platform-node": "4.2.3",
