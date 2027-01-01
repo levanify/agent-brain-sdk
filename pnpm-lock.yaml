@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@agent-access/client':
-        specifier: file:vendor/agent-access-client-0.5.0.tgz
-        version: file:vendor/agent-access-client-0.5.0.tgz(effect@4.2.3)
+        specifier: file:vendor/agent-access-client-0.5.1.tgz
+        version: file:vendor/agent-access-client-0.5.1.tgz(effect@4.2.3)
       '@agent-doc-parser/client':
         specifier: file:vendor/agent-doc-parser-client-0.4.0.tgz
         version: file:vendor/agent-doc-parser-client-0.4.0.tgz(effect@4.2.3)
@@ -114,14 +114,14 @@ importers:
 
 packages:
 
-  '@agent-access/client@file:vendor/agent-access-client-0.5.0.tgz':
-    resolution: {integrity: sha512-5momq74+KGoC1TYj99fNI1xaSx9hTTo4BfftAEwoclz1QexTp+WCHEsu0i0j4YdtbMTIxza9qBCAzqKJny2goQ==, tarball: file:vendor/agent-access-client-0.5.0.tgz}
-    version: 0.5.0
+  '@agent-access/client@file:vendor/agent-access-client-0.5.1.tgz':
+    resolution: {integrity: sha512-GYnfqRytSTC576hV0v3GTaX+KG7tNdZGRUSWl3MVpIh7AKfv0dyJFl4Sq+q5T/m2VSkOCC86ZCDPrOC4Y9nO7Q==, tarball: file:vendor/agent-access-client-0.5.1.tgz}
+    version: 0.5.1
     peerDependencies:
       effect: 4.2.3
 
   '@agent-doc-parser/client@file:vendor/agent-doc-parser-client-0.4.0.tgz':
-    resolution: {integrity: sha512-sLyG2Ff7pp/mgD/13uL49O4CHeunLL7+4ry7hoUjjGW9SHO4D7BdLmlk/V7wBenUS381znyLny1lVh0xbsqpyg==, tarball: file:vendor/agent-doc-parser-client-0.4.0.tgz}
+    resolution: {integrity: sha512-NtdA41KTIwhpa8K+9OqF176hazAFlKRjpxJGfqCh2PkXMXeY83khh3DR63NeJuIe8DB7u+LJ4y4cl8fzZt4ktA==, tarball: file:vendor/agent-doc-parser-client-0.4.0.tgz}
     version: 0.4.0
     peerDependencies:
       effect: 4.2.3
@@ -1580,7 +1580,7 @@ packages:
 
 snapshots:
 
-  '@agent-access/client@file:vendor/agent-access-client-0.5.0.tgz(effect@4.2.3)':
+  '@agent-access/client@file:vendor/agent-access-client-0.5.1.tgz(effect@4.2.3)':
     dependencies:
       effect: 4.2.3
 
