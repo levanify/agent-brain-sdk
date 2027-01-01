@@ -3,7 +3,7 @@ import type { AccessFailure, Billing } from '@agent-access/client/effect';
 import type { Database, DatabaseError } from '@agent-kit/database/effect';
 import { Cause, Effect, Schema } from 'effect';
 import { InBrain, inBrain } from './db.js';
-import { UnusableAnswer, type Organiser, type Request, type Used } from './models.js';
+import { ModelFailed, UnusableAnswer, type Organiser, type Request, type Used } from './models.js';
 import { newUuid } from './random.js';
 import { paidFor, unlessEnding } from './together.js';
 
@@ -39,6 +39,8 @@ export const metered = Effect.fn('usage.metered')(function* (brainId: string, mo
 });
 
 const count = Effect.fn('usage.count')(function* (brainId: string, used: Used) {
+  // A model of a program can say anything.
+  if (![used.inputTokens, used.outputTokens].every(Number.isSafeInteger)) return yield* new ModelFailed({ message: `The model said that it took ${used.inputTokens} and ${used.outputTokens} tokens, and these have to be whole numbers.` });
   yield* inBrain(brainId, InBrain.use((sql) => sql.run(
     `insert into model_usage (brain_id, month, calls, input_tokens, output_tokens) values ($1, date_trunc('month', now())::date, 1, $2, $3)
      on conflict (brain_id, month) do update set calls = model_usage.calls + 1, input_tokens = model_usage.input_tokens + excluded.input_tokens, output_tokens = model_usage.output_tokens + excluded.output_tokens`,

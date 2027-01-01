@@ -117,11 +117,23 @@ export interface DbOptions {
   /** Most connections to a server at once. 5 if not set. */
   pool?: number | undefined;
 }
-/** A server (`postgres://...`), a folder for a database in this process, or `memory:`, which keeps nothing. */
-export const databaseAt = (url: string, { snapshot, pool = 5 }: DbOptions = {}) => Layer.unwrap(Effect.map(Effect.promise(() => import('@electric-sql/pglite-pgvector')), ({ vector }) => Layer.effect(Database, Effect.map(Database, watched)).pipe(Layer.provide(Database.layer({
+/** Until nothing is written any more, or it was looked `times` times. */
+const quiet = (atWork: { transactions: number }, times: number) => Effect.repeat(Effect.sleep(atWork.transactions ? '50 millis' : 0), { while: () => atWork.transactions > 0, times });
+/**
+ * A server (`postgres://...`), a folder for a database in this process, or `memory:`, which keeps nothing. Before it closes,
+ * transactions that have begun get `lastSeconds`, and then two more from the database itself.
+ */
+export const databaseAt = (url: string, { snapshot, pool = 5 }: DbOptions = {}, lastSeconds = 0) => Layer.unwrap(Effect.map(Effect.promise(() => import('@electric-sql/pglite-pgvector')), ({ vector }) => Layer.effect(Database, Effect.gen(function* () {
+  const atWork = { transactions: 0 };
+  const db = watched(yield* Database, atWork);
+  yield* Effect.addFinalizer(() => quiet(atWork, lastSeconds * 20));
+  return db;
+})).pipe(Layer.provide(Database.layer({
   url, pool, start: snapshot, extensions: { vector }, name: 'brain', migrations: MIGRATIONS, versions: { table: 'brain_schema_version', lock: 727275 },
   // Making the indexes of a large brain can take hours.
   longest: 'Infinity',
+  // Large documents keep all connections busy for a while, and what a model answered meanwhile is paid for.
+  patience: 'Infinity',
   hold: (folder) => Effect.runPromise(holdFolder(folder)).then((release) => () => Effect.runPromise(release())),
 })))));
 

@@ -45,7 +45,7 @@ it('says nothing of a rule of the database that is broken, and writes it down wi
 it('answers only the addresses that it has, however else they are spelled', async () => {
   const [mine, agents] = [as(mei), by(keys.owner)];
   expect((await send('GET', '/v1/brains', mine)).status).toBe(200);
-  for (const path of ['/V1/brains', '/v1/Brains', '/v1//brains', '//v1/brains', '/%761/brains', '/v1%2fbrains', '/v1/brains/', `/V1/brains/${emerging}/overview`, `/v1/brains//${emerging}/overview`, `/v1/brains/${emerging}/Overview`, `/v1/brains/${emerging}/%2e%2e/overview`]) {
+  for (const path of ['/V1/brains', '/v1/Brains', '/v1//brains', '//v1/brains', '/%761/brains', '/v1%2fbrains', '/v1/brains/', `/V1/brains/${emerging}/overview`, `/v1/brains//${emerging}/overview`, `/v1/brains/${emerging}/Overview`, `/v1/brains/${emerging}/%2e%2e/overview`, `/v1/brains/${emerging}/%6fverview`]) {
     for (const who of [{}, mine]) {
       const { status, headers } = await send('GET', path, who);
       // The last ones are below /v1, where whoever is not signed in hears that first.
@@ -58,6 +58,9 @@ it('answers only the addresses that it has, however else they are spelled', asyn
     const { status } = await send('POST', path, who, { jsonrpc: '2.0', id: 1, method: 'tools/list' });
     expect([404, 401], `${path} gave ${status}`).toContain(status);
   }
+  // An id is a value, and may be encoded.
+  const encoded = `%${emerging.charCodeAt(0).toString(16)}${emerging.slice(1)}`;
+  expect((await send('GET', `/v1/brains/${encoded}/overview`, mine)).status).toBe(200);
 });
 
 describe('the dashboard', () => {
@@ -290,6 +293,16 @@ it('frees a brain that somebody was having read when the server stops, so that i
   const again = await tend();
   expect(again.status).toBe(200);
   expect(again.body.organised!.sources).toBeGreaterThan(0);
+});
+it('says what is wrong when a model counts half a token, and keeps the work', async () => {
+  const halves = { name: 'halves', complete: async () => ({ json: answer([], []), inputTokens: 1.5, outputTokens: 1 }) };
+  const app = await createApp({ db, models: { organiser: halves, embedder: null }, people, origin: ORIGIN, webDir: 'web' });
+  const id = await made(mei, { name: 'Halves', facts: true });
+  await send('POST', `/v1/brains/${id}/feed`, as(mei), { key: 'a', title: 'A', text: 'The crane is due in May.' });
+  const res = await app.request(`${ORIGIN}/v1/brains/${id}/tend`, { method: 'POST', headers: as(mei) });
+  expect(res.status).toBe(409);
+  expect(JSON.stringify(await res.json())).toContain('Not finished: The model said that it took 1.5 and 1 tokens');
+  expect((await db.admin.query('select count(*)::int as pending from sources where brain_id = $1 and organised_at is null', [id])).rows).toEqual([{ pending: 1 }]);
 });
 it('does not wait for a model when the server stops, and an answer that comes later changes nothing', async () => {
   const stop = new AbortController();

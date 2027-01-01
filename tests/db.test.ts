@@ -108,7 +108,8 @@ it.runIf(server)('waits for a free connection for as long as others need theirs,
     await new Promise((later) => { setTimeout(later, 200); });
     const alone = runOn(db, Effect.flatMap(Database, (d) => d.one('select 1 as n')));
     const together = runOn(db, inBrain(A, InBrain.use((sql) => sql.one('select 2 as n'))));
-    expect(await Promise.all([alone, together])).toEqual([{ n: 1 }, { n: 2 }]);
+    const byItself = db.inBrain(A, async (sql) => (await sql.query<{ n: number }>('select 3 as n')).rows[0]);
+    expect(await Promise.all([alone, together, byItself])).toEqual([{ n: 1 }, { n: 2 }, { n: 3 }]);
     await busy;
   } finally { await db.close(); await few.close(); }
 }, 40_000);

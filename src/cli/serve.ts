@@ -49,11 +49,11 @@ export function start(set: Settings, words: Typed): void {
     const people = peopleLayer(projectOf(origin)).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ ...set.people, ...(key && { OWNER_KEY: key }) }))));
     const site = Layer.effect(Site, Effect.map(People, (who) => ({ origin: projectOf(origin).origin, people: who, models, creditsPerMillionTokens: set.creditsPerMillionTokens })));
     const app = appAt({ origin, page: pageIn(fileURLToPath(new URL('../../web', import.meta.url))), maxFileBytes: set.maxFileBytes });
-    return { key, models, app, services: Layer.provideMerge(site, Layer.mergeAll(people, databaseAt(set.db, { pool: set.dbPool }))) };
+    return { key, models, app, services: Layer.provideMerge(site, Layer.mergeAll(people, databaseAt(set.db, { pool: set.dbPool }, 3))) };
   });
   const main = Effect.gen(function* () {
     const { key, models, app, services } = yield* around;
-    // Docker kills it after ten seconds. What is open gets three, and what agents did takes five at most to report.
+    // Docker kills it after ten seconds. What is open gets three to answer, and what it writes gets five more to be saved, two of them from the database itself. What agents did takes five at most to report.
     return yield* Effect.gen(function* () {
       yield* serve(app, { port: set.port, host, lastAnswers: '3 seconds' });
       yield* Console.log(`Brain server on ${origin}${key ? `\n  owner key  ${key}   (to sign in, kept in ${ownerKeyIn(set.home)})` : ''}\n  agents     ${origin}/mcp\n  model      ${models.organiser?.name ?? models.labeller?.name ?? 'none: everything can be searched. For labels or facts, set AGENT_BRAIN_LLM.'}${models.labeller && models.organiser ? `\n  labels     ${models.labeller.name}` : ''}\n  originals  ${models.files.name}\n  parser     ${set.localOcr ? `local OCR ${set.localOcr}` : set.parser?.url ?? 'none: scans and pictures are kept, without their text. Set AGENT_DOC_PARSER_URL.'}`);

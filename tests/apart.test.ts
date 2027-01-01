@@ -1,4 +1,6 @@
 /** What one person does must not hurt what another fed, nor show anyone what is not theirs to see. */
+import { Database } from '@agent-kit/database/effect';
+import { Effect } from 'effect';
 import { strToU8 } from 'fflate';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { Brain, type Models } from '../src/index.js';
@@ -8,6 +10,8 @@ import type { FileStore } from '../src/index.js';
 import type { Organiser } from '../src/index.js';
 import type { Request } from '../src/core/models.js';
 import type { Role } from '../src/index.js';
+import { reasonOf } from '../src/core/db.js';
+import { runOn } from '../src/promises.js';
 import { answer, newBrain, testDb } from './helpers.js';
 
 let db: Db;
@@ -256,4 +260,10 @@ it('a filter that answers badly holds up nothing else, and is not asked again an
   verdict = { mails: [{ ref: 'M1', keep: true, why: '' }] };
   await over(); await bad.tend();
   expect((await mei.open(held.id!) as Opened & { kind: 'source' }).source.waiting).toBeNull();
+});
+
+it('says that the database failed in the background, and not with which statement', async () => {
+  const why = await runOn(db, Effect.flatMap(Database, (d) => d.one('select nothing from nowhere'))).catch((e: unknown) => e);
+  expect(String(why)).toContain('nowhere');
+  expect(reasonOf(why)).toBe('The database could not do it [42P01].');
 });

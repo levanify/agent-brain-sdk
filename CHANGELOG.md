@@ -1,24 +1,40 @@
 # Changes
 
-## Next
+## 0.7.0
 
-The inside of the server moved to [Effect](https://effect.website). The tools, the addresses, the commands, the settings, the stored data and what a model is asked are as before.
+Released on 1 January 2027. Agent Brain is written anew with [Effect](https://effect.website). The tools, the documented addresses, the commands, the settings, the stored data and what a model is asked are the same.
 
-For whoever runs a server:
+**To upgrade:** update Agent Access to 0.5.1 first, because it repairs a security fault. Then stop 0.6.0 and start this version with the same database. This version brings the part of that repair that belongs in a product. Make a backup, as before every upgrade. To go back, stop it and start 0.6.0 with the same database.
 
-- An installed package takes about 190 MB, not 94 MB: it brings Effect.
-- At the start, Node says once that `stripTypeScriptTypes` is experimental. That is about the pages, and changes nothing.
-- A wrong option of a command, such as `--limt 3`, says what is wrong in one line. It printed a stack trace before.
-- An answer of Claude Code that has only text, and no fields, is taken as such.
+**What can break, for whoever runs a server**
 
-For programs that use the package:
-
-- `agent-brain-sdk/effect` has the same as Effects and layers. What `agent-brain-sdk` exports keeps its names, arguments and promises.
-- `mcpServer` gives a small object with `connect`, `close` and nothing else of the class that it was. Schemas have no `.shape` any more.
-- `createApp` gives an object with `fetch`, `request` and `routes`. It is no app of Hono any more, so routes of your own go into an app of yours that calls its `fetch`.
-- An input that does not fit is always a `BrainError` with the code `invalid`. It was a `ZodError` in some places. A database that is not there gives an error with the code `unavailable`.
-- `db.close()` ends the upkeep, takes nothing new, and gives what is under way eight seconds. On a Postgres server it could wait for ever before.
+- An installed package takes about 190 MB, not 94 MB, because it brings Effect.
+- A path has to be written as documented: `/v1/brains/<id>/%6fverview` is not found, where `%6f` was read as `o` before. Encoded parts of ids and queries are read as before.
 - Over MCP, a tool that does not exist answers with an error of a tool, and not with one of the protocol. Answers come as JSON, not as a stream of events.
+- At the start, Node says once that `stripTypeScriptTypes` is experimental. That is about the pages, and changes nothing.
+
+**What can break, in programs of your own**
+
+- `createApp` gives an object with `fetch`, `request` and `routes`. It is no app of Hono any more, so routes of your own go into an app of yours that calls its `fetch`.
+- `mcpServer` gives a small object with `connect` and `close`, and nothing else of the class that it was. Schemas have no `.shape` any more.
+- An input that does not fit is always a `BrainError` with the code `invalid`. It was a `ZodError` in some places. A database that is not there gives an error with the code `unavailable`.
+- A model of your own has to give its token counts as whole numbers. Text such as `'12'` is refused, and the source keeps waiting. It was counted before.
+- The types of inputs, such as `FeedInput`, have `readonly` fields. An object that you fill field by field needs a type of your own. Lists in them are as before.
+- `db.close()` ends the upkeep, takes nothing new, and gives what is under way eight seconds. On a Postgres server it could wait for ever before.
+
+**What is better**
+
+- When the server stops, what is still being written gets eight seconds in all. Whoever waits for it hears after three that the server stopped and that it may have been saved. Their connection was cut before.
+- After a call to a model fails in the middle of a long document, no further part of it is asked. Embeddings that came back are kept when another request for them fails. Both cost less than before.
+- An answer of Claude Code that has only text, and no fields, is taken as such.
+- If the database fails in the background, the dashboard names the code, and only the log has the statement.
+- A wrong option of a command, such as `--limt 3`, says what is wrong in one line. It printed a stack trace before.
+- New for programs with Effect: `agent-brain-sdk/effect` has the same as Effects and layers. Take exactly `effect` 4.2.3 with it. What `agent-brain-sdk` exports keeps its names, arguments and promises.
+
+**Known limits**
+
+- What waits for a locked database for longer than those eight seconds when the server stops is not saved. Whoever waited has been told that the server stopped.
+- The server needs a little more of the processor than 0.6.0, because Effect itself takes time: about 4.3 ms in place of 3.5 to add a short text, and 5.0 in place of 3.8 for the overview of a brain. A search takes 27 ms as before. At the end of that measurement it had 413 MB of memory, and 0.6.0 had 358.
 
 ## 0.6.0
 
